@@ -46,5 +46,6 @@ Hinweis: Die externen Schriftarten (Google Fonts) habe ich aus den Spielen entfe
 ## Nitrodrome Online (bis 6 Spieler)
 - Neue Dateien/Änderungen: `server.js`, `public/index.html`, `public/lobbyclient.js`, `public/nitrodrome.html` – alle hochladen.
 - Ablauf: In der Spielhalle unter „Mehrspieler“ → Nitrodrome hosten. Andere treten über die Raumliste bei (Anzeige „n/6“). In der Wartehalle wählt der Gastgeber Strecke (alle 12) und Runden und startet; freie Plätze füllt die KI auf.
-- Der Host rechnet das Rennen, die Gäste sehen es mit ca. 30 Aktualisierungen pro Sekunde. Bei hohem Ping (> ca. 150 ms) lenkt sich das Auto etwas verzögert. Preisgeld bekommt jeder auf seinen eigenen Spielstand.
+- Jeder Spieler fährt sein eigenes Auto lokal (keine Lenkverzögerung); der Host verwaltet KI, Fässer und Ergebnis. Andere Autos erscheinen leicht zeitversetzt.
+- render.yaml setzt die Region auf Frankfurt. Bei einem bereits bestehenden Render-Dienst lässt sich die Region nicht ändern – dann den Dienst neu anlegen (Ping nach Europa sonst teils > 150 ms). Preisgeld bekommt jeder auf seinen eigenen Spielstand.
 - Die Version im Claude-Artefakt ist nur Einzelspieler (Online geht dort technisch nicht).
