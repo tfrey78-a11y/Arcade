@@ -1015,5 +1015,9 @@ window.__game={net:function(){return net;},start:startGame,ld:loadLevel,gen:genL
 })();
 </script>
 <script src="site.js"></script>
+<a id="lvx" href="./#multi" style="position:fixed;left:8px;top:6px;z-index:99;font:13px system-ui,sans-serif;color:#fff;background:rgba(0,0,0,.45);padding:4px 10px;border-radius:8px;text-decoration:none;opacity:.7">✕ Verlassen</a>
+<script>(function(){function lv(e){if(confirm('Spiel verlassen und zurück in die Spielhalle?')){location.href='./#multi'}if(e&&e.preventDefault)e.preventDefault()}
+document.getElementById('lvx').addEventListener('click',lv);
+addEventListener('keydown',function(e){if(e.code==='Escape'&&!e.repeat)lv(e)},true)})();</script>
 </body>
 </html>

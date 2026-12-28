@@ -45,7 +45,7 @@ table{border-collapse:collapse;min-width:min(420px,100%)}td{padding:6px 12px;bor
 .help{max-width:640px;text-align:left;line-height:1.55;font-size:15px;opacity:.92}.help b{color:#ffcf6a}
 .prize{font-size:18px;line-height:1.7}.prize b{color:#ffd24a;font-size:26px}
 #back{position:fixed;left:10px;top:8px;z-index:9;font-size:13px;color:#fff9;text-decoration:none;display:none}
-.hp{display:flex;align-items:center;gap:8px;background:#141b33;border:1px solid #33427a;border-radius:10px;padding:8px 14px;min-width:260px;text-align:left}.hp.e{opacity:.4}.hp small{opacity:.6}#hList{display:flex;flex-direction:column;gap:6px}#hPrev canvas{width:300px;border-radius:8px}select.btn{font-size:15px}.scr.lite{background:radial-gradient(ellipse at 50% 30%,rgba(20,30,60,.5),rgba(5,8,16,.82))}.tab.on{background:linear-gradient(180deg,#ff9a2b,#e0431c);border-color:#ffb060}.tabinfo{opacity:.75;font-size:14px;max-width:560px;min-height:20px}</style></head><body>
+.hp{display:flex;align-items:center;gap:8px;background:#141b33;border:1px solid #33427a;border-radius:10px;padding:8px 14px;min-width:260px;text-align:left}.hp.e{opacity:.4}.hp small{opacity:.6}#hList{display:flex;flex-direction:column;gap:6px}#hPrev canvas{width:300px;border-radius:8px}select.btn{font-size:15px;color-scheme:dark;background:#26335a;color:#fff}select.btn option,select.btn optgroup{background:#1b2442;color:#fff}.scr.lite{background:radial-gradient(ellipse at 50% 30%,rgba(20,30,60,.5),rgba(5,8,16,.82))}.tab.on{background:linear-gradient(180deg,#ff9a2b,#e0431c);border-color:#ffb060}.tabinfo{opacity:.75;font-size:14px;max-width:560px;min-height:20px}</style></head><body>
 <script src="lobbyclient.js"></script><canvas id="c"></canvas>
 <a id="back" href="index.html">← Spielhalle</a>
 
@@ -74,9 +74,12 @@ table{border-collapse:collapse;min-width:min(420px,100%)}td{padding:6px 12px;bor
  <div class="row"><button class="btn big" id="rAgain">Nochmal</button><button class="btn" id="rShop">🔧 Werkstatt</button><button class="btn" id="rTracks">Strecken</button><button class="btn big" id="rHall" style="display:none">Zurück zur Wartehalle</button><button class="btn" id="rLeave" style="display:none">Verlassen</button></div></div>
 
 <div id="sHall" class="scr"><h2>Wartehalle</h2><div class="sub" id="hInfo"></div>
- <div class="row" style="align-items:flex-start"><div id="hList"></div><div id="hPrev"></div></div>
- <div id="hHost" class="row" style="align-items:center"><select class="btn" id="hTrack"></select><span>Runden:</span><button class="btn" id="hLapM">−</button><b id="hLapN" style="min-width:30px;font-size:26px">3</b><button class="btn" id="hLapP">+</button><button class="btn big" id="hStart">🏁 Rennen starten (mit KI auffüllen)</button></div>
- <div id="hGuest"></div><button class="btn" id="hLeave">Verlassen</button></div>
+ <div class="row" style="align-items:flex-start;gap:24px"><div id="hList"></div>
+  <div class="col" style="min-width:300px;align-items:center"><div id="hPrev"></div><b id="hName" style="font-size:20px"></b>
+   <div id="hHost" class="col" style="align-items:center"><div class="row" style="align-items:center"><button class="btn" id="hTrM">◀</button><select class="btn" id="hTrack"></select><button class="btn" id="hTrP">▶</button></div>
+    <div class="row" style="align-items:center"><span>Runden:</span><button class="btn" id="hLapM">−</button><b id="hLapN" style="min-width:30px;font-size:26px">3</b><button class="btn" id="hLapP">+</button></div></div>
+   <div id="hGuest"></div></div></div>
+ <div class="row"><button class="btn big" id="hStart">🏁 Rennen starten (KI füllt auf)</button><button class="btn" id="hLeave">Verlassen</button></div></div>
 
 <div id="sPause" class="scr"><h2>Pause</h2><div class="col"><button class="btn big" id="pGo">Weiter</button><button class="btn" id="pRetry">Neustart</button><button class="btn" id="pQuit">Aufgeben</button></div></div>
 
@@ -507,7 +510,7 @@ function post(c,dt){
   }
  }
  /* Items */
- for(const it of r.items){if(it.got)continue;const dx=c.x-it.x,dy=c.y-it.y;if(dx*dx+dy*dy>28*28)continue;
+ if(!r.guest)for(const it of r.items){if(it.got)continue;const dx=c.x-it.x,dy=c.y-it.y;if(dx*dx+dy*dy>28*28)continue;
   if(it.type==='nitro'&&c.nit>=9)continue;if(it.type==='fix'&&c.dmg<=1)continue;
   it.got=true;
   if(it.type==='cash'||it.type==='bag'){c.cash+=it.val;if(c.isP){SFX.coin();pop(it.x,it.y,'+$'+it.val,'#ffd24a')}}
@@ -517,6 +520,7 @@ function post(c,dt){
  for(const o of tr.oils){const dx=c.x-o.x,dy=c.y-o.y;if(dx*dx+dy*dy<o.s*o.s*.8&&c.oil<=0&&!(c.oilCd>r.time)){c.oil=.9;c.oilCd=r.time+1.5;if(nearP(c))SFX.oil()}}
  carFx(c);
  /* Runden */
+ if(r.guest)return;
  const laps=Math.floor(c.prog/N);
  if(laps>c.lapsDone){c.lapsDone=laps;
   if(laps>=1){const lt=r.time-c.lapT;c.lapT=r.time;if(lt<c.bestLap)c.bestLap=lt;
@@ -832,7 +836,7 @@ function netData(s){
   if(t==='h'){let o;try{o=JSON.parse(body.slice(1))}catch(e){return}
    const p=NET.pl.find(x=>x.slot===slot);if(p){const u=o.up||{};p.up={motor:clamp(u.motor|0,0,5),speed:clamp(u.speed|0,0,5),tires:clamp(u.tires|0,0,5),armor:clamp(u.armor|0,0,5),nitro:clamp(u.nitro|0,0,5)};p.col=clamp(o.col|0,0,COLS.length-1);hallUpd();netHall()}}
   else if(t==='b'){const a=body.slice(1).split(',');NET.inb[slot]=+a[0]|0;
-   const nc=+a[1]|0,rc=+a[2]|0;
+   const nc=+a[1]|0,rc=+a[2]|0;NET.ts=NET.ts||{};NET.ts[slot]=+a[3];
    if(nc>(NET.nct[slot]|0)){NET.nct[slot]=nc;NET.nreq=NET.nreq||{};NET.nreq[slot]=1}
    if(rc>(NET.rct[slot]|0)){NET.rct[slot]=rc;const c=R&&R.cars.find(x=>x.rem===slot);if(c&&R.state==='go'&&c.dead<=0&&c.fin==null){hurt(c,4);respawn(c)}}}
   return;
@@ -859,7 +863,7 @@ function netStart(){
 }
 function netSnap(){
  const r=R,tr=r.tr,cs=r.cars.map(c=>[rnd(c.x,1),rnd(c.y,1),rnd(c.a,2),Math.round(c.vx),Math.round(c.vy),(c.dead>0?1:0)|(c.grass?2:0)|(c.padT>0?4:0)|(c.inv>0?8:0),Math.round(c.dmg),c.nit,Math.round(c.boost*100),rnd(c.prog,1),c.lapsDone,c.fin==null?-1:rnd(c.fin,2),c.cash,Math.round(c.slip||0),Math.round((c.air||0)*100)]);
- const m={k:'R',t:rnd(r.time,2),s:r.state==='count'?'c':'g',cd:rnd(r.cd,2),c:cs};
+ const m={k:'R',q:NET.ts||{},t:rnd(r.time,2),s:r.state==='count'?'c':'g',cd:rnd(r.cd,2),c:cs};
  if(tr.dirty){NET.bt=(NET.bt||0)+1;if(r.barrels.some(b=>Math.abs(b.vx)+Math.abs(b.vy)>2)||NET.bt%30===0)m.b=r.barrels.map(b=>[rnd(b.x,1),rnd(b.y,1),rnd(b.a,1)])}
  let ih='';for(let i=0;i<r.items.length;i+=4){let v=0;for(let j=0;j<4;j++)if(r.items[i+j]&&r.items[i+j].got)v|=1<<j;ih+=v.toString(16)}
  if(ih!==NET.lastIh||NET.tick%60===0){m.ih=ih;NET.lastIh=ih}
@@ -889,28 +893,34 @@ function guestStart(m){
 }
 function guestSnap(m){
  const r=R;if(!r||!r.guest||r.state==='fin')return;
+ const now=performance.now();
+ if(m.q&&m.q[NET.slot]!=null){const rt=(now-m.q[NET.slot])/1000;if(rt>0&&rt<2)NET.rtt=NET.rtt==null?rt:NET.rtt*.8+rt*.2}
  r.time=m.t;
  if(r.state==='count'&&m.s==='g'){r.state='go';r.cd=0;SFX.go();msg('LOS!',1,'#7dff8f',true)}
  if(r.state==='count')r.cd=m.cd;
+ const L=clamp(NET.rtt==null?.1:NET.rtt,.02,.4);
  m.c.forEach((a,i)=>{const c=r.cars[i];if(!c)return;
-  const first=c.tx==null,fl=a[5],pl=c===r.pl;
-  const old={dmg:c.dmg,nit:c.nit,boost:c.boost,cash:c.cash,lap:c.lapsDone,fin:c.fin,dead:c.dead>0,pad:c.padT>0};
-  c.tx=a[0];c.ty=a[1];c.ta=a[2];c.tvx=a[3];c.tvy=a[4];
-  if(first||Math.hypot(c.tx-c.x,c.ty-c.y)>160){c.x=c.tx;c.y=c.ty;c.a=c.ta}
-  c.vx=a[3];c.vy=a[4];c.dead=fl&1?1:0;c.grass=!!(fl&2);c.padT=fl&4?.5:0;c.inv=fl&8?1:0;
-  c.dmg=a[6];c.nit=a[7];c.boost=a[8]/100;c.prog=a[9];c.lapsDone=a[10];c.fin=a[11]<0?null:a[11];c.cash=a[12];c.slip=a[13];c.air=a[14]/100;
-  if(old.fin==null&&c.fin!=null)c.auto=true;
+  const first=c.buf==null,fl=a[5],pl=c===r.pl;
+  const o=c.ps||{dmg:a[6],nit:a[7],boost:a[8]/100,cash:a[12],lap:a[10],fin:null,dead:false,pad:false};
+  c.ps={dmg:a[6],nit:a[7],boost:a[8]/100,cash:a[12],lap:a[10],fin:a[11]<0?null:a[11],dead:!!(fl&1),pad:!!(fl&4)};
+  if(first)c.buf=[];
+  c.buf.push({t:now,x:a[0],y:a[1],a:a[2],vx:a[3],vy:a[4]});if(c.buf.length>8)c.buf.shift();
+  const pred=pl&&!c.dead&&a[11]<0&&!(fl&1)&&r.state==='go';
+  if(first||!pred||Math.hypot(a[0]-c.x,a[1]-c.y)>170){c.x=a[0];c.y=a[1];c.a=a[2];c.vx=a[3];c.vy=a[4]}
+  if(pred&&!first){const tx=a[0]+a[3]*L,ty=a[1]+a[4]*L;c.x+=(tx-c.x)*.12;c.y+=(ty-c.y)*.12;c.vx+=(a[3]-c.vx)*.12;c.vy+=(a[4]-c.vy)*.12;c.a+=normA(a[2]-c.a)*.12}
+  c.dead=fl&1?1:0;c.grass=!!(fl&2);c.inv=fl&8?1:0;
+  c.dmg=a[6];c.prog=a[9];c.lapsDone=a[10];c.fin=a[11]<0?null:a[11];c.cash=a[12];
+  if(!pl){c.vx=a[3];c.vy=a[4];c.slip=a[13];c.air=a[14]/100;c.boost=a[8]/100;c.padT=fl&4?.5:0;c.nit=a[7]}
+  else{c.nit=(NET.nitT&&performance.now()-NET.nitT<500)?Math.min(c.nit,a[7]):a[7];if(!pred){c.boost=a[8]/100;c.air=a[14]/100;c.slip=a[13]}}
+  if(c.fin!=null&&!c.auto)c.auto=true;
   if(!first){
-   if(!old.dead&&c.dead>0){boomFx(c)}
+   if(!o.dead&&c.dead>0)boomFx(c);
    if(pl){
-    if(c.lapsDone>old.lap&&c.fin==null&&c.lapsDone>=0){SFX.lap();const lt=r.time-(c.lapT||0);c.lapT=r.time;if(lt<r.bestLapP)r.bestLapP=lt;msg(c.lapsDone+1===r.laps?'LETZTE RUNDE!':'RUNDE '+(c.lapsDone+1)+'/'+r.laps,1.6,'#fff',true)}
-    if(old.fin==null&&c.fin!=null){SFX.fin();msg('ZIEL!',3,'#ffd24a',true)}
-    if(c.cash>old.cash){SFX.coin();pop(c.x,c.y-30,'+$'+(c.cash-old.cash),'#ffd24a')}
-    if(c.nit>old.nit){SFX.nitroPick();pop(c.x,c.y-30,'+NITRO','#6fd3ff')}
-    if(c.dmg<old.dmg-20){SFX.fix();pop(c.x,c.y-30,'REPARIERT','#7dff8f')}
-    if(c.dmg>old.dmg+3){SFX.hit(60+(c.dmg-old.dmg)*12);R.shake=Math.max(R.shake,clamp((c.dmg-old.dmg)/2,2,9))}
-    if(c.boost>0&&old.boost<=0){SFX.nitro();R.shake=Math.max(R.shake,5)}
-    if(c.padT>0&&!old.pad)SFX.pad();
+    if(c.lapsDone>o.lap&&c.fin==null&&c.lapsDone>=0){SFX.lap();const lt=r.time-(c.lapT||0);c.lapT=r.time;if(lt<r.bestLapP)r.bestLapP=lt;msg(c.lapsDone+1===r.laps?'LETZTE RUNDE!':'RUNDE '+(c.lapsDone+1)+'/'+r.laps,1.6,'#fff',true)}
+    if(o.fin==null&&c.fin!=null){SFX.fin();msg('ZIEL!',3,'#ffd24a',true)}
+    if(c.cash>o.cash){SFX.coin();pop(c.x,c.y-30,'+$'+(c.cash-o.cash),'#ffd24a')}
+    if(a[7]>o.nit){SFX.nitroPick();pop(c.x,c.y-30,'+NITRO','#6fd3ff')}
+    if(a[6]<o.dmg-20){SFX.fix();pop(c.x,c.y-30,'REPARIERT','#7dff8f')}
    }}
  });
  if(m.b&&r.barrels)m.b.forEach((b,i)=>{const o=r.barrels[i];if(o){o.x=b[0];o.y=b[1];o.a=b[2]}});
@@ -925,24 +935,30 @@ function guestStep(dt){
  const r=R;if(!r||!r.guest)return;
  if(r.state==='count'){r.cd-=dt;const n=Math.ceil(Math.min(r.cd,3));if(n!==r.lastN&&n>=1&&n<=3){r.lastN=n;SFX.beep()}}
  else if(r.state==='go')r.time+=dt;
+ const now=performance.now(),rt=now-125,p=r.pl;
+ const inp=playerInp();if(inp.nit&&r.state==='go'){NET.nc++;NET.nitT=now}
  for(const c of r.cars){
-  if(c.tx==null)continue;
-  c.tx+=c.tvx*dt;c.ty+=c.tvy*dt;c.ta+=0;
-  const k=1-Math.exp(-dt*18);
-  if(c.dead>0){c.x=c.tx;c.y=c.ty}else{c.x+=(c.tx-c.x)*k;c.y+=(c.ty-c.y)*k}
-  c.a+=normA(c.ta-c.a)*k;
-  if(c.air>0)c.air=Math.max(0,c.air-dt);
-  carFx(c);
+  const b=c.buf;if(!b||!b.length)continue;
+  const pred=c===p&&c.dead<=0&&c.fin==null&&r.state==='go';
+  if(pred){
+   const keepD=c.dmg,keepN=c.nit;
+   stepCar(c,dt,inp);post(c,dt);
+   c.dmg=keepD;if(c.dead>0){c.dead=0}
+  }else{
+   let i=b.length-1;while(i>0&&b[i-1].t>rt)i--;
+   const n=b[i],o=i>0?b[i-1]:null;
+   if(o&&rt>=o.t&&rt<=n.t){const f=(rt-o.t)/(n.t-o.t||1);c.x=o.x+(n.x-o.x)*f;c.y=o.y+(n.y-o.y)*f;c.a=o.a+normA(n.a-o.a)*f}
+   else{const e=clamp((rt-n.t)/1000,0,.15);c.x=n.x+n.vx*e;c.y=n.y+n.vy*e;c.a=n.a}
+  }
+  if(!pred){if(c.air>0)c.air=Math.max(0,c.air-dt);carFx(c)}
  }
  r.order=r.cars.slice().sort((a,b)=>{if(a.fin!=null&&b.fin!=null)return a.fin-b.fin;if(a.fin!=null)return-1;if(b.fin!=null)return 1;return b.prog-a.prog});
- for(const b of r.barrels){b.a+=0}
  visual(dt);
- /* Eingabe senden (≈30 Hz bei Änderung, sonst alle 0,2 s) */
+ /* Eingabe senden (30 Hz) */
  NET.gi++;
- if(r.state!=='fin'){
-  const p=r.pl;let bits=(!p.auto&&keys.up?1:0)|(!p.auto&&keys.down?2:0)|(!p.auto&&keys.left?4:0)|(!p.auto&&keys.right?8:0);
-  if(keys.nitReq){NET.nc++;keys.nitReq=0}
-  if(NET.gi%2===0&&(bits!==NET.lastBits||NET.nc!==NET.sn||NET.rc!==NET.sr||NET.gi%12===0)){NET.lastBits=bits;NET.sn=NET.nc;NET.sr=NET.rc;NET.lc.raw('ib'+bits+','+NET.nc+','+NET.rc)}
+ if(r.state!=='fin'&&NET.gi%2===0){
+  const bits=(!p.auto&&inp.gas?1:0)|(!p.auto&&inp.br?2:0)|(!p.auto&&inp.st<0?4:0)|(!p.auto&&inp.st>0?8:0);
+  NET.lc.raw('ib'+bits+','+NET.nc+','+NET.rc+','+Math.round(now));
  }
 }
 function guestEnd(m){
@@ -959,7 +975,7 @@ function hallUpd(){
  const rows=[];for(let i=0;i<6;i++){const p=NET.pl.slice().sort((a,b)=>a.slot-b.slot)[i];
   rows.push(p?'<div class="hp"><span class="dot" style="background:'+COLS[p.col]+'"></span><b>'+esc(p.name)+'</b>'+(p.slot===0?' <small>Gastgeber</small>':'')+(p.slot===NET.slot?' <small>du</small>':'')+'</div>':'<div class="hp e">– KI-Fahrer –</div>')}
  $('hList').innerHTML=rows.join('');
- $('hHost').style.display=NET.host?'flex':'none';$('hGuest').style.display=NET.host?'none':'block';
+ $('hHost').style.display=NET.host?'flex':'none';$('hGuest').style.display=NET.host?'none':'block';$('hStart').style.display=NET.host?'':'none';$('hName').textContent=defn.name;
  $('hTrack').value=NET.ti;$('hLapN').textContent=NET.laps;
  $('hGuest').textContent='Strecke: '+defn.name+' · '+NET.laps+(NET.laps===1?' Runde':' Runden')+' — warte auf den Start …';
  const pv=$('hPrev');if(pv.dataset.ti!==String(NET.ti)){pv.dataset.ti=NET.ti;pv.innerHTML='';pv.appendChild(trackPreview(defn,300,190))}
@@ -979,6 +995,7 @@ function netEnter(){
  for(const t of TR){}
  const sel=$('hTrack');sel.innerHTML='<optgroup label="Kampagne">'+TR.map((d,i)=>d.dirty?'':'<option value="'+i+'">'+d.name+'</option>').join('')+'</optgroup><optgroup label="Offroad">'+TR.map((d,i)=>d.dirty?'<option value="'+i+'">'+d.name+'</option>':'').join('')+'</optgroup>';
  sel.onchange=()=>{NET.ti=+sel.value;hallUpd();netHall()};
+ $('hTrM').onclick=()=>{NET.ti=(NET.ti+TR.length-1)%TR.length;hallUpd();netHall()};$('hTrP').onclick=()=>{NET.ti=(NET.ti+1)%TR.length;hallUpd();netHall()};
  $('hLapM').onclick=()=>{NET.laps=clamp(NET.laps-1,1,10);hallUpd();netHall()};$('hLapP').onclick=()=>{NET.laps=clamp(NET.laps+1,1,10);hallUpd();netHall()};
  $('hStart').onclick=()=>{if(NET.host)netStart()};
  $('hLeave').onclick=netLeave;
@@ -1070,6 +1087,7 @@ const KM={ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',ArrowLeft:'left',K
 addEventListener('keydown',e=>{
  initAudio();
  if(e.code==='KeyR'&&NET.guest&&screen==='race')NET.rc++;
+ if(e.code==='Escape'&&NET.on&&screen==='race'&&!e.repeat){if(confirm('Rennen verlassen und zurück zur Spielhalle?'))netLeave();return}
  if(KM[e.code]){keys[KM[e.code]]=1;e.preventDefault()}
  else if(e.code==='Space'||e.code==='ShiftLeft'||e.code==='ShiftRight'||e.code==='KeyN'){if(!e.repeat)keys.nitReq=1;keys.nit=1;e.preventDefault()}
  else if(e.code==='KeyM'){setMusic(!musicOn)}
