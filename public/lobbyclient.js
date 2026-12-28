@@ -15,6 +15,7 @@
     try{ws=new WebSocket(wsUrl());}catch(e){opts.onClose('Keine Verbindung zum Spielserver möglich.');return api;}
     api.ws=ws;
     api.raw=function(s){if(ws.readyState===1)ws.send(s);};
+    api.json=function(o){if(ws.readyState===1)ws.send(JSON.stringify(o));};
     api.buffered=function(){return ws.bufferedAmount;};
     api.close=function(){closed=true;try{ws.send(JSON.stringify({t:'leave'}));}catch(e){}try{ws.close();}catch(e){}};
     ws.onopen=function(){
@@ -28,8 +29,8 @@
       var m;try{m=JSON.parse(s);}catch(x){return;}
       if(m.t==='created')opts.onStatus('created',m);
       else if(m.t==='joined'){opts.onStatus('joined',m);opts.onReady();}
-      else if(m.t==='peer')opts.onPeer(m.name);
-      else if(m.t==='left')opts.onLeft(m.who);
+      else if(m.t==='peer')opts.onPeer(m.name,m.slot);
+      else if(m.t==='left')opts.onLeft(m.who,m.slot);
       else if(m.t==='err'){closed=true;opts.onClose(m.m);try{ws.close();}catch(x){}}
     };
     ws.onclose=function(){if(!closed){closed=true;opts.onClose('Die Verbindung zum Spielserver wurde getrennt.');}};

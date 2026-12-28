@@ -1,99 +1,208 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="{{LANG}}">
 <head>
 <link rel="icon" href="data:,">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Spielhalle</title>
+<title>{{TITLE}}</title>
+<meta name="description" content="{{DESC}}">
+<link rel="canonical" href="{{CANON}}">
+{{HREFLANG}}
+<meta property="og:type" content="website"><meta property="og:site_name" content="Spielhalle"><meta property="og:title" content="{{TITLE}}"><meta property="og:description" content="{{DESC}}"><meta property="og:url" content="{{CANON}}"><meta property="og:image" content="{{BASE}}/og-image.png"><meta property="og:locale" content="{{LOC}}">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","name":"Spielhalle","url":"{{BASE}}/"},{"@type":"VideoGame","name":"Blubbies","url":"{{BASE}}/blubbies.html","description":"Arcade platformer with bubbles and aliens, 100 levels with bosses.","genre":"Arcade","applicationCategory":"Game","operatingSystem":"Web browser","isAccessibleForFree":true,"playMode":["SinglePlayer","MultiPlayer"]},{"@type":"VideoGame","name":"Quarkon","url":"{{BASE}}/quarkon.html","description":"Run-and-gun shooter with bosses, jetpack and spaceship sections.","genre":"Action","applicationCategory":"Game","operatingSystem":"Web browser","isAccessibleForFree":true,"playMode":["SinglePlayer","MultiPlayer"]},{"@type":"VideoGame","name":"Nitrodrome","url":"{{BASE}}/nitrodrome.html","description":"Top-down racing game with nitro, prize money and car tuning.","genre":"Racing","applicationCategory":"Game","operatingSystem":"Web browser","isAccessibleForFree":true,"playMode":"SinglePlayer"}]}</script>
 <style>
 *{box-sizing:border-box}
-body{margin:0;min-height:100vh;background:radial-gradient(ellipse at top,#2a1a6e 0%,#0d0828 70%);color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-main{max-width:980px;margin:0 auto;padding:22px 16px 40px}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at top,#2a1a6e 0%,#0d0828 70%);color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif}
+main{max-width:1000px;margin:0 auto;padding:14px 16px 40px}
+.top{display:flex;justify-content:flex-end}
+select{font:inherit;font-size:14px;padding:6px 10px;border-radius:8px;border:2px solid #7d68e0;background:#1b1540;color:#fff;cursor:pointer}
 h1{margin:0 0 4px;font-size:clamp(30px,6vw,48px);letter-spacing:.04em;text-align:center;background:linear-gradient(90deg,#ff9fc2,#ffe066,#9fd8ff);-webkit-background-clip:text;background-clip:text;color:transparent}
 .sub{text-align:center;opacity:.8;margin:0 0 18px}
-.who{display:flex;gap:10px;justify-content:center;align-items:center;flex-wrap:wrap;margin-bottom:20px}
+.who{display:flex;gap:10px;justify-content:center;align-items:center;flex-wrap:wrap;margin-bottom:22px}
 .who input{font:inherit;font-size:16px;padding:8px 12px;border-radius:10px;border:2px solid #7d68e0;background:#1b1540;color:#fff;width:200px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px;max-width:760px;margin:0 auto}
+.tile{background:linear-gradient(160deg,#241766,#150e40);border:2px solid #5a4cc0;border-radius:18px;padding:26px 20px;text-align:center;cursor:pointer;color:#fff;font:inherit;transition:transform .1s,border-color .15s}
+.tile:hover{transform:translateY(-3px);border-color:#ffe066}
+.tile .ic{font-size:54px;display:block}.tile b{display:block;font-size:26px;margin:8px 0 4px}.tile small{opacity:.8;font-size:14.5px;line-height:1.4;display:block}
+.tile .cnt{display:inline-block;margin-top:10px;background:#0006;border-radius:999px;padding:2px 12px;font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px}
 .card{background:#171040;border:2px solid #4b3fa0;border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:10px}
 .card h2{margin:0;font-size:24px}
-.card p{margin:0;opacity:.85;font-size:14.5px;line-height:1.45}
+.card p{margin:0;opacity:.85;font-size:14.5px;line-height:1.45;flex:1}
 .pic{height:90px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:44px;letter-spacing:6px}
-.b .pic{background:linear-gradient(135deg,#5b34b8,#b2457a)}
-.q .pic{background:linear-gradient(135deg,#0e3b66,#2d6fa8)}
+.b .pic{background:linear-gradient(135deg,#5b34b8,#b2457a)}.q .pic{background:linear-gradient(135deg,#0e3b66,#2d6fa8)}.n .pic{background:linear-gradient(135deg,#0e3b66,#c0502a)}
 .row{display:flex;gap:8px;flex-wrap:wrap}
 a.btn,button.btn{font:inherit;font-size:15px;color:#fff;background:#3b2f78;border:2px solid #7d68e0;border-radius:10px;padding:8px 14px;cursor:pointer;text-decoration:none;display:inline-block}
 a.btn:hover,button.btn:hover{filter:brightness(1.2)}
-.btn.pri{background:#b2457a;border-color:#ff9fc2}
-.btn.sec{background:#2d6fa8;border-color:#9fd8ff}
-.btn.off{opacity:.45;pointer-events:none}
-h3{margin:6px 0 0;font-size:15px;color:#ffe066}
-.list{display:flex;flex-direction:column;gap:6px;min-height:34px}
-.room{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#0e0a2a;border:2px solid #4b3fa0;border-radius:10px;padding:6px 10px;font-size:14.5px}
-.none{opacity:.6;font-size:14px;padding:6px 2px}
+.btn.pri{background:#b2457a;border-color:#ff9fc2}.btn.sec{background:#2d6fa8;border-color:#9fd8ff}
+.back{margin-bottom:14px}
+h3{margin:0 0 8px;font-size:16px;color:#ffe066}
+.cols{display:grid;grid-template-columns:2fr 1fr;gap:18px}
+@media(max-width:760px){.cols{grid-template-columns:1fr}}
+.panel{background:#171040;border:2px solid #4b3fa0;border-radius:16px;padding:14px 16px}
+.list{display:flex;flex-direction:column;gap:6px}
+.room{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#0e0a2a;border:2px solid #4b3fa0;border-radius:10px;padding:6px 10px;font-size:15px}
+.room .g{font-weight:700}.none{opacity:.6;font-size:14px;padding:6px 2px}
+.pl{display:flex;justify-content:space-between;gap:8px;font-size:14.5px;padding:3px 2px;border-bottom:1px solid #fff1}
+.pl span:last-child{opacity:.65;font-size:12.5px;text-align:right}
+.hostrow{margin-top:14px}
+.dc{margin-top:16px;background:#171040;border:2px solid #5865f2;border-radius:14px;padding:12px 16px;text-align:center;font-size:14.5px}.dc[hidden]{display:none}
+.new{display:inline-block;margin-left:8px;background:#ffe066;color:#000;font-size:12px;font-weight:800;border-radius:6px;padding:1px 7px;vertical-align:middle}
 #st{text-align:center;font-size:13px;opacity:.7;margin-top:18px}
+.about{max-width:760px;margin:26px auto 0;font-size:14.5px;line-height:1.6;opacity:.8;text-align:center}
+footer{margin-top:24px;text-align:center;font-size:13.5px;opacity:.85;line-height:2}
+footer a{color:#9fd8ff}
+[hidden]{display:none!important}
 </style>
 </head>
 <body>
 <main>
-  <h1>SPIELHALLE</h1>
-  <p class="sub">Spiele allein oder online zu zweit. Kein Konto nötig.</p>
-  <div class="who">
-    <label for="nm">Dein Spielername:</label>
-    <input id="nm" maxlength="16" placeholder="z. B. Tobias" autocomplete="nickname">
-  </div>
-  <div class="grid">
-    <section class="card b">
-      <div class="pic">🫧👾</div>
-      <h2>Blubbies</h2>
-      <p>Die Blasen-Aliens: 100 Level, Endgegner, Highscore. Allein, zu zweit am selben Gerät oder online.</p>
-      <div class="row">
-        <a class="btn" id="b-single" href="blubbies.html">Einzelspieler starten</a>
-        <a class="btn pri" id="b-host" href="blubbies.html?host=1">Online-Spiel eröffnen</a>
+  <div class="top"><select id="lang" aria-label="Language"><option value="de">Deutsch</option><option value="en">English</option><option value="fr">Français</option><option value="es">Español</option><option value="zh">中文</option></select></div>
+  <h1 data-i="brand"></h1>
+  <p class="sub" data-i="tag"></p>
+  <div class="who"><label for="nm" data-i="name"></label><input id="nm" maxlength="16" data-ip="nameph" autocomplete="nickname"></div>
+
+  <section id="v-home">
+    <div class="tiles">
+      <button class="tile" id="t-single"><span class="ic">🕹️</span><b data-i="single"></b><small data-i="singleSub"></small></button>
+      <button class="tile" id="t-multi"><span class="ic">🌐</span><b data-i="multi"></b><small data-i="multiSub"></small><span class="cnt" id="homecnt" hidden></span></button>
+    </div>
+  </section>
+
+  <section id="v-single" hidden>
+    <button class="btn back" data-back data-i="back"></button>
+    <div class="grid" id="sgrid"></div>
+  </section>
+
+  <section id="v-multi" hidden>
+    <button class="btn back" data-back data-i="back"></button>
+    <p class="none" data-i="multiHint" style="margin:0 0 12px"></p>
+    <div class="cols">
+      <div>
+        <div class="panel"><h3 data-i="openGames"></h3><div class="list" id="rooms"></div>
+          <div class="hostrow"><h3 data-i="newGame"></h3><div class="row" id="hostbtns"></div></div></div>
+        <div class="dc" data-discord hidden>💬 <span data-i="discord"></span> <a class="btn sec" data-discord href="#" target="_blank" rel="noopener noreferrer">Discord</a></div>
       </div>
-      <h3>Offene Online-Spiele</h3>
-      <div class="list" id="l-blubbies"><div class="none">Verbinde …</div></div>
-    </section>
-    <section class="card q">
-      <div class="pic">🚀🔫</div>
-      <h2>Quarkon</h2>
-      <p>Run-and-Gun mit Strahlenwaffe, vier Bossen und wachsender Schwierigkeit. Online zu zweit folgt als Nächstes.</p>
-      <div class="row">
-        <a class="btn" href="quarkon.html">Einzelspieler starten</a>
-        <span class="btn off">Online: bald</span>
-      </div>
-    </section>
-  </div>
+      <div class="panel"><h3><span data-i="players"></span> (<span id="pcount">0</span>)</h3><div id="players"></div></div>
+    </div>
+  </section>
+
   <div id="st"></div>
+  <p class="about" data-i="about"></p>
+  <footer id="footer">
+    <a href="impressum.html" data-i="imp"></a> · <a href="datenschutz.html" data-i="priv"></a> <small data-i="legalnote" style="opacity:.7"></small><br>
+    <a href="/" hreflang="de" data-l="de">Deutsch</a> · <a href="/en" hreflang="en" data-l="en">English</a> · <a href="/fr" hreflang="fr" data-l="fr">Français</a> · <a href="/es" hreflang="es" data-l="es">Español</a> · <a href="/zh" hreflang="zh" data-l="zh">中文</a>
+  </footer>
 </main>
 <script>
+var T={
+de:{brand:'SPIELHALLE',tag:'Retro-Arcade im Browser – allein oder online mit bis zu 6 Spielern. Kein Konto nötig.',name:'Dein Spielername:',nameph:'z. B. Tobias',defname:'Spieler',
+ single:'Einzelspieler',singleSub:'Alle Spiele allein spielen',multi:'Mehrspieler',multiSub:'Online mit anderen Spielern spielen',back:'← Zurück',play:'Spielen',join:'Beitreten',
+ d_blubbies:'Arcade-Plattformspiel mit Blasen und kuscheligen Aliens: 100 Level, Endgegner, Highscore.',d_quarkon:'Run-and-Gun mit Strahlenwaffe, 12 Level, Bossen, Schlüsseln, Jetpack- und Raumschiff-Abschnitten.',d_nitrodrome:'Top-Down-Rennen gegen fünf Fahrer: Nitro und Geld einsammeln, Preisgeld verdienen, das Auto tunen. 12 Strecken, davon 6 Offroad.',
+ isnew:'NEU',multiHint:'Tritt einem offenen Spiel bei oder eröffne selbst eines und warte auf einen Mitspieler.',openGames:'Wartende Spiele',noGames:'Gerade wartet niemand. Eröffne ein Spiel!',newGame:'Neues Spiel eröffnen',
+ players:'Spieler online',inLobby:'in der Lobby',waiting:'wartet bei',playing:'spielt',noPlayers:'Niemand online.',discord:'Du willst dich mit Mitspielern verabreden? Triff sie im',
+ online:'{n} Besucher in der Spielhalle',conn:'Verbinde …',lost:'Keine Verbindung zum Server. Neuer Versuch …',
+ about:'Die Spielhalle ist eine kleine, kostenlose Sammlung von Retro-Arcade-Spielen für den Browser. Alle Spiele laufen ohne Download und ohne Anmeldung, am besten auf PC oder Notebook mit Tastatur.',imp:'Impressum',priv:'Datenschutz',legalnote:''},
+en:{brand:'ARCADE HALL',tag:'Retro arcade in your browser – solo or online for two. No account needed.',name:'Your player name:',nameph:'e.g. Alex',defname:'Player',
+ single:'Single player',singleSub:'Play any game on your own',multi:'Multiplayer',multiSub:'Play online with other players',back:'← Back',play:'Play',join:'Join',
+ d_blubbies:'Arcade platformer with bubbles and cuddly aliens: 100 levels, bosses, high score.',d_quarkon:'Run-and-gun shooter with a beam weapon, 12 levels, bosses, keys, jetpack and spaceship sections.',d_nitrodrome:'Top-down racing against five drivers: collect nitro and cash, win prize money, tune your car. 12 tracks, 6 of them off-road.',
+ isnew:'NEW',multiHint:'Join an open game, or open one yourself and wait for a partner.',openGames:'Games waiting for players',noGames:'Nobody is waiting right now. Open a game!',newGame:'Open a new game',
+ players:'Players online',inLobby:'in the lobby',waiting:'waiting in',playing:'playing',noPlayers:'Nobody online.',discord:'Want to arrange a game with other players? Meet them on',
+ online:'{n} visitors in the arcade',conn:'Connecting …',lost:'No connection to the server. Retrying …',
+ about:'The Arcade Hall is a small, free collection of retro arcade games for your browser. All games run without download or sign-up, best on a PC or laptop with a keyboard.',imp:'Legal notice',priv:'Privacy policy',legalnote:'(in German)'},
+fr:{brand:"SALLE D'ARCADE",tag:"L'arcade rétro dans votre navigateur – en solo ou en ligne à deux. Sans compte.",name:'Votre pseudo :',nameph:'ex. Alex',defname:'Joueur',
+ single:'Solo',singleSub:'Jouer seul à tous les jeux',multi:'Multijoueur',multiSub:"Jouer en ligne avec d'autres joueurs",back:'← Retour',play:'Jouer',join:'Rejoindre',
+ d_blubbies:"Jeu de plateformes avec des bulles et des extraterrestres tout doux : 100 niveaux, boss, meilleur score.",d_quarkon:"Run-and-gun avec arme à rayon, 12 niveaux, boss, clés, jetpack et phases en vaisseau spatial.",d_nitrodrome:"Course vue de dessus contre cinq pilotes : ramassez nitro et argent, gagnez des primes, améliorez votre voiture. 12 circuits dont 6 hors piste.",
+ isnew:'NOUVEAU',multiHint:"Rejoignez une partie ouverte ou créez-en une et attendez un partenaire.",openGames:'Parties en attente',noGames:"Personne n'attend pour l'instant. Créez une partie !",newGame:'Créer une partie',
+ players:'Joueurs en ligne',inLobby:'dans le salon',waiting:'attend dans',playing:'joue à',noPlayers:'Personne en ligne.',discord:"Envie de vous organiser avec d'autres joueurs ? Retrouvez-les sur",
+ online:'{n} visiteurs dans la salle',conn:'Connexion …',lost:'Pas de connexion au serveur. Nouvel essai …',
+ about:"La salle d'arcade est une petite collection gratuite de jeux d'arcade rétro pour votre navigateur. Tous les jeux fonctionnent sans téléchargement ni inscription, de préférence sur PC ou portable avec clavier.",imp:'Mentions légales',priv:'Confidentialité',legalnote:'(en allemand)'},
+es:{brand:'SALÓN RECREATIVO',tag:'Arcade retro en tu navegador: solo o en línea para dos. Sin cuenta.',name:'Tu nombre de jugador:',nameph:'p. ej. Alex',defname:'Jugador',
+ single:'Un jugador',singleSub:'Jugar solo a cualquier juego',multi:'Multijugador',multiSub:'Jugar en línea con otros jugadores',back:'← Volver',play:'Jugar',join:'Unirse',
+ d_blubbies:'Plataformas arcade con burbujas y simpáticos alienígenas: 100 niveles, jefes y récord.',d_quarkon:'Run-and-gun con arma de rayo, 12 niveles, jefes, llaves, jetpack y fases en nave espacial.',d_nitrodrome:'Carreras vistas desde arriba contra cinco pilotos: recoge nitro y dinero, gana premios y mejora tu coche. 12 circuitos, 6 de ellos todoterreno.',
+ isnew:'NUEVO',multiHint:'Únete a una partida abierta o abre una tú y espera a un compañero.',openGames:'Partidas en espera',noGames:'Nadie espera ahora mismo. ¡Abre una partida!',newGame:'Abrir una partida nueva',
+ players:'Jugadores en línea',inLobby:'en el vestíbulo',waiting:'espera en',playing:'juega a',noPlayers:'Nadie en línea.',discord:'¿Quieres quedar con otros jugadores? Encuéntralos en',
+ online:'{n} visitantes en el salón',conn:'Conectando …',lost:'Sin conexión con el servidor. Reintentando …',
+ about:'El Salón recreativo es una pequeña colección gratuita de juegos arcade retro para tu navegador. Todos los juegos funcionan sin descargas ni registro, mejor en PC o portátil con teclado.',imp:'Aviso legal',priv:'Privacidad',legalnote:'(en alemán)'},
+zh:{brand:'游戏厅',tag:'在浏览器里玩复古街机——单人或双人在线。无需账号。',name:'你的玩家昵称：',nameph:'例如 小明',defname:'玩家',
+ single:'单人游戏',singleSub:'独自畅玩所有游戏',multi:'多人游戏',multiSub:'与其他玩家在线对战',back:'← 返回',play:'开始',join:'加入',
+ d_blubbies:'泡泡与可爱外星人的街机平台跳跃游戏：100 个关卡、首领战、高分榜。',d_quarkon:'横版射击游戏：光束武器、12 个关卡、首领、钥匙、喷气背包和飞船关卡。',d_nitrodrome:'俯视赛车，对手五名：收集氮气和金钱，赢取奖金，改装你的赛车。共 12 条赛道，其中 6 条越野。',
+ isnew:'新',multiHint:'加入一场等待中的游戏，或自己创建一场并等待队友。',openGames:'等待玩家的游戏',noGames:'暂时没有人在等待。创建一场游戏吧！',newGame:'创建新游戏',
+ players:'在线玩家',inLobby:'在大厅',waiting:'正在等待：',playing:'正在玩：',noPlayers:'暂无人在线。',discord:'想和其他玩家约战？在这里找到他们：',
+ online:'游戏厅当前有 {n} 位访客',conn:'正在连接…',lost:'与服务器断开连接，正在重试…',
+ about:'游戏厅是一个小型免费复古街机游戏合集，直接在浏览器中运行，无需下载和注册，建议在带键盘的电脑上游玩。',imp:'法律声明',priv:'隐私政策',legalnote:'（德语）'}
+};
+var GAMES=[
+ {id:'blubbies',url:'blubbies.html',pic:'🫧👾',cls:'b',name:'Blubbies',added:'2026-12-01',online:true},
+ {id:'quarkon',url:'quarkon.html',pic:'🚀🔫',cls:'q',name:'Quarkon',added:'2026-12-10',online:true},
+ {id:'nitrodrome',url:'nitrodrome.html',pic:'🏎️💨',cls:'n',name:'Nitrodrome',added:'2026-12-28',online:true}
+];
+var SUP=['de','en','fr','es','zh'],PMAP={'/en':'en','/fr':'fr','/es':'es','/zh':'zh'};
+function pickLang(){
+  var p=PMAP[location.pathname.replace(/\/$/,'')];if(p)return p;
+  try{var s=localStorage.getItem('sh_lang');if(SUP.indexOf(s)>=0)return s;}catch(e){}
+  var n=(navigator.language||'en').slice(0,2).toLowerCase();return SUP.indexOf(n)>=0?n:'en';
+}
+var lang=pickLang();
+function t(k,o){var s=(T[lang]&&T[lang][k]!=null)?T[lang][k]:T.en[k];if(o)for(var x in o)s=s.replace('{'+x+'}',o[x]);return s;}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
 var nm=document.getElementById('nm');
 try{nm.value=localStorage.getItem('sh_name')||'';}catch(e){}
-function name(){var v=nm.value.trim();return v||'Spieler';}
-function save(){try{localStorage.setItem('sh_name',name());}catch(e){}}
-nm.addEventListener('input',save);
-function links(){
+function name(){return nm.value.trim()||t('defname');}
+var rooms=[],players=[],online=0,ws,retry=0,connected=false;
+function gname(id){for(var i=0;i<GAMES.length;i++)if(GAMES[i].id===id)return GAMES[i].name;return id;}
+function isNew(g){return (Date.now()-new Date(g.added).getTime())<14*864e5;}
+function renderSingle(){
+  document.getElementById('sgrid').innerHTML=GAMES.map(function(g){
+    return '<section class="card '+g.cls+'"><div class="pic">'+g.pic+'</div><h2>'+g.name+(isNew(g)?'<span class="new">'+t('isnew')+'</span>':'')+'</h2><p>'+t('d_'+g.id)+'</p><div class="row"><a class="btn pri" href="'+g.url+'">'+t('play')+'</a></div></section>';
+  }).join('');
+}
+function renderMulti(){
   var n=encodeURIComponent(name());
-  document.getElementById('b-host').href='blubbies.html?host=1&name='+n;
-  document.querySelectorAll('a[data-room]').forEach(function(a){a.href='blubbies.html?join='+a.dataset.room+'&name='+n;});
+  document.getElementById('hostbtns').innerHTML=GAMES.filter(function(g){return g.online}).map(function(g){return '<a class="btn pri" href="'+g.url+'?host=1&name='+n+'">'+g.pic.slice(0,2)+' '+g.name+'</a>';}).join('');
+  var box=document.getElementById('rooms');
+  if(!connected){box.innerHTML='<div class="none">'+t(retry?'lost':'conn')+'</div>';}
+  else if(!rooms.length)box.innerHTML='<div class="none">'+t('noGames')+'</div>';
+  else box.innerHTML=rooms.map(function(r){return '<div class="room"><span><span class="g">'+esc(gname(r.game))+'</span> · '+esc(r.host)+(r.max>2?' ('+(r.n||1)+'/'+r.max+')':'')+'</span><a class="btn sec" href="'+esc(r.game)+'.html?join='+esc(r.id)+'&name='+n+'">'+t('join')+'</a></div>';}).join('');
+  document.getElementById('pcount').textContent=players.length;
+  document.getElementById('players').innerHTML=players.length?players.map(function(p){
+    var st=p.s==='l'?t('inLobby'):p.s==='w'?t('waiting')+' '+gname(p.g):t('playing')+' '+gname(p.g);
+    return '<div class="pl"><span>'+esc(p.n)+'</span><span>'+esc(st)+'</span></div>';}).join(''):'<div class="none">'+t('noPlayers')+'</div>';
 }
-nm.addEventListener('input',links);
-var rooms=[],ws,retry=0;
-function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
-function render(){
-  var box=document.getElementById('l-blubbies');
-  var r=rooms.filter(function(x){return x.game==='blubbies';});
-  if(!r.length){box.innerHTML='<div class="none">Gerade ist kein Spiel offen. Eröffne eins und warte auf einen Mitspieler.</div>';return;}
-  box.innerHTML=r.map(function(x){return '<div class="room"><span>Spiel von <b>'+esc(x.host)+'</b></span><a class="btn sec" data-room="'+esc(x.id)+'" href="#">Beitreten</a></div>';}).join('');
-  links();
+function renderStatus(){
+  var c=document.getElementById('homecnt'),s=document.getElementById('st');
+  if(connected){s.textContent=t('online',{n:online});c.hidden=false;c.textContent='● '+online;}else{s.textContent='';c.hidden=true;}
 }
+function applyLang(){
+  document.documentElement.lang=lang;document.getElementById('lang').value=lang;
+  document.querySelectorAll('[data-i]').forEach(function(e){e.textContent=t(e.getAttribute('data-i'));});
+  document.querySelectorAll('[data-ip]').forEach(function(e){e.placeholder=t(e.getAttribute('data-ip'));});
+  renderSingle();renderMulti();renderStatus();
+}
+document.getElementById('lang').addEventListener('change',function(){lang=this.value;try{localStorage.setItem('sh_lang',lang);}catch(e){}applyLang();});
+document.querySelectorAll('footer a[data-l]').forEach(function(a){a.addEventListener('click',function(e){e.preventDefault();lang=a.getAttribute('data-l');try{localStorage.setItem('sh_lang',lang);}catch(x){}applyLang();});});
+nm.addEventListener('input',function(){try{localStorage.setItem('sh_name',nm.value.trim());}catch(e){}renderMulti();
+  clearTimeout(nm._t);nm._t=setTimeout(function(){if(ws&&ws.readyState===1)ws.send(JSON.stringify({t:'name',name:nm.value.trim()||t('defname')}));},500);});
+/* Ansichten */
+function view(){
+  var h=location.hash.replace('#','');if(h!=='single'&&h!=='multi')h='home';
+  ['home','single','multi'].forEach(function(v){document.getElementById('v-'+v).hidden=(v!==h);});
+}
+window.addEventListener('hashchange',view);
+document.getElementById('t-single').onclick=function(){location.hash='single';};
+document.getElementById('t-multi').onclick=function(){location.hash='multi';};
+document.querySelectorAll('[data-back]').forEach(function(b){b.onclick=function(){location.hash='';history.replaceState(null,'',location.pathname);view();};});
+/* Server */
 function connect(){
   ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host);
-  ws.onopen=function(){retry=0;ws.send(JSON.stringify({t:'watch'}));document.getElementById('st').textContent='';};
+  ws.onopen=function(){retry=0;connected=true;ws.send(JSON.stringify({t:'watch',name:name()}));renderMulti();renderStatus();};
   ws.onmessage=function(e){var m;try{m=JSON.parse(e.data);}catch(x){return;}
-    if(m.t==='rooms'){rooms=m.rooms;render();document.getElementById('st').textContent=m.online+' Besucher in der Spielhalle';}};
-  ws.onclose=function(){document.getElementById('l-blubbies').innerHTML='<div class="none">Keine Verbindung zum Server. Neuer Versuch …</div>';setTimeout(connect,Math.min(8000,1000*(++retry)));};
+    if(m.t==='rooms'){rooms=m.rooms||[];players=m.players||[];online=m.online||0;renderMulti();renderStatus();}};
+  ws.onclose=function(){connected=false;rooms=[];players=[];retry++;renderMulti();renderStatus();setTimeout(connect,Math.min(8000,1000*retry));};
 }
-links();connect();
+applyLang();view();connect();
 </script>
+<script src="site.js"></script>
 </body>
 </html>

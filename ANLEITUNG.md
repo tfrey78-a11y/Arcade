@@ -21,3 +21,30 @@ Du brauchst dafür ein kostenloses Konto bei einem Hoster. Hier der Weg über **
 - Der Server speichert nichts (keine Konten, keine Daten). Spielernamen bleiben nur im Browser.
 - Spiele laufen beim Host. Der Server leitet nur Tastendrücke und Bildschirmdaten weiter.
 - Zum lokalen Ausprobieren: Node.js installieren, im Ordner `npm install` und `npm start` ausführen, dann `http://localhost:8080` öffnen.
+
+## Update einspielen
+Bei einem Update ersetzt du auf GitHub nur die geänderten Dateien: `public/index.html`, `public/quarkon.html`, `public/blubbies.html` (und bei Server-Änderungen `server.js`). Über „Add file → Upload files“ hochladen, die alte Datei wird dabei überschrieben. Render baut danach automatisch neu.
+
+## Rechtliches, Zähler, Discord (bitte vor dem Bekanntmachen erledigen)
+1. **Impressum und Datenschutz:** In `public/impressum.html` und `public/datenschutz.html` alle gelb markierten Stellen `[...]` mit deinen echten Angaben ersetzen (Name, Anschrift, E-Mail, Server-Region). Die Texte sind eine solide Vorlage, aber keine Rechtsberatung. Vergleiche sie bei Bedarf mit einem Generator (z. B. von eRecht24) oder lass sie einmal prüfen.
+2. **Auftragsverarbeitung:** Prüfe bei Render (Website/Account-Einstellungen), ob du die Datenverarbeitungs-Vereinbarung (DPA) annehmen kannst, und tu das.
+3. **Besucherzähler (GoatCounter):** Kostenloses Konto auf goatcounter.com anlegen, einen Code wählen (z. B. `meine-spielhalle`). Diesen Code in `public/site.js` bei `goat:` eintragen. Die Zahlen siehst du dann unter `https://CODE.goatcounter.com`. Er arbeitet ohne Cookies, daher ist kein Banner nötig. Wichtig: Der kostenlose Tarif gilt für nicht-kommerzielle Nutzung. Sobald du Geld verdienst, brauchst du einen bezahlten Tarif oder ein anderes Tool.
+4. **Live-Statistik:** Render erzeugt beim nächsten Deploy automatisch einen geheimen Schlüssel `STATS_KEY` (Render → dein Dienst → Environment). Die Seite `https://DEINE-ADRESSE/stats?key=SCHLÜSSEL` zeigt dir, wie viele Spieler gerade online sind, offene Spiele und den Höchststand. Diese Zähler beginnen nach jedem Einschlafen/Neustart bei 0.
+5. **Discord:** Eigenen Discord-Server anlegen, Einladungslink erstellen (ohne Ablaufdatum) und in `public/site.js` bei `discord:` eintragen. Solange das Feld leer ist, wird der Hinweis nicht angezeigt.
+6. **Eigene Adresse später:** Wenn du eine eigene Domain nutzt, ersetze in allen `public/*.html` und in `render.yaml` die Adresse `https://arcade-i7qw.onrender.com` (Suchen und Ersetzen) und setze bei Render die Variable `SITE_URL` auf die neue Adresse. Danach bei der Google Search Console anmelden und die `sitemap.xml` einreichen.
+7. **Google Search Console:** Auch mit der Render-Adresse kannst du `https://arcade-i7qw.onrender.com/sitemap.xml` dort einreichen, damit Google die Seite schneller findet.
+
+Hinweis: Die externen Schriftarten (Google Fonts) habe ich aus den Spielen entfernt, damit keine Daten an Google gehen. Die Spiele nutzen jetzt die Systemschrift.
+
+## Lobby und Sprachen
+- Die Startseite hat jetzt die Auswahl „Einzelspieler“ / „Mehrspieler“. Im Mehrspieler-Bereich siehst du wartende Spiele und die Spieler, die online sind.
+- Sprachen: Deutsch, Englisch, Französisch, Spanisch, Chinesisch (vereinfacht). Alle Texte stehen oben in `public/index.html` im Objekt `T`. Eine Sprache ergänzt du dort und im Auswahlfeld, in `server.js` (Tabelle `LANGS`/`LPATH`) und in der Sitemap.
+- Jede Sprache hat eine eigene Adresse für Suchmaschinen: `/`, `/en`, `/fr`, `/es`, `/zh`.
+- Neue Spiele trägst du in `index.html` in der Liste `GAMES` ein (mit Datum `added`, dann erscheint 14 Tage lang die Marke „NEU“) und in `server.js` bei `GAMES`, wenn sie online spielbar sind.
+- Die Spiele selbst und Impressum/Datenschutz sind weiterhin deutsch.
+
+## Nitrodrome Online (bis 6 Spieler)
+- Neue Dateien/Änderungen: `server.js`, `public/index.html`, `public/lobbyclient.js`, `public/nitrodrome.html` – alle hochladen.
+- Ablauf: In der Spielhalle unter „Mehrspieler“ → Nitrodrome hosten. Andere treten über die Raumliste bei (Anzeige „n/6“). In der Wartehalle wählt der Gastgeber Strecke (alle 12) und Runden und startet; freie Plätze füllt die KI auf.
+- Der Host rechnet das Rennen, die Gäste sehen es mit ca. 30 Aktualisierungen pro Sekunde. Bei hohem Ping (> ca. 150 ms) lenkt sich das Auto etwas verzögert. Preisgeld bekommt jeder auf seinen eigenen Spielstand.
+- Die Version im Claude-Artefakt ist nur Einzelspieler (Online geht dort technisch nicht).
