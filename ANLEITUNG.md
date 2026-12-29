@@ -67,3 +67,8 @@ Neue Dateien: `public/superskat.html`, `public/superskat-core.js`; geändert: `s
 
 ## Superskat Extreme (3–5 Spieler)
 Neue Dateien: `public/extreme.html`, `public/extreme-core.js`; geändert: `server.js`, `public/index.html`. Regeln nach dem Vorbild von Wizard Extreme (Chips aus der Tischmitte, Rot ist Trumpf, Fiesling). Eigene Karten- und Chipgrafik, eigener Name.
+
+## Update: Zähler, Gastgeber-Wechsel, Skat-Oberfläche
+- **GoatCounter:** In `public/site.js` steht nur der Name, nicht der HTML-Code: `goat: 'arcade'`. Der Code-Schnipsel von GoatCounter gehört NICHT in diese Datei (das ist HTML, in einer JS-Datei bricht er das Skript). Nach dem Hochladen die Seite öffnen; im GoatCounter-Dashboard erscheint der erste Aufruf nach wenigen Minuten. Werbeblocker blockieren den Zähler.
+- **Gastgeber geht (Skat, Superskat, Extreme):** Der erste Gast übernimmt automatisch, das Spiel läuft weiter, der Platz des alten Gastgebers geht an den Computer. Bei Blubbies, Quarkon und Nitrodrome (Echtzeit) endet das Spiel weiterhin, weil dort der Gastgeber die Spielwelt berechnet.
+- Neue Datei `public/fx.js` (Töne, Avatare, Kartenoptik). Geänderte Dateien: `server.js`, `lobbyclient.js`, `site.js`, `nitrodrome.html`, `skat.html`, `skat-engine.js`, `skat-ai.js`, `superskat.html`, `extreme.html`.

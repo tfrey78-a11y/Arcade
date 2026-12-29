@@ -285,6 +285,14 @@ function chooseGame(G,seat,level,hand){
 /* ---------- Haupteinstieg: Aktion für einen KI-Sitz ---------- */
 function act(G,seat,level){
   var ph=G.phase,ck=G.aiCache[seat]||(G.aiCache[seat]={});
+  if(ph==='sch'){
+    var hh=G.hands[seat],big=hh.filter(function(c){var r=c&7;return r===5||r===6}).length;
+    return (big>=2&&level!=='leicht'||(level==='leicht'&&Math.random()<.4))?{a:'takeR'}:{a:'schieb'};
+  }
+  if(ph==='schd'){
+    var h3=G.hands[seat].slice().sort(function(x,y){var px=(x&7)===7?-1:SK.pts(x),py=(y&7)===7?-1:SK.pts(y);return py-px});
+    return {a:'discard',cards:[h3[0],h3[1]]};
+  }
   if(ph==='bid'){
     var b=G.b,lim=bidLimit(G,seat,level);
     if(b.turn==='decide')return {a:lim>=18?'play':'pass'};

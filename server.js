@@ -16,6 +16,7 @@ const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; ch
 // Einfache Live-Statistik (nur im Arbeitsspeicher; geht bei Neustart/Einschlafen verloren, enthält keine personenbezogenen Daten).
 const STATS_KEY = process.env.STATS_KEY || '';
 const stats = { since: Date.now(), peak: 0, views: 0, starts: { blubbies: 0, quarkon: 0 } };
+const MIGRATE = new Set(['skat', 'superskat', 'extreme']);
 const PAGES = ['/', '/index.html', '/blubbies.html', '/quarkon.html', '/nitrodrome.html', '/skat.html', '/superskat.html', '/extreme.html', '/en', '/fr', '/es', '/zh'];
 const pv = {}, uniq = new Set();
 const LANGS = {
@@ -111,7 +112,15 @@ function leave(ws) {
   if (!r) return;
   ws.room = null;
   if (r.max > 2) {
-    if (r.host.ws === ws) { rooms.delete(r.id); r.guests.forEach(g => { g.ws.room = null; send(g.ws, { t: 'left', who: 'host' }); }); }
+    if (r.host.ws === ws) {
+      if (MIGRATE.has(r.game) && r.started && r.snap && r.guests.length) {
+        // Kartenspiele: erster Gast übernimmt als neuer Gastgeber, der Spielstand kommt aus dem letzten Schnappschuss.
+        const g = r.guests.shift();
+        r.host = { ws: g.ws, name: g.name };
+        send(g.ws, { t: 'promoted', slot: g.slot, snap: r.snap });
+        r.guests.forEach(o => send(o.ws, { t: 'hostchange', name: g.name }));
+      } else { rooms.delete(r.id); r.guests.forEach(g => { g.ws.room = null; send(g.ws, { t: 'left', who: 'host' }); }); }
+    }
     else { const k = r.guests.findIndex(g => g.ws === ws); if (k >= 0) { const g = r.guests.splice(k, 1)[0]; send(r.host.ws, { t: 'left', who: 'guest', slot: g.slot }); } }
     pushRooms(); return;
   }
@@ -155,10 +164,14 @@ wss.on('connection', ws => {
     else if (m.t === 'start' || m.t === 'open') {
       const r = ws.room;
       if (r && r.max > 2 && r.host.ws === ws) {
-        if (m.t === 'start' && !r.started) { r.started = true; stats.starts[r.game] = (stats.starts[r.game] || 0) + 1; }
+        if (m.t === 'start' && !r.started) { r.started = true; r.snap = null; stats.starts[r.game] = (stats.starts[r.game] || 0) + 1; }
         else if (m.t === 'open') r.started = false;
         pushRooms();
       }
+    }
+    else if (m.t === 'snap') {
+      const r = ws.room;
+      if (r && r.max > 2 && r.host.ws === ws && MIGRATE.has(r.game) && m.d) { const j = JSON.stringify(m.d); if (j.length < 300000) r.snap = j; }
     }
     else if (m.t === 'name') { ws.pname = clean(m.name); pushRooms(); }
     else if (m.t === 'unwatch') { watchers.delete(ws); }

@@ -645,7 +645,7 @@ function drawOil(o,t){
 function drawCar(c,t){
  if(c.dead>0)return;
  if(c.inv>0&&Math.floor(t*12)%2)return;
- const ak=c.air>0?Math.sin(Math.PI*(1-c.air/c.airT)):0;
+ const ak=c.air>0?Math.sin(Math.PI*(1-c.air/(c.airT||c.air))):0;
  ctx.save();ctx.translate(c.x+5+ak*16,c.y+7+ak*22);ctx.rotate(c.a);ctx.fillStyle='rgba(0,0,0,'+(.32-ak*.14)+')';rrect(ctx,-22,-11,44,22,8);ctx.fill();ctx.restore();
  ctx.save();ctx.translate(c.x,c.y-ak*10);ctx.scale(1+ak*.3,1+ak*.3);ctx.rotate(c.a);
  if(c.boost>0){const g=ctx.createRadialGradient(-26,0,2,-26,0,30);g.addColorStop(0,'rgba(120,220,255,.9)');g.addColorStop(1,'rgba(60,140,255,0)');ctx.globalCompositeOperation='lighter';ctx.fillStyle=g;ctx.beginPath();ctx.arc(-26,0,30,0,TAU);ctx.fill();ctx.globalCompositeOperation='source-over'}
@@ -834,7 +834,7 @@ function ghostMsg(c,a){
  if(c.gt==null){c.x=a[0];c.y=a[1];c.a=a[2];c.gt=1}
  c.tx=a[0];c.ty=a[1];c.ta=a[2];c.vx=a[3];c.vy=a[4];
  c.dead=fl&1?1:0;c.grass=!!(fl&2);c.padT=fl&4?.5:0;c.inv=fl&8?1:0;
- c.dmg=a[6];c.nit=a[7];c.boost=a[8]/100;c.prog=a[9];c.lapsDone=a[10];c.fin=a[11]<0?null:a[11];c.cash=a[12];c.slip=a[13];c.air=a[14]/100;
+ c.dmg=a[6];c.nit=a[7];c.boost=a[8]/100;c.prog=a[9];c.lapsDone=a[10];c.fin=a[11]<0?null:a[11];c.cash=a[12];c.slip=a[13];{const na=a[14]/100;if(na>0&&!(c.air>0))c.airT=na;else if(na>(c.airT||0))c.airT=na;c.air=na}
  (a[15]||[]).forEach(i=>{const it=r.items[i];if(it)it.got=true});
  if(!old.dead&&c.dead)boomFx(c);
  if(old.fin==null&&c.fin!=null){if(r.firstFin==null)r.firstFin=r.time;c.finPos=++r.finCount;c.auto=true}
@@ -922,7 +922,7 @@ function guestSnap(m){
   c.buf.push({t:now,x:a[0],y:a[1],a:a[2],vx:a[3],vy:a[4]});if(c.buf.length>10)c.buf.shift();
   if(first){c.x=a[0];c.y=a[1];c.a=a[2]}
   c.vx=a[3];c.vy=a[4];c.dead=fl&1?1:0;c.grass=!!(fl&2);c.inv=fl&8?1:0;c.padT=fl&4?.5:0;
-  c.dmg=a[6];c.nit=a[7];c.boost=a[8]/100;c.prog=a[9];c.lapsDone=a[10];c.fin=a[11]<0?null:a[11];c.cash=a[12];c.slip=a[13];c.air=a[14]/100;
+  c.dmg=a[6];c.nit=a[7];c.boost=a[8]/100;c.prog=a[9];c.lapsDone=a[10];c.fin=a[11]<0?null:a[11];c.cash=a[12];c.slip=a[13];{const na=a[14]/100;if(na>0&&!(c.air>0))c.airT=na;else if(na>(c.airT||0))c.airT=na;c.air=na}
   if(c.fin!=null)c.auto=true;
   if(!od&&c.dead>0&&!first)boomFx(c);
  });

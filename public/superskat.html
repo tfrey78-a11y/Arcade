@@ -82,7 +82,7 @@ label.ck input{margin-top:3px;width:18px;height:18px;accent-color:#e8b923}
 #hist table{border-collapse:collapse;margin:8px auto;font-size:13px}#hist td,#hist th{padding:2px 8px;border-bottom:1px solid #2d6a4b}
 #tbtn{display:none;position:fixed;right:8px;top:6px;z-index:20;padding:4px 10px;font-size:13px}
 #tbtn.on{display:block}.big{font-size:20px}
-</style></head><body>
+#hand .pc,.hand .pc{margin-left:calc(var(--cw)*-.32);transition:transform .12s}.hand .pc:first-child{margin-left:0}.hand .pc.ok:hover{transform:translateY(-12px)}.hand .pc.sel{transform:translateY(-18px)}.tc.win .pc{box-shadow:0 0 0 3px #ffe27a,0 2px 10px #000}.fxmute{left:104px!important;top:6px!important}</style></head><body>
 <div id="setup" class="scr on">
  <h1>Superskat</h1>
  <div class="sub" id="sInfo">Sage deine Stiche an – und triff sie genau. 1 bis 6 Spieler, freie Plätze übernimmt der Computer.</div>
@@ -107,6 +107,7 @@ label.ck input{margin-top:3px;width:18px;height:18px;accent-color:#e8b923}
 <div id="hist"><div class="card2" id="histBox"></div></div>
 <div id="res"><div class="card2" id="resBox"></div></div>
 <script src="lobbyclient.js"></script>
+<script src="fx.js"></script>
 <script src="superskat-core.js"></script>
 <script>
 (function(){
@@ -123,8 +124,8 @@ function cardEl(c,cls){
   if(SS.isZ(c)){d.className='cd z'+(cls?' '+cls:'');d.innerHTML='<span class="r">ZAUBERER</span><span class="m">🧙</span>';return d}
   if(SS.isN(c)){d.className='cd nr'+(cls?' '+cls:'');d.innerHTML='<span class="r">NARR</span><span class="m">🤡</span>';return d}
   var s=SS.suit(c),r=SS.rank(c),rn=SS.RN[r];
-  d.className='cd'+((s===2||s===3)?' red':'')+(cls?' '+cls:'');
-  d.innerHTML='<span class="r">'+rn+'</span><span class="s">'+SS.SUITS[s]+'</span><span class="m">'+SS.SUITS[s]+'</span><span class="r2">'+rn+'</span>';
+  d.className='pc'+((s===2||s===3)?' red':'')+(cls?' '+cls:'');
+  d.innerHTML=FX.cardInner(SS.SUITS[s],rn,s>=2,r<=8?r+2:0,r===9?'B':r===10?'D':r===11?'K':'A');
   return d;
 }
 var LV={leicht:'Spielt unüberlegt und schätzt grob – gut zum Üben.',mittel:'Schätzt den Wert seiner Karten und spielt gezielt auf seine Ansage.',schwer:'Rechnet viele mögliche Kartenverteilungen durch, vor der Ansage und bei jeder Karte.'};
@@ -148,6 +149,7 @@ function setupUI(){
   if(GUEST)$('sInfo').textContent='Verbunden. Der Gastgeber stellt das Spiel ein und startet gleich.';
 }
 function netSend(o){if(lc)lc.raw('s'+JSON.stringify(o))}
+function GOODCHK(d,me){return d[me]>=Math.max.apply(null,d)}
 function bcastSetup(){netSend({k:'setup',names:humans(),N:Math.max(opts.N,humans().length,3),opts:opts})}
 function connect(){
   lc=Lobby.connect({game:'superskat',name:NP.name,host:NP.host,join:NP.join,
@@ -158,6 +160,15 @@ function connect(){
       if(HOST){delete peers[slot];if(G){var s=seatSlot.indexOf(slot);if(s>=0&&G.seat[s]==='H'){G.seat[s]='A';G.names[s]=G.names[s]+' (PC)';seatSlot[s]=-1;ready()}}setupUI();bcastSetup();if(started)pump()}
       else{alert('Der Gastgeber hat das Spiel verlassen.');location.href='./#multi'}
     },
+    onPromoted:function(slot,snap){
+      try{var sn=JSON.parse(snap);G=sn.G;seatSlot=sn.seatSlot;var old=seatSlot.indexOf(0),nu=seatSlot.indexOf(slot);
+        seatSlot[nu]=0;if(old>=0){seatSlot[old]=-1;G.seat[old]='A';G.names[old]=G.names[old]+' (PC)'}
+        HOST=true;GUEST=false;mySlot=0;started=true;busy=false;G.trickDone=null;peers={};
+        seatSlot.forEach(function(sl,i){if(sl>0)peers[sl]=G.names[i]});
+        FX.toast('Der Gastgeber ist gegangen – du führst das Spiel jetzt weiter.');broadcast();pump();
+      }catch(e){alert('Der Gastgeber hat das Spiel verlassen.');location.href='./#multi'}
+    },
+    onHostChange:function(name){FX.toast('Neuer Gastgeber: '+name)},
     onData:function(s){
       if(HOST){if(s.charCodeAt(0)!==105)return;var k=s.indexOf(':'),sl=+s.slice(1,k),a;try{a=JSON.parse(s.slice(k+1))}catch(e){return}humanAct(sl,a);return}
       if(s.charCodeAt(0)!==115)return;var m;try{m=JSON.parse(s.slice(1))}catch(e){return}
@@ -191,7 +202,7 @@ function viewFor(slot){
 }
 function broadcast(){
   var vs={};seatSlot.forEach(function(sl){if(sl>=0)vs[sl]=viewFor(sl)});
-  view=vs[0];render();if(lc)netSend({k:'v',all:vs});
+  view=vs[0];render();if(lc){netSend({k:'v',all:vs});if(started&&G)lc.json({t:'snap',d:{G:G,seatSlot:seatSlot}})}
 }
 function actor(){if(G.phase==='trump')return G.dealer;if(G.phase==='bid'||G.phase==='play')return G.turn;return -1}
 function doAct(seat,a){return SS.act(G,seat,a)}
@@ -227,15 +238,25 @@ function send(a){if(HOST&&!GUEST)humanAct(0,a);else if(lc)lc.raw('i'+JSON.string
 /* ---------- Anzeige ---------- */
 function enterTable(){show('setup',false);show('tbl',true);show('tbtn',true);started=true}
 function nm(s){return view.names[s]}
-function render(){
-  if(!view)return;var v=view,top=$('top');top.innerHTML='';
+function render(){render0();prev=view}
+var prev=null;
+function fxs(v){
+  var p=prev;if(!p||p.r!==v.r){if(v.ph!=='score'){FX.play('shuffle');for(var i=0;i<4;i++)(function(i){setTimeout(function(){FX.play('deal')},450+i*140)})(i)}return}
+  if(v.trick.length>p.trick.length&&!v.td)FX.play('card');
+  else if(v.td&&!p.td)FX.play(v.td.w===v.you?'win':'sweep');
+  if(v.ph==='score'&&p.ph!=='score'){var d=v.res.d,me=v.you;setTimeout(function(){FX.play(GOODCHK(d,me)?'good':'bad')},v.td?1300:100)}
+  var mine=(v.turn===v.you&&v.ph!=='score')||(v.ph==='pay'&&v.pendW===v.you),pm=(p.turn===p.you&&p.ph!=='score')||(p.ph==='pay'&&p.pendW===p.you);
+  if(mine&&(!pm||p.ph!==v.ph))FX.play('ping');
+}
+function render0(){
+  if(!view)return;var v=view,top=$('top');fxs(v);top.innerHTML='';
   for(var k=1;k<v.n;k++){
     var s=(v.you+k)%v.n,d=document.createElement('div');
     var act=(v.ph!=='score'&&v.turn===s);
     d.className='pl'+(act?' act':'');
     var st=v.bids[s]>=0?'Ansage '+v.bids[s]+' · Stiche '+v.won[s]:(v.ph==='bid'||v.ph==='trump'?'sagt an …':'');
     var bk='';for(var i=0;i<Math.min(v.counts[s],10);i++)bk+='<i></i>';
-    d.innerHTML='<b>'+esc(nm(s))+(s===v.dealer?' <small>(Geber)</small>':'')+'</b><small>'+(v.types[s]==='A'?'Computer':'Mensch')+' · '+v.scores[s]+' Pkt.</small><div class="st">'+st+'</div><div class="backs">'+bk+(v.counts[s]>10?'+':'')+'</div>';
+    d.innerHTML='<div style="display:flex;justify-content:center;margin-bottom:2px">'+FX.avatar(nm(s),34)+'</div><b>'+esc(nm(s))+(s===v.dealer?' <small>(Geber)</small>':'')+'</b><small>'+(v.types[s]==='A'?'Computer':'Mensch')+' · '+v.scores[s]+' Pkt.</small><div class="st">'+st+'</div><div class="backs">'+bk+(v.counts[s]>10?'+':'')+'</div>';
     top.appendChild(d);
   }
   var tr=$('trick');tr.innerHTML='';
@@ -304,10 +325,10 @@ function endSeries(){
 }
 $('tbtn').onclick=function(){if(!view)return;$('histBox').innerHTML='<h3>Punktetafel</h3>'+(view.history.length?table(view):'<div class="sub">Noch keine Runde beendet.</div>')+'<button id="hx" style="margin-top:8px">Schließen</button>';show('hist',true);$('hx').onclick=function(){show('hist',false)}};
 $('bBack').onclick=function(){if(lc)lc.close();location.href='./#'+(ONLINE?'multi':'single')};
-$('bStart').onclick=function(){startSeries()};
+$('bStart').onclick=function(){FX.unlock();startSeries()};
 addEventListener('beforeunload',function(){if(lc)lc.close()});
 addEventListener('resize',function(){if(view)render()});
-setupUI();if(ONLINE)connect();
+FX.muteBtn();setupUI();if(ONLINE)connect();
 window.__ss={get G(){return G},get view(){return view},send:send};
 })();
 </script>

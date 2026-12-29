@@ -66,9 +66,9 @@ function dealNew(G,rng){
   G.vor=(G.dealer+1)%3;
   G.trick=[];G.tricks=0;G.taken=[[],[],[]];G.tw=[0,0,0];G.lastTrick=null;G.played=[];G.void=[{},{},{}];
   G.gm=null;G.decl=-1;G.bidVal=0;G.res=null;G.ready=[0,0,0];G.handGame=0;G.ramsch=0;G.msg='';G.aiCache={};
-  G.hist=[];
+  G.hist=[];G.skOwn=-1;G.say=[null,null,null];
   if(G.ramschLeft>0){
-    G.ramschLeft--;G.ramsch=1;G.gm={t:'R'};G.phase='play';G.turn=G.vor;G.msg='Ramsch';
+    G.ramschLeft--;startRamsch(G,'Ramsch');
   }else{
     var M=(G.dealer+2)%3,V=G.vor;
     G.b={stage:1,caller:M,listener:V,idx:-1,turn:'call',actor:M,w1:-1};
@@ -76,10 +76,14 @@ function dealNew(G,rng){
   }
   for(var i=0;i<3;i++)G.hands[i]=sortHand(G.hands[i],{t:'G'});
 }
+function startRamsch(G,msg){
+  G.ramsch=1;G.gm={t:'R'};G.msg=msg;G.skOwn=-1;
+  if(G.opts.rSchieb){G.phase='sch';G.turn=G.vor;G.sN=0}else{G.phase='play';G.turn=G.vor}
+}
 function curBid(G){return G.b.idx>=0?BIDS[G.b.idx]:0}
 function endBidding(G,winner,idx){
   if(idx<0){ /* alle gepasst */
-    if(G.opts.rAll){G.ramsch=1;G.gm={t:'R'};G.phase='play';G.turn=G.vor;G.msg='Keiner reizt: Ramsch';G.log.push('Alle haben gepasst – Ramsch.');}
+    if(G.opts.rAll){startRamsch(G,'Keiner reizt: Ramsch');G.log.push('Alle haben gepasst – Ramsch.');}
     else{G.phase='score';G.res={passed:true,text:'Alle haben gepasst – neu gegeben.',d:[0,0,0]};G.msg=G.res.text;}
     return;
   }
@@ -115,6 +119,18 @@ function act(G,seat,a){
       }
     }
     return {err:'?'};
+  }
+  if(ph==='sch'){
+    if(seat!==G.turn)return {err:'Nicht dran'};
+    if(a.a==='schieb'){G.sN++;G.say[seat]='Geschoben';if(G.sN>=3){G.phase='play';G.turn=G.vor;G.msg='Alle haben geschoben'}else G.turn=(seat+1)%3;return {ok:1}}
+    if(a.a==='takeR'){G.hands[seat]=sortHand(G.hands[seat].concat(G.skat),{t:'G'});G.skat=[];G.skOwn=seat;G.phase='schd';G.turn=seat;G.say[seat]='Skat genommen';return {ok:1}}
+    return {err:'?'};
+  }
+  if(ph==='schd'){
+    if(seat!==G.skOwn||a.a!=='discard')return {err:'?'};
+    var cs2=a.cards;if(!cs2||cs2.length!==2||cs2[0]===cs2[1])return {err:'zwei Karten'};
+    var h2=G.hands[seat];if(h2.indexOf(cs2[0])<0||h2.indexOf(cs2[1])<0)return {err:'Karte fehlt'};
+    G.hands[seat]=h2.filter(function(c){return c!==cs2[0]&&c!==cs2[1]});G.skat=cs2.slice();G.skat0=cs2.slice();G.phase='play';G.turn=G.vor;G.say=[null,null,null];return {ok:1};
   }
   if(ph==='skat'){
     if(seat!==G.decl)return {err:'Nicht dran'};
@@ -170,7 +186,7 @@ function finish(G){
   var g=G.gm,res={d:[0,0,0]};G.phase='score';
   if(g.t==='R'){
     var p=[0,1,2].map(function(i){return sumPts(G.taken[i])});
-    p[G.lastW]+=sumPts(G.skat0);G.taken[G.lastW]=G.taken[G.lastW].concat(G.skat0);
+    var own=G.skOwn>=0?G.skOwn:G.lastW;p[own]+=sumPts(G.skat0);G.taken[own]=G.taken[own].concat(G.skat0);
     var mx=Math.max.apply(null,p),loser=[0,1,2].filter(function(i){return p[i]===mx});
     var dm=[0,1,2].filter(function(i){return G.tw[i]===10});
     res.ramsch=1;res.p=p;

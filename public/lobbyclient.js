@@ -32,6 +32,8 @@
       else if(m.t==='joined'){opts.onStatus('joined',m);opts.onReady();}
       else if(m.t==='peer')opts.onPeer(m.name,m.slot);
       else if(m.t==='left')opts.onLeft(m.who,m.slot);
+      else if(m.t==='promoted'){if(opts.onPromoted)opts.onPromoted(m.slot,m.snap)}
+      else if(m.t==='hostchange'){if(opts.onHostChange)opts.onHostChange(m.name)}
       else if(m.t==='err'){closed=true;opts.onClose(m.m);try{ws.close();}catch(x){}}
     };
     ws.onclose=function(){if(!closed){closed=true;opts.onClose('Die Verbindung zum Spielserver wurde getrennt.');}};
