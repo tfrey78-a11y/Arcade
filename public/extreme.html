@@ -1,0 +1,344 @@
+<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Superskat Extreme – Stiche und Stichfarben vorhersagen, 3 bis 5 Spieler</title>
+<meta name="description" content="Kostenloses Kartenspiel im Browser: Stiche und ihre Farben vorhersagen, Chips aus der Tischmitte wählen, der Fiesling sabotiert. Mit Computergegnern oder online mit Freunden.">
+<link rel="canonical" href="https://arcade-i7qw.onrender.com/extreme.html">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Spielhalle"><meta property="og:title" content="Superskat Extreme – Stiche und Stichfarben vorhersagen"><meta property="og:description" content="Chips aus der Mitte wählen, Stichfarben vorhersagen, der Fiesling sabotiert – 3 bis 5 Spieler, allein oder online."><meta property="og:url" content="https://arcade-i7qw.onrender.com/extreme.html"><meta property="og:image" content="https://arcade-i7qw.onrender.com/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#0b2a1c;color:#eaf7ee;font-family:'Segoe UI',system-ui,Arial,sans-serif;-webkit-user-select:none;user-select:none}
+body{background:radial-gradient(ellipse at 50% 35%,#16573a 0%,#0c3322 55%,#07160f 100%);overflow:hidden}
+button{font:inherit;cursor:pointer;color:#fff;background:#2c7a52;border:1px solid #58c48a;border-radius:10px;padding:9px 16px;font-weight:700}
+button:hover{filter:brightness(1.15)}
+button.sec{background:#1b3d2d;border-color:#3d7f5c}button.dng{background:#8a2c2c;border-color:#d16c6c}
+button:disabled{opacity:.4;cursor:default;filter:none}
+button.on{background:#e8b923;color:#222;border-color:#ffe27a}
+h1{font-size:clamp(34px,7vw,64px);letter-spacing:.04em;color:#ffe9a6;text-shadow:0 3px 14px rgba(0,0,0,.6)}
+.scr{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;gap:14px;padding:18px 12px;overflow-y:auto;text-align:center;z-index:5}
+.scr.on{display:flex}.scr>:first-child{margin-top:auto}.scr>:last-child{margin-bottom:auto}
+.card2{background:rgba(0,0,0,.28);border:1px solid #3d7f5c;border-radius:14px;padding:14px 18px;max-width:560px;width:100%;text-align:left}
+.card2 h3{margin-bottom:8px;color:#ffe9a6;font-size:17px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+label.ck{display:flex;gap:8px;align-items:flex-start;margin:6px 0;line-height:1.3;cursor:pointer}
+label.ck input{margin-top:3px;width:18px;height:18px;accent-color:#e8b923}
+.sub{opacity:.75;font-size:14px}
+#ps div{padding:4px 0}
+/* Tisch */
+#tbl{position:fixed;inset:0;display:none;flex-direction:column}
+#tbl.on{display:flex}
+#top{display:flex;justify-content:space-between;align-items:flex-start;padding:46px 10px 0;gap:8px}
+.pl{background:rgba(0,0,0,.35);border:1px solid #3d7f5c;border-radius:12px;padding:6px 10px;min-width:120px;text-align:center}
+.pl.act{border-color:#ffe27a;box-shadow:0 0 14px #ffe27a88}
+.pl b{display:block}.pl small{opacity:.8}
+.backs{display:flex;justify-content:center;margin-top:4px;height:34px}
+.backs i{width:22px;height:32px;margin-left:-14px;border-radius:4px;border:1px solid #fff8;background:repeating-linear-gradient(45deg,#7a1f2b,#7a1f2b 3px,#a02a3a 3px,#a02a3a 6px)}
+.backs i:first-child{margin-left:0}
+#mid{flex:1;position:relative;min-height:140px}
+#trick{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(340px,92vw);height:190px}
+#trick .c{position:absolute}
+#msg{position:absolute;left:0;right:0;top:4px;text-align:center;font-size:17px;font-weight:700;color:#ffe9a6;text-shadow:0 2px 6px #000;padding:0 8px;min-height:24px}
+#info{position:absolute;right:8px;top:8px;font-size:13px;background:rgba(0,0,0,.35);border-radius:10px;padding:6px 10px;text-align:left;max-width:48vw}
+#score{position:absolute;left:8px;top:8px;font-size:13px;background:rgba(0,0,0,.35);border-radius:10px;padding:6px 10px;text-align:left}
+#score td{padding:1px 6px}
+#act{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:6px 8px;min-height:50px;align-items:center}
+#hand{display:flex;justify-content:center;padding:0 8px 14px;min-height:112px;align-items:flex-end}
+.cd{position:relative;width:var(--cw,64px);height:calc(var(--cw,64px)*1.46);background:#fbfbf5;border-radius:8px;border:1px solid #888;color:#111;box-shadow:0 2px 6px #0007;flex:none;font-weight:800;line-height:1}
+.cd.red{color:#c4161c}
+.cd .r{position:absolute;left:6px;top:4px;font-size:calc(var(--cw,64px)*.3)}
+.cd .s{position:absolute;left:6px;top:calc(var(--cw,64px)*.36);font-size:calc(var(--cw,64px)*.26)}
+.cd .m{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:calc(var(--cw,64px)*.62);opacity:.9;padding-top:12%}
+.cd .r2{position:absolute;right:6px;bottom:4px;font-size:calc(var(--cw,64px)*.3);transform:rotate(180deg)}
+.cd.jack{background:linear-gradient(180deg,#fff7d6,#fbfbf5)}
+.hand .cd{margin-left:calc(var(--cw)*-.32);transition:transform .12s}
+.hand .cd:first-child{margin-left:0}
+.hand .cd.ok{cursor:pointer}.hand .cd.ok:hover{transform:translateY(-12px)}
+.hand .cd.no{filter:brightness(.55)}
+.hand .cd.sel{transform:translateY(-18px);box-shadow:0 0 0 3px #ffe27a,0 2px 6px #0007}
+.hand .cd.sk{box-shadow:0 0 0 3px #7ad7ff,0 2px 6px #0007}
+.tc{position:absolute;transition:all .2s}
+.tc.win .cd{box-shadow:0 0 0 3px #ffe27a,0 2px 10px #000}
+.lab{position:absolute;font-size:12px;background:rgba(0,0,0,.55);border-radius:8px;padding:1px 6px;white-space:nowrap}
+#gsel .row button{min-width:84px}
+#res{position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:8;background:rgba(0,0,0,.55);padding:12px}
+#res.on{display:flex}
+#res .card2{text-align:center;max-width:440px}
+#res table{margin:8px auto;border-collapse:collapse}#res td,#res th{padding:2px 10px}
+#lvx2{position:fixed;left:8px;top:6px;z-index:99}
+@media(max-width:620px){.pl{min-width:96px;font-size:13px}#trick{height:160px}}
+
+.cd.z{background:linear-gradient(160deg,#f3e8ff,#c9a6ff);color:#3b1a73;border-color:#6b3bb5}
+.cd.nr{background:linear-gradient(160deg,#f4f4f4,#bdbdbd);color:#333}
+.cd.z .r,.cd.nr .r{font-size:calc(var(--cw,64px)*.2);left:5px;top:4px}
+.cd.z .m,.cd.nr .m{font-size:calc(var(--cw,64px)*.55);padding-top:0}
+#top{flex-wrap:wrap;justify-content:center}
+.pl{min-width:104px}
+.pl .st{font-size:13px;margin-top:2px}
+.tl{position:absolute;bottom:-18px;left:50%;transform:translateX(-50%);font-size:11px;background:rgba(0,0,0,.55);border-radius:6px;padding:0 5px;white-space:nowrap}
+#trick{height:150px;display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;width:min(560px,96vw)}
+#trick .c{position:relative}
+#bids{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:620px}
+#bids button{min-width:42px;padding:8px 10px}
+#hist{position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:9;background:rgba(0,0,0,.6);padding:12px}
+#hist.on{display:flex}#hist .card2{max-width:96vw;max-height:88vh;overflow:auto;text-align:center}
+#hist table{border-collapse:collapse;margin:8px auto;font-size:13px}#hist td,#hist th{padding:2px 8px;border-bottom:1px solid #2d6a4b}
+#tbtn{display:none;position:fixed;right:8px;top:6px;z-index:20;padding:4px 10px;font-size:13px}
+#tbtn.on{display:block}.big{font-size:20px}
+
+.cd.k0{background:linear-gradient(160deg,#fff0f0,#ffc4c4);color:#a01010;border-color:#c33}
+.cd.k1{background:linear-gradient(160deg,#fffbe0,#ffe88a);color:#7a5a00;border-color:#c9a200}
+.cd.k2{background:linear-gradient(160deg,#eaffea,#a6e8a6);color:#146014;border-color:#3a9a3a}
+.cd.k3{background:linear-gradient(160deg,#eaf3ff,#a9ccf7);color:#103e86;border-color:#3a74c9}
+.cd.k4{background:linear-gradient(160deg,#f5ecff,#d3b5f5);color:#52208f;border-color:#8a52cc}
+.cd .r,.cd .s,.cd .r2{font-size:calc(var(--cw,64px)*.3)}
+.cd .s{top:calc(var(--cw,64px)*.34)}
+.cd .m{font-size:calc(var(--cw,64px)*.5);padding-top:6%}
+.chip{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;font-size:12px;font-weight:800;border:2px solid #fff9;margin:1px;color:#fff;vertical-align:middle}
+.chip.c0{background:#c93030}.chip.c1{background:#d9a800;color:#222}.chip.c2{background:#2f9a3f}.chip.c3{background:#2f6fd0}.chip.c4{background:#8446c8}.chip.W{background:#f2f2f2;color:#222}.chip.B{background:#111}
+.chip.big{width:30px;height:30px;font-size:15px}
+#pool{position:absolute;left:8px;top:8px;background:rgba(0,0,0,.35);border-radius:10px;padding:6px 8px;font-size:12px;max-width:44vw}
+#info{top:8px}
+#top{flex-wrap:wrap;justify-content:center}
+.pl{min-width:110px}
+#trick{height:150px;display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;width:min(560px,96vw)}
+.tl{position:absolute;bottom:-18px;left:50%;transform:translateX(-50%);font-size:11px;background:rgba(0,0,0,.55);border-radius:6px;padding:0 5px;white-space:nowrap}
+#pred{display:flex;flex-direction:column;gap:6px;align-items:center}
+#pred .pr{display:flex;align-items:center;gap:8px}
+#pred .pr button{padding:3px 12px;font-size:18px}
+#pred .pr span.n{min-width:22px;text-align:center;font-weight:800;font-size:18px}
+#hist{position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:9;background:rgba(0,0,0,.6);padding:12px}
+#hist.on{display:flex}#hist .card2{max-width:96vw;max-height:88vh;overflow:auto;text-align:center}
+#hist table,#res table{border-collapse:collapse;margin:8px auto;font-size:13px}#hist td,#hist th,#res td,#res th{padding:2px 8px;border-bottom:1px solid #2d6a4b}
+#tbtn{display:none;position:fixed;right:8px;top:6px;z-index:20;padding:4px 10px;font-size:13px}#tbtn.on{display:block}
+.big{font-size:20px}
+.hand{flex-wrap:wrap}
+</style></head><body>
+<div id="setup" class="scr on">
+ <h1>Superskat Extreme</h1>
+ <div class="sub" id="sInfo">Sage Stiche samt Farbe voraus, nimm dir die Chips – und werde sie wieder los. 3 bis 5 Spieler, freie Plätze übernimmt der Computer.</div>
+ <div class="card2"><h3>Am Tisch</h3><div id="ps"></div></div>
+ <div class="card2"><h3>Anzahl Spieler</h3><div class="row" id="np"></div><div class="sub" id="npInfo" style="margin-top:6px"></div></div>
+ <div class="card2"><h3>Stärke der Computergegner</h3>
+  <div class="row" id="lvl"><button data-l="leicht">Leicht</button><button data-l="mittel">Mittel</button><button data-l="schwer">Schwer</button></div>
+  <div class="sub" id="lvlInfo" style="margin-top:6px"></div></div>
+ <div class="card2"><h3>Regeln</h3>
+  <label class="ck"><input type="checkbox" id="oSab"><span><b>Fiesling im Spiel:</b> Pro Runde kann einer den Fiesling nehmen. Er sagt nichts voraus, sondern versucht, den anderen die Vorhersage zu verderben.</span></label>
+  <label class="ck"><input type="checkbox" id="oAi"><span><b>Computer darf den Fiesling nehmen.</b></span></label>
+  <div class="sub">15 Karten pro Spieler, 5 Farben, Rot ist immer Trumpf. Wer einen Stich gewinnt, gibt einen passenden Chip zurück. Am Ende zählen übrige Chips als Strafpunkte (Farbe 2, schwarz 3, weiß 4) – wer am wenigsten hat, gewinnt. Es werden so viele Runden gespielt, wie Spieler am Tisch sitzen.</div></div>
+ <div class="row"><button id="bStart">Spiel starten</button><button class="sec" id="bBack">Zurück zur Spielhalle</button></div>
+</div>
+<div id="tbl">
+ <div id="top"></div>
+ <div id="mid"><div id="pool"></div><div id="msg"></div><div id="info"></div><div id="trick"></div></div>
+ <div id="act"></div>
+ <div class="hand" id="hand"></div>
+</div>
+<button id="tbtn" class="sec">Punkte</button>
+<div id="hist"><div class="card2" id="histBox"></div></div>
+<div id="res"><div class="card2" id="resBox"></div></div>
+<script src="lobbyclient.js"></script>
+<script src="extreme-core.js"></script>
+<script>
+(function(){
+'use strict';
+var $=function(i){return document.getElementById(i)};
+var NP=Lobby.params(),ONLINE=!!(NP.host||NP.join),HOST=!ONLINE||NP.host,GUEST=!!NP.join;
+var G=null,opts={lvl:'mittel',sab:true,aiSab:true,N:4},lc=null,peers={},busy=false,view=null,started=false,mySlot=0,seatSlot=[],setupNames=[],setupN=4,pick=[0,0,0,0,0];
+try{var sv=JSON.parse(localStorage.getItem('ex_opts')||'null');if(sv)for(var k in sv)if(k in opts)opts[k]=sv[k]}catch(e){}
+var AIN=['Karl','Heidi','Otto','Erna','Fritz','Lotte','Willi','Gerda'];
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function show(id,on){$(id).classList[on?'add':'remove']('on')}
+function cardEl(c,cls){
+  var k=EX.col(c),v=EX.val(c),d=document.createElement('div');
+  d.className='cd k'+k+(cls?' '+cls:'');
+  d.innerHTML='<span class="r">'+v+'</span><span class="s">'+EX.CS[k]+'</span><span class="m">'+v+'</span><span class="r2">'+v+'</span>';
+  d.querySelector('.m').innerHTML=EX.CS[k];
+  return d;
+}
+function chip(c,n,big){return '<span class="chip '+(big?'big ':'')+(c==='W'||c==='B'?c:'c'+c)+'" title="'+(c==='W'?'Joker':c==='B'?'Strafchip':EX.CN[c])+'">'+(n===undefined?(c==='W'?'W':c==='B'?'B':EX.CS[c]):n)+'</span>'}
+function chipRow(s){var h='';for(var i=0;i<5;i++)for(var j=0;j<s.c[i];j++)h+=chip(i);for(j=0;j<s.W;j++)h+=chip('W');for(j=0;j<s.B;j++)h+=chip('B');return h||'<small style="opacity:.6">keine Chips</small>'}
+var LV={leicht:'Schätzt grob und spielt oft zufällig – gut zum Üben.',mittel:'Schätzt den Wert seiner Karten und versucht gezielt, seine Chips loszuwerden.',schwer:'Rechnet vor jeder Karte viele mögliche Kartenverteilungen durch.'};
+function saveOpts(){try{localStorage.setItem('ex_opts',JSON.stringify(opts))}catch(e){}}
+function humans(){var a=[NP.name||'Du'];Object.keys(peers).sort().forEach(function(s){a.push(peers[s])});return a}
+function setupUI(){
+  $('oSab').checked=opts.sab;$('oAi').checked=opts.aiSab;
+  $('oSab').onchange=$('oAi').onchange=function(){opts.sab=$('oSab').checked;opts.aiSab=$('oAi').checked;saveOpts();if(HOST)bcastSetup()};
+  Array.prototype.forEach.call($('lvl').children,function(b){b.className=b.getAttribute('data-l')===opts.lvl?'on':'';b.onclick=function(){opts.lvl=b.getAttribute('data-l');saveOpts();setupUI();if(HOST)bcastSetup()}});
+  $('lvlInfo').textContent=LV[opts.lvl];
+  var h=humans().length,N=Math.min(5,Math.max(opts.N,h,3));
+  $('np').innerHTML='';[3,4,5].forEach(function(n){var b=document.createElement('button');b.textContent=n+' Spieler';b.className=(GUEST?setupN:N)===n?'on':'';b.disabled=GUEST||n<h;b.onclick=function(){opts.N=n;saveOpts();setupUI();if(HOST)bcastSetup()};$('np').appendChild(b)});
+  var nn=GUEST?setupN:N;
+  $('npInfo').textContent=nn+' Runden, '+nn*15+' Karten (Werte 1–'+EX.maxV(nn)+').';
+  if(GUEST){$('oSab').disabled=$('oAi').disabled=true;Array.prototype.forEach.call($('lvl').children,function(b){b.disabled=true});$('bStart').style.display='none'}
+  var names=GUEST?setupNames:humans(),out='';
+  names.forEach(function(n){out+='<div>🧑 '+esc(n)+'</div>'});
+  for(var i=names.length;i<nn;i++)out+='<div style="opacity:.55">🤖 Computer</div>';
+  $('ps').innerHTML=out||'<div>Verbinde …</div>';
+  if(ONLINE&&HOST)$('sInfo').textContent='Dein Spiel steht in der Spielhalle. Freie Plätze (bis zu 4 Mitspieler) übernimmt der Computer.';
+  if(GUEST)$('sInfo').textContent='Verbunden. Der Gastgeber stellt das Spiel ein und startet gleich.';
+}
+function netSend(o){if(lc)lc.raw('s'+JSON.stringify(o))}
+function bcastSetup(){netSend({k:'setup',names:humans(),N:Math.min(5,Math.max(opts.N,humans().length,3)),opts:opts})}
+function connect(){
+  lc=Lobby.connect({game:'extreme',name:NP.name,host:NP.host,join:NP.join,
+    onStatus:function(k,m){if(k==='joined')mySlot=m.slot||1},
+    onReady:function(){setupUI()},
+    onPeer:function(name,slot){peers[slot]=name;setupUI();bcastSetup()},
+    onLeft:function(who,slot){
+      if(HOST){delete peers[slot];if(G){var s=seatSlot.indexOf(slot);if(s>=0&&G.seat[s]==='H'){G.seat[s]='A';G.names[s]=G.names[s]+' (PC)';seatSlot[s]=-1;ready()}}setupUI();bcastSetup();if(started)pump()}
+      else{alert('Der Gastgeber hat das Spiel verlassen.');location.href='./#multi'}
+    },
+    onData:function(s){
+      if(HOST){if(s.charCodeAt(0)!==105)return;var k=s.indexOf(':'),sl=+s.slice(1,k),a;try{a=JSON.parse(s.slice(k+1))}catch(e){return}humanAct(sl,a);return}
+      if(s.charCodeAt(0)!==115)return;var m;try{m=JSON.parse(s.slice(1))}catch(e){return}
+      if(m.k==='setup'){opts=m.opts;setupNames=m.names;setupN=m.N;setupUI()}
+      else if(m.k==='v'){var vv=m.all[mySlot];if(!vv)return;view=vv;enterTable();render()}
+      else if(m.k==='end'){view=null;started=false;show('tbl',false);show('res',false);show('tbtn',false);show('setup',true)}
+    },
+    onClose:function(t){alert(t||'Verbindung getrennt.');location.href='./#multi'}
+  });
+}
+function startSeries(){
+  var hs=humans(),slots=[0].concat(Object.keys(peers).sort().map(Number)),N=Math.min(5,Math.max(opts.N,hs.length,3));
+  var seats=[],names=[],a=AIN.slice().sort(function(){return Math.random()-.5});seatSlot=[];
+  hs.forEach(function(n,i){seats.push('H');names.push(n);seatSlot.push(slots[i])});
+  while(seats.length<N){seats.push('A');names.push(a.pop()+' (PC)');seatSlot.push(-1)}
+  var idx=seats.map(function(_,i){return i}).sort(function(){return Math.random()-.5});
+  G=EX.newGame({sab:opts.sab,aiSab:opts.aiSab,lvl:opts.lvl},idx.map(function(i){return seats[i]}),idx.map(function(i){return names[i]}));
+  seatSlot=idx.map(function(i){return seatSlot[i]});
+  started=true;if(lc)lc.json({t:'start'});
+  EX.startRound(G);enterTable();pump();
+}
+function viewFor(slot){
+  var seat=seatSlot.indexOf(slot),g=G;
+  return {ph:g.phase,turn:g.turn,you:seat,names:g.names,types:g.seat.slice(),hand:seat>=0?g.hands[seat].slice():[],
+    counts:g.hands.map(function(h){return h.length}),trick:g.trick.map(function(t){return {s:t.s,c:t.c}}),td:g.trickDone?{cards:g.trickDone.cards,w:g.trickDone.w,black:g.trickDone.black}:null,
+    r:g.r,n:g.n,dealer:g.dealer,sab:g.sab,center:g.center,seals:g.seals,pend:g.pend&&seat===g.pend.w?g.pend.opts:null,pendW:g.pend?g.pend.w:-1,
+    scores:g.scores.slice(),res:g.res,ready:g.ready.slice(),over:g.over,history:g.history,opts:g.opts,preds:g.preds.map(function(p){return p===null?null:p==='sab'?'sab':p.slice()}),mv:g.mv};
+}
+function broadcast(){var vs={};seatSlot.forEach(function(sl){if(sl>=0)vs[sl]=viewFor(sl)});view=vs[0];render();if(lc)netSend({k:'v',all:vs})}
+function humanAct(slot,a){
+  if(!G||busy)return;var seat=seatSlot.indexOf(slot);if(seat<0)return;
+  if(G.phase==='score'&&a.a==='next'){G.ready[seat]=1;ready();return}
+  if(G.turn!==seat)return;
+  var r=EX.act(G,seat,a);if(r.err){broadcast();return}after();
+}
+function after(){
+  broadcast();
+  if(G.trickDone){busy=true;var last=G.phase==='score';setTimeout(function(){G.trickDone=null;busy=false;broadcast();pump()},last?1100:1300);return}
+  pump();
+}
+function ready(){
+  if(!G||G.phase!=='score')return;
+  var all=true;for(var i=0;i<G.n;i++)if(G.seat[i]==='H'&&!G.ready[i])all=false;
+  broadcast();if(all&&!G.over)nextRound();
+}
+function nextRound(){G.trickDone=null;EX.startRound(G);pick=[0,0,0,0,0];broadcast();pump()}
+function pump(){
+  if(!G||busy||!started)return;
+  if(G.phase==='score'){broadcast();return}
+  var s=G.turn;
+  if(G.seat[s]==='A'){
+    busy=true;broadcast();
+    setTimeout(function(){busy=false;if(!G)return;var a=EX.aiAct(G,s,G.opts.lvl),r=EX.act(G,s,a);if(r.err){console.warn('KI-Fehler',r.err,JSON.stringify(a));return}after()},G.phase==='play'?650:1000);
+    return;
+  }
+  broadcast();
+}
+function send(a){if(HOST&&!GUEST)humanAct(0,a);else if(lc)lc.raw('i'+JSON.stringify(a))}
+function enterTable(){show('setup',false);show('tbl',true);show('tbtn',true);started=true}
+function nm(s){return view.names[s]}
+function render(){
+  if(!view)return;var v=view,top=$('top');top.innerHTML='';
+  for(var k=1;k<v.n;k++){
+    var s=(v.you+k)%v.n,d=document.createElement('div');
+    d.className='pl'+((v.ph!=='score'&&v.turn===s)?' act':'');
+    var role=v.sab===s?'<small style="color:#ffb3b3">Fiesling</small> ':'';
+    var bk='';for(var i=0;i<Math.min(v.counts[s],10);i++)bk+='<i></i>';
+    d.innerHTML='<b>'+esc(nm(s))+(s===v.dealer?' <small>(Geber)</small>':'')+'</b><small>'+role+(v.types[s]==='A'?'Computer':'Mensch')+' · '+v.scores[s]+' Pkt.</small><div class="st" style="margin-top:2px">'+chipRow(v.seals[s])+'</div><div class="backs">'+bk+(v.counts[s]>10?'+':'')+'</div>';
+    top.appendChild(d);
+  }
+  var c=v.center,ph='<b>Tischmitte</b><br>';for(var q=0;q<5;q++)ph+=chip(q,c.c[q]);ph+=chip('W',c.W)+chip('B',c.B);
+  $('pool').innerHTML=ph;
+  var tr=$('trick');tr.innerHTML='';
+  var cards=v.td?v.td.cards:v.trick,win=v.td?v.td.w:-1,cw=Math.min(62,Math.max(44,Math.floor(innerWidth/(v.n+3))));
+  cards.forEach(function(t){var w=document.createElement('div');w.className='tc'+(t.s===win?' win':'');w.style.position='relative';var ce=cardEl(t.c);ce.style.setProperty('--cw',cw+'px');w.appendChild(ce);var l=document.createElement('div');l.className='tl';l.textContent=t.s===v.you?'Du':nm(t.s);w.appendChild(l);tr.appendChild(w)});
+  var msg='';
+  if(v.ph==='predict')msg=v.turn===v.you?'Du bist dran: Chips nehmen'+(v.opts.sab&&v.sab<0?' oder den Fiesling':''):nm(v.turn)+' wählt Chips …';
+  else if(v.ph==='pay')msg=v.pendW===v.you?'Du hast den Stich – welchen Chip gibst du ab?':nm(v.pendW)+' gibt einen Chip ab …';
+  else if(v.ph==='play')msg=v.turn===v.you?'Du bist dran':nm(v.turn)+' ist dran';
+  if(v.td&&v.td.black)msg=nm(v.td.w)+' bekommt einen schwarzen Chip';
+  $('msg').textContent=msg;
+  var me=v.seals[v.you];
+  $('info').innerHTML='<b>Runde '+v.r+' / '+v.n+'</b><br>'+(v.sab>=0?'Fiesling: '+esc(nm(v.sab))+'<br>':'')+(v.you===v.sab?'<b>Du bist der Fiesling</b><br>':'Deine Chips: '+chipRow(me)+'<br>')+'Punkte: <b>'+v.scores[v.you]+'</b>';
+  renderActions();renderHand();renderRes();
+}
+function renderHand(){
+  var v=view,h=$('hand');h.innerHTML='';var n=v.hand.length,cw=Math.min(66,Math.max(36,Math.floor((innerWidth-24)/(Math.min(n,15)*.55+.6))));
+  h.style.setProperty('--cw',cw+'px');
+  var L=[];if(v.ph==='play'&&v.turn===v.you&&!v.td)L=EX.legal(v.hand,v.trick);
+  var sorted=v.hand.slice().sort(function(a,b){return EX.col(a)-EX.col(b)||EX.val(b)-EX.val(a)});
+  sorted.forEach(function(c){
+    var cls=v.ph==='play'?(v.turn===v.you&&!v.td?(L.indexOf(c)>=0?'ok':'no'):''):'';
+    var d=cardEl(c,cls);d.style.setProperty('--cw',cw+'px');d.onclick=function(){if(cls==='ok')send({a:'play',card:c})};h.appendChild(d);
+  });
+}
+function btn(t,f,c){var b=document.createElement('button');b.innerHTML=t;if(c)b.className=c;b.onclick=f;return b}
+function renderActions(){
+  var v=view,a=$('act');a.innerHTML='';
+  if(v.ph==='predict'&&v.turn===v.you){
+    var box=document.createElement('div');box.id='pred';
+    var tot=0;
+    for(var i=0;i<5;i++)(function(i){
+      tot+=pick[i];var r=document.createElement('div');r.className='pr';
+      var short=pick[i]-v.center.c[i];
+      r.innerHTML=chip(i,undefined,true)+'<span style="min-width:62px;text-align:left">'+EX.CN[i]+'</span>';
+      r.appendChild(btn('−',function(){if(pick[i]>0){pick[i]--;renderActions()}}));
+      var sp=document.createElement('span');sp.className='n';sp.textContent=pick[i];r.appendChild(sp);
+      r.appendChild(btn('+',function(){if(pick[i]<15){pick[i]++;renderActions()}}));
+      var info=document.createElement('small');info.style.opacity='.75';info.textContent='Mitte: '+v.center.c[i]+(short>0?' – '+short+' werden Mitspielern abgenommen':'');r.appendChild(info);
+      box.appendChild(r);
+    })(i);
+    var row=document.createElement('div');row.className='row';row.style.justifyContent='center';
+    row.appendChild(btn('Chips nehmen ('+tot+(tot===1?' Stich':' Stiche')+')',function(){send({a:'take',c:pick.slice()});pick=[0,0,0,0,0]}));
+    if(v.opts.sab&&v.sab<0)row.appendChild(btn('Fiesling nehmen',function(){pick=[0,0,0,0,0];send({a:'sab'})},'dng'));
+    box.appendChild(row);a.appendChild(box);
+  }else if(v.ph==='pay'&&v.pend){
+    v.pend.forEach(function(o){a.appendChild(btn(chip(o,undefined,true)+' '+(o==='W'?'Joker abgeben':EX.CN[o]+' abgeben'),function(){send({a:'pay',o:o})}))});
+  }
+}
+function table(v){
+  var h='<table><tr><th>Runde</th>';for(var i=0;i<v.n;i++)h+='<th>'+esc(nm(i))+'</th>';h+='</tr>';
+  var run=v.names.map(function(){return 0});
+  v.history.forEach(function(r){h+='<tr><td>'+r.r+'</td>';r.d.forEach(function(d,i){run[i]+=d;h+='<td>'+d+(r.sab===i?' <small title="Fiesling">🎭</small>':'')+'</td>'});h+='</tr>'});
+  h+='<tr><th>Summe</th>';run.forEach(function(x){h+='<th>'+x+'</th>'});return h+'</tr></table><div class="sub">Strafpunkte – wer am wenigsten hat, gewinnt.</div>';
+}
+function renderRes(){
+  var v=view,r=$('res');
+  if(v.ph!=='score'||v.td){r.classList.remove('on');return}
+  var h='';
+  if(v.over){
+    var rk=v.scores.map(function(s,i){return {i:i,s:s}}).sort(function(a,b){return a.s-b.s});
+    h='<h3>Spielende</h3><div style="text-align:left;margin:8px 0">'+rk.map(function(x,k){return '<div class="'+(k===0?'big':'')+'">'+(k+1)+'. '+esc(nm(x.i))+(x.i===v.you?' (du)':'')+' – <b>'+x.s+'</b> Strafpunkte</div>'}).join('')+'</div>'+table(v)+
+      '<div class="row" style="justify-content:center;margin-top:8px">'+(HOST?'<button id="bEnd">Neue Serie</button>':'<span class="sub">Der Gastgeber startet eine neue Serie.</span>')+'</div>';
+  }else{
+    h='<h3>Runde '+v.r+' von '+v.n+' beendet</h3><table><tr><th></th><th>Übrige Chips</th><th>Strafpunkte</th></tr>'+v.res.d.map(function(x,i){return '<tr><td>'+esc(nm(i))+(i===v.you?' (du)':'')+(v.res.sab===i?' 🎭':'')+'</td><td>'+(v.res.sab===i?'–':chipRow(v.res.seals[i]))+'</td><td><b>'+x+'</b></td></tr>'}).join('')+'</table><div class="sub">Gesamt: '+v.scores.map(function(s,i){return esc(nm(i))+' '+s}).join(' · ')+(v.res.sab>=0?'<br>Schwarze Chips, die andere nehmen mussten: '+v.res.blackGiven:'')+'</div>';
+    var mine=!v.ready[v.you],wait=[];for(var i=0;i<v.n;i++)if(v.types[i]==='H'&&!v.ready[i])wait.push(nm(i));
+    h+='<div class="row" style="justify-content:center;margin-top:8px"><button id="bNext"'+(mine?'':' disabled')+'>'+(mine?'Nächste Runde':'Warte auf '+wait.join(', ')+' …')+'</button>'+(HOST?'<button class="sec" id="bEnd">Serie beenden</button>':'')+'</div>';
+  }
+  $('resBox').innerHTML=h;r.classList.add('on');
+  if($('bNext'))$('bNext').onclick=function(){send({a:'next'})};
+  if($('bEnd'))$('bEnd').onclick=endSeries;
+}
+function endSeries(){G=null;started=false;busy=false;view=null;if(lc){netSend({k:'end'});lc.json({t:'open'})}show('tbl',false);show('res',false);show('tbtn',false);show('setup',true);setupUI()}
+$('tbtn').onclick=function(){if(!view)return;$('histBox').innerHTML='<h3>Punktetafel</h3>'+(view.history.length?table(view):'<div class="sub">Noch keine Runde beendet.</div>')+'<button id="hx" style="margin-top:8px">Schließen</button>';show('hist',true);$('hx').onclick=function(){show('hist',false)}};
+$('bBack').onclick=function(){if(lc)lc.close();location.href='./#'+(ONLINE?'multi':'single')};
+$('bStart').onclick=function(){startSeries()};
+addEventListener('beforeunload',function(){if(lc)lc.close()});
+addEventListener('resize',function(){if(view)render()});
+setupUI();if(ONLINE)connect();
+window.__ex={get G(){return G},get view(){return view},send:send};
+})();
+</script>
+<a id="lvx" href="./#multi" style="position:fixed;left:8px;top:6px;z-index:99;font:13px system-ui,sans-serif;color:#fff;background:rgba(0,0,0,.45);padding:4px 10px;border-radius:8px;text-decoration:none;opacity:.7">✕ Verlassen</a>
+<script>document.getElementById('lvx').addEventListener('click',function(e){e.preventDefault();if(confirm('Superskat Extreme verlassen und zurück in die Spielhalle?'))location.href='./#'+(location.search.indexOf('host')>=0||location.search.indexOf('join')>=0?'multi':'single')});addEventListener('keydown',function(e){if(e.code==='Escape'&&!e.repeat)document.getElementById('lvx').click()})</script>
+<script src="site.js"></script>
+</body></html>

@@ -52,7 +52,7 @@ canvas{background:#000;border:3px solid #3b2f78;border-radius:10px;outline:none;
   <div id="help">
     <b class="a">Spieler 1 (rosa):</b> A / D laufen, W springen, F oder Leertaste pustet eine Blase.<br>
     <b class="b">Spieler 2 (blau):</b> Pfeiltasten laufen und springen, Enter pustet eine Blase.<br>
-    Die Blase erscheint immer vor dem Gesicht deiner Figur. Fange Gegner und berühre die Blase, um sie platzen zu lassen. Auf Blasen kannst du landen. Alle 10 Level wartet ein Endgegner. Taste P = Pause, M = Musik.
+    Die Blase erscheint immer vor dem Gesicht deiner Figur. Fange Gegner und berühre die Blase, um sie platzen zu lassen. Auf Blasen kannst du landen. Online spielen bis zu 4 Spieler (rosa, blau, grün, gelb): Der Host startet mit Enter, alle steuern mit Pfeiltasten und Enter/Leertaste. Alle 10 Level wartet ein Endgegner. Taste P = Pause, M = Musik.
   </div>
 </div>
 <script src="lobbyclient.js"></script>
@@ -81,8 +81,11 @@ function line(x,a,b,c,d,col,w){x.beginPath();x.moveTo(a,b);x.lineTo(c,d);x.strok
 /* ---------- Alien ---------- */
 var PAL={
   pink:{fur:'#ff8fb1',light:'#ffd6e4',dark:'#e0608e',deep:'#a63566',ear:'#ffb3cb',nose:'#d4527f'},
-  blue:{fur:'#8fd3ff',light:'#dcf3ff',dark:'#5aa6e0',deep:'#2f6aa8',ear:'#b4e2ff',nose:'#4a8fd0'}
+  blue:{fur:'#8fd3ff',light:'#dcf3ff',dark:'#5aa6e0',deep:'#2f6aa8',ear:'#b4e2ff',nose:'#4a8fd0'},
+  green:{fur:'#a6e87a',light:'#e4fbd2',dark:'#6dc243',deep:'#3a7d20',ear:'#c3f2a0',nose:'#4fa02c'},
+  yellow:{fur:'#ffd95a',light:'#fff2bd',dark:'#e8b520',deep:'#a37a0a',ear:'#ffe58c',nose:'#d49a10'}
 };
+var PCOLN=['pink','blue','green','yellow'],PCOLH={pink:'#ff8fb1',blue:'#8fd3ff',green:'#a6e87a',yellow:'#ffd95a'},PAIM={pink:'rgba(255,170,200,.55)',blue:'rgba(160,220,255,.55)',green:'rgba(190,240,150,.55)',yellow:'rgba(255,230,130,.55)'},PNAME=['ROSA','BLAU','GRÜN','GELB'];
 var cache={};
 function fuzzy(x,cx,cy,rx,ry,p,rnd,n,cols){
   for(var i=0;i<n;i++){
@@ -216,7 +219,7 @@ function bossSprite(idx,size,angry,frame,face,flash){
 /* ---------- Blasen, Früchte, Geist ---------- */
 function bubbleSprite(col){
   var key='b'+col;if(cache[key])return cache[key];
-  var c={pink:'255,130,180',blue:'120,200,255',red:'255,90,90'}[col];
+  var c={pink:'255,130,180',blue:'120,200,255',green:'130,230,110',yellow:'255,215,80',red:'255,90,90'}[col];
   return cache[key]=sprite(18,18,function(x){
     ell(x,9,9,8.3,8.3,rg(x,9,9,3,9,9,8.4,[[0,'rgba('+c+',.04)'],[.7,'rgba('+c+',.22)'],[1,'rgba('+c+',.6)']]));
     x.beginPath();x.arc(9,9,8.2,0,6.2832);x.strokeStyle='rgba(255,255,255,.75)';x.lineWidth=.5;x.stroke();
@@ -380,7 +383,8 @@ addEventListener('keydown',function(e){
     else if(e.code==='KeyC'&&state==='title'&&saveData)startGame(saveData.p.length,saveData);
     else if(e.code==='KeyP')togglePause();
     else if(e.code==='KeyM')toggleMusic();
-    else if((e.code==='Enter'||e.code==='Space')&&(state==='gameover'||state==='win'))state='title';
+    else if(e.code==='Enter'&&state==='title'&&net&&net.role==='host')startGame(1);
+    else if((e.code==='Enter'||e.code==='Space')&&(state==='gameover'||state==='win')){state='title';if(net&&net.role==='host'&&net.lc)net.lc.json({t:'open'});}
   }
   keys.add(e.code);
 });
@@ -394,7 +398,7 @@ Array.prototype.forEach.call(document.querySelectorAll('.tp'),function(b){
 });
 function any(list,set){for(var i=0;i<list.length;i++)if(set.has(list[i]))return true;return false;}
 function inp(p){
-  if(net&&net.role==='host'&&p.i===1){var r=net.rin,o2={l:r.l,r:r.r,jp:r.jp,s:r.s};r.jp=0;return o2;}
+  if(net&&net.role==='host'&&p.i>0){var r=net.rin[p.i]||{l:0,r:0,jp:0,s:0},o2={l:r.l,r:r.r,jp:r.jp,s:r.s};r.jp=0;return o2;}
   var maps=(players.length===1||net)?MAP:[MAP[p.i]],o={l:0,r:0,jp:0,s:0};
   maps.forEach(function(m){if(any(m.l,keys))o.l=1;if(any(m.r,keys))o.r=1;if(any(m.j,pressed))o.jp=1;if(any(m.s,keys))o.s=1;});
   return o;
@@ -485,12 +489,14 @@ function startBtn(n){return function(e){startGame(n);e.target.blur();cv.focus();
 document.getElementById('b1').onclick=startBtn(1);
 document.getElementById('b2').onclick=startBtn(2);
 
-var SPAWN=[[32,192],[208,192]];
-function mkPlayer(i){return{i:i,col:i?'blue':'pink',x:SPAWN[i][0]+2,y:SPAWN[i][1]+2,w:12,h:14,vx:0,vy:0,dir:i?-1:1,onGround:false,lives:3,score:0,nextLife:10000,state:'alive',inv:0,cool:0,shootT:0,deadT:0,walkT:0,hitWall:0,onBubble:null};}
+var SPAWN=[[32,192],[208,192],[64,192],[176,192]];
+function mkPlayer(i){return{i:i,col:PCOLN[i],x:SPAWN[i][0]+2,y:SPAWN[i][1]+2,w:12,h:14,vx:0,vy:0,dir:i&1?-1:1,onGround:false,lives:3,score:0,nextLife:10000,state:'alive',inv:0,cool:0,shootT:0,deadT:0,walkT:0,hitWall:0,onBubble:null};}
 function startGame(n,sv){
   if(net&&net.role==='guest')return;
-  if(net&&net.role==='host'){if(!net.ok)return;n=2;sv=null;}
-  ac();players=[];for(var i=0;i<n;i++){var pl=mkPlayer(i);if(sv&&sv.p[i]){pl.score=sv.p[i].score;pl.lives=sv.p[i].lives;pl.nextLife=sv.p[i].nl;}players.push(pl);}
+  var ids=[];
+  if(net&&net.role==='host'){if(!net.ok||state!=='title')return;sv=null;ids=[0].concat(Object.keys(net.peers).map(Number).sort());net.lc.json({t:'start'});}
+  else for(var q=0;q<n;q++)ids.push(q);
+  ac();players=[];for(var qi=0;qi<ids.length;qi++){var i=ids[qi];var pl=mkPlayer(i);if(sv&&sv.p[i]){pl.score=sv.p[i].score;pl.lives=sv.p[i].lives;pl.nextLife=sv.p[i].nl;}players.push(pl);}
   paused=false;var s=sv?sv.lvl:Math.max(1,Math.min(unlocked,parseInt(slEl.value,10)||1));
   loadLevel(s);sfx('start');
   if(!musicTimer){nextNote=0;musicTimer=setInterval(function(){if(AC&&nextNote===0)nextNote=AC.currentTime+.1;musicTick();},50);}
@@ -508,7 +514,7 @@ function loadLevel(n){
   }
   players.forEach(function(p){
     if(p.state==='out')return;
-    p.x=SPAWN[p.i][0]+2;p.y=SPAWN[p.i][1]+2;p.vx=p.vy=0;p.state='alive';p.inv=120;p.dir=p.i?-1:1;p.onBubble=null;
+    p.x=SPAWN[p.i][0]+2;p.y=SPAWN[p.i][1]+2;p.vx=p.vy=0;p.state='alive';p.inv=120;p.dir=p.i&1?-1:1;p.onBubble=null;
   });
   state='play';banner={txt:boss?('BOSS – LEVEL '+n):('LEVEL '+n),t:120};clearT=0;lvlT=0;lvlMax=cur.time*60;hurry=false;bonusTxt='';
   writeSave();
@@ -589,7 +595,7 @@ function updPlayer(p){
     for(var s=0;s<shots.length;s++){if(ov(hb,{x:shots[s].x-2,y:shots[s].y-2,w:4,h:4})){shots.splice(s,1);killPlayer(p);return;}}
   }
 }
-function killPlayer(p){p.state='dead';p.deadT=0;p.vy=-3.6;p.lives--;p.onBubble=null;sfx('die');addParts(p.x+6,p.y+6,p.col==='pink'?'#ff8fb1':'#8fd3ff',14,2);}
+function killPlayer(p){p.state='dead';p.deadT=0;p.vy=-3.6;p.lives--;p.onBubble=null;sfx('die');addParts(p.x+6,p.y+6,PCOLH[p.col],14,2);}
 function shoot(p){
   p.cool=16;p.shootT=10;
   var bx=p.dir>0?p.x+p.w:p.x-16,by=p.y-1;
@@ -794,7 +800,7 @@ function drawPlayer(p){
   ctx.drawImage(alienSprite(p.col,f,face),x,y+bob,16,16);
   // Zielhilfe: zwei Punkte dort, wo die Blase erscheint
   if(p.state==='alive'&&!paused){
-    var ax=p.dir>0?p.x+p.w+6:p.x-6;ctx.fillStyle=p.col==='pink'?'rgba(255,170,200,.55)':'rgba(160,220,255,.55)';
+    var ax=p.dir>0?p.x+p.w+6:p.x-6;ctx.fillStyle=PAIM[p.col];
     ctx.beginPath();ctx.arc(ax,p.y+6,1.1,0,6.2832);ctx.fill();ctx.beginPath();ctx.arc(ax+p.dir*4,p.y+6,.8,0,6.2832);ctx.fill();
   }
 }
@@ -805,12 +811,16 @@ function drawEnemyAt(e,x,y,sc){
   ctx.drawImage(enemySprite(e.kind,!!e.angry,f,face),x,y+bob,16*s,16*s);
 }
 function drawHUD(){
-  var cols=['#ff9fc2','#9fd8ff'];
+  var cols=['#ff9fc2','#9fd8ff','#b9f28f','#ffe58c'];
   ctx.fillStyle='rgba(8,4,30,.55)';ctx.fillRect(0,0,SW,16);
-  players.forEach(function(p,i){
-    var al=i?'right':'left',x=i?SW-6:6;
-    txt((i?'P2 ':'P1 ')+pad(p.score,6),x,5,cols[i],7.5,al);
-    for(var h=0;h<Math.min(p.lives,6);h++)ctx.drawImage(heartSprite(),i?SW-6-8*(h+1):6+h*8,9,7,6);
+  var big=players.some(function(p){return p.i>=2;});
+  if(big){ctx.fillStyle='rgba(8,4,30,.55)';ctx.fillRect(0,16,SW,12);}
+  players.forEach(function(p){
+    var k=p.i,row=k>>1&1,right=k&1,y=row?19.5:5,hy=row?22:9;
+    if(!(k<2)&&!(k===2||k===3))return;
+    var al=right?'right':'left',x=right?SW-6:6;
+    txt('P'+(k+1)+' '+pad(p.score,6),x,y,cols[k],row?6.5:7.5,al);
+    for(var h=0;h<Math.min(p.lives,6);h++)ctx.drawImage(heartSprite(),right?SW-6-8*(h+1):6+h*8,hy,row?6:7,row?5:6);
   });
   txt('LEVEL '+lvl+' / '+MAXLVL,SW/2,4.5,'#ffe066',6.5,'center');
   var rem=Math.max(0,lvlMax-lvlT),fr=rem/lvlMax,bw=84,bx=SW/2-bw/2;
@@ -847,7 +857,7 @@ function draw(){
   parts.forEach(function(p){ctx.globalAlpha=Math.max(0,p.life/p.max);ctx.fillStyle=p.col;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,6.2832);ctx.fill();});ctx.globalAlpha=1;
   pops.forEach(function(p){ctx.globalAlpha=Math.min(1,p.t/20);txt(p.txt,p.x,p.y,'#fff',7,'left');});ctx.globalAlpha=1;
   drawHUD();
-  if(net&&net.ok)txt('ONLINE – DU BIST '+(net.role==='host'?'ROSA':'BLAU'),6,SH-6,net.role==='host'?'#ff9fc2':'#9fd8ff',6,'left');
+  if(net&&net.ok)txt('ONLINE – DU BIST '+PNAME[net.slot],6,SH-6,PCOLH[PCOLN[net.slot]],6,'left');
   if(banner){
     var yy=100-Math.min(0,banner.t-20)*0;
     rr(ctx,SW/2-96,yy-16,192,32,8);ctx.fillStyle='rgba(10,5,40,.62)';ctx.fill();
@@ -859,7 +869,7 @@ function draw(){
     ctx.fillStyle='rgba(0,0,0,.65)';ctx.fillRect(0,0,SW,SH);
     if(state==='gameover'){txt('GAME OVER',SW/2,70,'#ff6a6a',22,'center');txt('Erreicht: Level '+lvl,SW/2,96,'#fff',9,'center');}
     else{txt('ALLE 100 LEVEL GESCHAFFT!',SW/2,60,'#ffe066',14,'center');txt('Die Blasen-Aliens sind die Größten!',SW/2,84,'#fff',8,'center');}
-    players.forEach(function(p,i){txt('SPIELER '+(i+1)+': '+pad(p.score,6),SW/2,118+i*14,i?'#9fd8ff':'#ff9fc2',9,'center');});
+    players.forEach(function(p,i){txt('SPIELER '+(p.i+1)+': '+pad(p.score,6),SW/2,112+i*13,PCOLH[p.col],9,'center');});
     if(endT>40&&((tick>>5)&1))txt('1 ODER 2 DRÜCKEN',SW/2,175,'#fff',9,'center');
   }
 }
@@ -887,7 +897,7 @@ function drawTitle(){
   txt('1 = EIN SPIELER',SW/2,190,'#ff9fc2',10,'center');
   txt('2 = ZWEI SPIELER',SW/2,206,'#9fd8ff',10,'center');
   if(saveData)txt('C = FORTSETZEN (LEVEL '+saveData.lvl+')',SW/2,218,'#ffe066',7,'center');
-  if(net)txt(net.ok?('ONLINE VERBUNDEN – '+(net.role==='host'?'DU BIST DER HOST (ROSA)':'DU BIST BLAU – DER HOST STARTET')):(net.role==='host'?'ONLINE: WARTE AUF MITSPIELER …':'ONLINE: VERBINDE …'),SW/2,224,'#ffe066',7,'center');
+  if(net)txt(net.ok?('ONLINE – '+(net.role==='host'?'DU BIST HOST (ROSA) – '+(1+Object.keys(net.peers).length)+'/4 SPIELER – ENTER = START':'DU BIST '+PNAME[net.slot]+' – DER HOST STARTET')):(net.role==='host'?'ONLINE: WARTE AUF MITSPIELER …':'ONLINE: VERBINDE …'),SW/2,224,'#ffe066',7,'center');
   txt('REKORD '+pad(hi,6)+(unlocked>1?'   FREIGESCHALTET BIS LEVEL '+unlocked:''),SW/2,10,'#ffe066',6.5,'center');
 }
 
@@ -948,7 +958,7 @@ function guestUpdate(){
 var nstat=document.getElementById('nstat');
 function nmsg(t){nstat.textContent=t||'';nstat.style.display=t?'block':'none';}
 function ensureMusic(){if(!musicTimer){nextNote=0;musicTimer=setInterval(function(){if(AC&&nextNote===0)nextNote=AC.currentTime+.1;musicTick();},50);}}
-function resetToTitle(){state='title';players=[];enemies=[];bubbles=[];fruits=[];shots=[];boss=null;ghost=null;paused=false;netLvl=0;evq=[];}
+function resetToTitle(){if(net&&net.role==='host'&&net.lc&&net.lc.ws&&net.lc.ws.readyState===1&&state!=='title')net.lc.json({t:'open'});state='title';players=[];enemies=[];bubbles=[];fruits=[];shots=[];boss=null;ghost=null;paused=false;netLvl=0;evq=[];}
 function closeNet(msg){
   if(net&&net.lc)net.lc.close();
   var was=net;net=null;
@@ -960,32 +970,42 @@ function onlineMode(){return NP.host||NP.join;}
 function startOnline(){
   var host=NP.host;
   ['b1','b2','b3'].forEach(function(i){document.getElementById(i).style.display='none';});
+  if(!host)document.getElementById('b1').style.display='none';
   document.getElementById('sl').parentNode.style.display='none';
-  net={role:host?'host':'guest',ok:false,rin:{l:0,r:0,jp:0,s:0},snap:null,hb:0,lastBits:-1};
+  net={role:host?'host':'guest',ok:false,slot:0,peers:{},rin:{},snap:null,hb:0,lastBits:-1};
   nmsg('Verbinde mit der Spielhalle …');
   net.lc=Lobby.connect({game:'blubbies',name:NP.name,host:host,join:NP.join,
     onStatus:function(k,m){
-      if(k==='created')nmsg('Dein Spiel steht in der Spielhalle. Warte auf einen Mitspieler … (Du bist ROSA)');
+      if(k==='created')nmsg('Dein Spiel steht in der Spielhalle. Warte auf Mitspieler (bis zu 4) … Du bist ROSA. Start mit Enter.');
+      if(k==='joined')net.slot=m.slot||1;
     },
     onReady:function(){
+      if(net.role==='host')return;
       net.ok=true;ensureMusic();
-      nmsg('Verbunden! Du bist BLAU. Der Host startet gleich das Spiel.');
+      nmsg('Verbunden! Du bist '+PNAME[net.slot]+'. Der Host startet gleich das Spiel.');
       setTimeout(function(){if(net&&net.ok)nmsg('');cv.focus();},2500);
     },
-    onPeer:function(name){
-      net.ok=true;ensureMusic();ac();
-      nmsg(name+' ist beigetreten. Los geht’s!');
-      resetToTitle();startGame(2);
-      setTimeout(function(){if(net&&net.ok)nmsg('');cv.focus();},2500);
+    onPeer:function(name,slot){
+      net.ok=true;net.peers[slot]={name:name};net.rin[slot]={l:0,r:0,jp:0,s:0};ensureMusic();ac();
+      var b1=document.getElementById('b1');b1.style.display='';b1.textContent='Spiel starten ('+(1+Object.keys(net.peers).length)+' Spieler)';
+      nmsg(name+' ist beigetreten ('+(1+Object.keys(net.peers).length)+'/4). Start mit Enter oder dem Knopf – weitere Spieler können noch beitreten.');
+      setTimeout(function(){if(net&&net.ok&&state==='title')nmsg('');},4000);
     },
     onData:function(s){
       if(!net)return;
       if(s.charCodeAt(0)===115){var d;try{d=JSON.parse(s.slice(1));}catch(x){return;}if(d.ev&&d.ev.length)netEvents(d.ev);net.snap=d;}
-      else if(net.role==='host'){var b=+s.slice(1)|0,r=net.rin;r.l=b&1;r.r=(b>>1)&1;r.s=(b>>2)&1;if(b&8)r.jp=1;}
+      else if(net.role==='host'){var k=s.indexOf(':'),sl=+s.slice(1,k),b=+s.slice(k+1)|0,r=net.rin[sl];if(!r)return;r.l=b&1;r.r=(b>>1)&1;r.s=(b>>2)&1;if(b&8)r.jp=1;}
     },
-    onLeft:function(who){
+    onLeft:function(who,slot){
       if(!net)return;
-      if(net.role==='host'){net.ok=false;resetToTitle();net.rin={l:0,r:0,jp:0,s:0};nmsg('Dein Mitspieler hat das Spiel verlassen. Du wartest auf einen neuen Mitspieler …');}
+      if(net.role==='host'){
+        delete net.peers[slot];delete net.rin[slot];
+        var n=Object.keys(net.peers).length;
+        players.forEach(function(p){if(p.i===slot){p.lives=0;p.state='out';}});
+        if(!n){net.ok=false;resetToTitle();document.getElementById('b1').style.display='none';nmsg('Alle Mitspieler haben das Spiel verlassen. Du wartest auf neue Mitspieler …');net.lc.json({t:'open'});}
+        else if(state==='title'){document.getElementById('b1').textContent='Spiel starten ('+(1+n)+' Spieler)';nmsg('Ein Mitspieler hat verlassen ('+(1+n)+'/4).');}
+        else nmsg('Ein Mitspieler hat das Spiel verlassen.');
+      }
       else closeNet('Der Host hat das Spiel beendet. Zurück in die Spielhalle, um ein neues Spiel zu wählen.');
     },
     onClose:function(t){if(net)closeNet(t);else nmsg(t);}

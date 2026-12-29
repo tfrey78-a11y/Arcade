@@ -3,6 +3,8 @@ window.SITE = {
   goat: '',      // GoatCounter-Code, z. B. 'meine-spielhalle' (für https://meine-spielhalle.goatcounter.com). Leer = kein Zähler.
   discord: ''    // Einladungslink, z. B. 'https://discord.gg/XXXXXXX'. Leer = Hinweis wird ausgeblendet.
 };
+<script data-goatcounter="https://arcade.goatcounter.com/count"
+        async src="//gc.zgo.at/count.js"></script>
 (function () {
   var S = window.SITE;
   if (S.goat && /^[a-z0-9-]+$/i.test(S.goat)) {

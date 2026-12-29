@@ -49,3 +49,21 @@ Hinweis: Die externen Schriftarten (Google Fonts) habe ich aus den Spielen entfe
 - Jeder Spieler fährt sein eigenes Auto lokal (keine Lenkverzögerung); der Host verwaltet KI, Fässer und Ergebnis. Andere Autos erscheinen leicht zeitversetzt.
 - render.yaml setzt die Region auf Frankfurt. Bei einem bereits bestehenden Render-Dienst lässt sich die Region nicht ändern – dann den Dienst neu anlegen (Ping nach Europa sonst teils > 150 ms). Preisgeld bekommt jeder auf seinen eigenen Spielstand.
 - Die Version im Claude-Artefakt ist nur Einzelspieler (Online geht dort technisch nicht).
+
+## Besucherzahlen
+- Dauerhafte Gesamtzahlen (Besucher, Seitenaufrufe, Aufrufe pro Spiel-Seite) liefert GoatCounter: Code in `public/site.js` eintragen, dann siehst du unter `https://DEINCODE.goatcounter.com` alles seit dem ersten Tag. Aufrufe von blubbies.html, quarkon.html und nitrodrome.html entsprechen „gespielt“.
+- `/stats?key=…` zeigt nur Live-Werte seit dem letzten Serverstart (Render-Free vergisst sie beim Einschlafen), jetzt auch Aufrufe pro Seite und verschiedene Online-Besucher.
+
+## Blubbies online zu viert
+- `server.js` (Raumgröße Blubbies jetzt 4), `public/blubbies.html`, `public/index.html` hochladen.
+- Der Host wartet in der Wartehalle auf bis zu 3 Mitspieler und startet mit Enter oder dem Knopf „Spiel starten“. Danach ist der Raum zu; nach Game Over öffnet er sich wieder.
+- Farben: Host rosa, dann blau, grün, gelb (nach Beitrittsreihenfolge/Platz).
+
+## Skat (1–3 Spieler)
+Neue Dateien: `public/skat.html`, `public/skat-engine.js`, `public/skat-ai.js`; geändert: `server.js`, `public/index.html`. Alles hochladen wie gehabt. Gastgeber stellt Stärke (leicht/mittel/schwer) und die drei Ramsch-Regeln ein; freie Plätze übernimmt der Computer, verlässt ein Gast das Spiel, übernimmt ebenfalls der Computer.
+
+## Superskat (1–6 Spieler)
+Neue Dateien: `public/superskat.html`, `public/superskat-core.js`; geändert: `server.js`, `public/index.html`. Stichansage-Spiel mit 60 Karten (52 Farbkarten, 4 Zauberer, 4 Narren). Gastgeber wählt 3–6 Plätze, Stärke und Regeln; freie Plätze füllt der Computer.
+
+## Superskat Extreme (3–5 Spieler)
+Neue Dateien: `public/extreme.html`, `public/extreme-core.js`; geändert: `server.js`, `public/index.html`. Regeln nach dem Vorbild von Wizard Extreme (Chips aus der Tischmitte, Rot ist Trumpf, Fiesling). Eigene Karten- und Chipgrafik, eigener Name.

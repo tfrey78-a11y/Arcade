@@ -10,6 +10,7 @@
     return {host:q.get('host')==='1',join:q.get('join')||'',name:name||'Spieler'};
   }
   // opts: {game,name,host:bool,join:id,onStatus(text),onReady(),onPeer(name),onData(str),onLeft(who),onClose(text)}
+  function cid(){var k='sh_cid',v='';try{v=sessionStorage.getItem(k)||'';if(!v){v=Math.random().toString(36).slice(2,12)+Date.now().toString(36);sessionStorage.setItem(k,v);}}catch(e){v=Math.random().toString(36).slice(2,12);}return v;}
   function connect(opts){
     var ws,closed=false,api={};
     try{ws=new WebSocket(wsUrl());}catch(e){opts.onClose('Keine Verbindung zum Spielserver möglich.');return api;}
@@ -19,8 +20,8 @@
     api.buffered=function(){return ws.bufferedAmount;};
     api.close=function(){closed=true;try{ws.send(JSON.stringify({t:'leave'}));}catch(e){}try{ws.close();}catch(e){}};
     ws.onopen=function(){
-      if(opts.host)ws.send(JSON.stringify({t:'create',game:opts.game,name:opts.name}));
-      else ws.send(JSON.stringify({t:'join',id:opts.join,game:opts.game,name:opts.name}));
+      if(opts.host)ws.send(JSON.stringify({t:'create',cid:cid(),game:opts.game,name:opts.name}));
+      else ws.send(JSON.stringify({t:'join',cid:cid(),id:opts.join,game:opts.game,name:opts.name}));
     };
     ws.onmessage=function(e){
       var s=e.data;if(typeof s!=='string')return;
@@ -37,5 +38,5 @@
     ws.onerror=function(){};
     return api;
   }
-  window.Lobby={connect:connect,params:params,wsUrl:wsUrl};
+  window.Lobby={cid:cid,connect:connect,params:params,wsUrl:wsUrl};
 })();

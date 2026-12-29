@@ -8,15 +8,16 @@ const { WebSocketServer } = require('ws');
 
 const PORT = process.env.PORT || 8080;
 const PUB = path.join(__dirname, 'public');
-const GAMES = new Set(['blubbies', 'quarkon', 'nitrodrome']);
-const MAXP = { blubbies: 2, quarkon: 2, nitrodrome: 6 };
+const GAMES = new Set(['blubbies', 'quarkon', 'nitrodrome', 'skat', 'superskat', 'extreme']);
+const MAXP = { blubbies: 4, quarkon: 2, nitrodrome: 6, skat: 3, superskat: 6, extreme: 5 };
 const MAX_ROOMS = 200;
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.json': 'application/json' };
 
 // Einfache Live-Statistik (nur im Arbeitsspeicher; geht bei Neustart/Einschlafen verloren, enthält keine personenbezogenen Daten).
 const STATS_KEY = process.env.STATS_KEY || '';
 const stats = { since: Date.now(), peak: 0, views: 0, starts: { blubbies: 0, quarkon: 0 } };
-const PAGES = ['/', '/index.html', '/nitrodrome.html', '/en', '/fr', '/es', '/zh'];
+const PAGES = ['/', '/index.html', '/blubbies.html', '/quarkon.html', '/nitrodrome.html', '/skat.html', '/superskat.html', '/extreme.html', '/en', '/fr', '/es', '/zh'];
+const pv = {}, uniq = new Set();
 const LANGS = {
   de: { loc: 'de_DE', title: 'Spielhalle – kostenlose Retro-Arcade-Spiele im Browser, online zu zweit', desc: 'Kostenlose Retro-Arcade-Spiele direkt im Browser: Blasen-Plattformer, Run-and-Gun-Shooter und Top-Down-Rennspiel. Allein oder online zu zweit, ohne Anmeldung und ohne Download.' },
   en: { loc: 'en_US', title: 'Arcade Hall – free retro arcade games in your browser, online for two', desc: 'Free retro arcade games right in your browser: bubble platformer, run-and-gun shooter and top-down racing game. Play solo or online with a friend, no sign-up, no download.' },
@@ -42,7 +43,7 @@ const server = http.createServer((req, res) => {
   if (p === '/health') { res.writeHead(200); return res.end('ok'); }
   if (p === '/robots.txt') { res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('User-agent: *\nAllow: /\nSitemap: ' + base + '/sitemap.xml\n'); }
   if (p === '/sitemap.xml') {
-    const urls = ['/', '/en', '/fr', '/es', '/zh', '/blubbies.html', '/quarkon.html', '/nitrodrome.html', '/impressum.html', '/datenschutz.html'];
+    const urls = ['/', '/en', '/fr', '/es', '/zh', '/blubbies.html', '/quarkon.html', '/nitrodrome.html', '/skat.html', '/superskat.html', '/extreme.html', '/impressum.html', '/datenschutz.html'];
     res.writeHead(200, { 'Content-Type': 'application/xml; charset=utf-8' });
     return res.end('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + urls.map(x => '<url><loc>' + base + x + '</loc></url>').join('\n') + '\n</urlset>\n');
   }
@@ -53,11 +54,11 @@ const server = http.createServer((req, res) => {
     const up = Math.round((Date.now() - stats.since) / 60000);
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
     return res.end('<!DOCTYPE html><meta charset="utf-8"><meta name="robots" content="noindex"><title>Statistik</title><body style="font:18px system-ui;background:#0d0828;color:#fff;padding:24px;line-height:1.8"><h1>Spielhalle – Live-Statistik</h1>'
-      + '<p>Jetzt online: <b>' + wss.clients.size + '</b><br>Offene Spiele: <b>' + open + '</b> · laufende Online-Spiele: <b>' + playing + '</b><br>Höchststand seit Serverstart: <b>' + stats.peak + '</b><br>'
-      + 'Seitenaufrufe (Startseite + Nitrodrome) seit Serverstart: <b>' + stats.views + '</b><br>Gestartete Online-Spiele seit Serverstart: Blubbies <b>' + stats.starts.blubbies + '</b>, Quarkon <b>' + stats.starts.quarkon + '</b>, Nitrodrome <b>' + (stats.starts.nitrodrome || 0) + '</b></p>'
+      + '<p>Jetzt online: <b>' + liveCount() + '</b><br>Offene Spiele: <b>' + open + '</b> · laufende Online-Spiele: <b>' + playing + '</b><br>Höchststand seit Serverstart: <b>' + stats.peak + '</b><br>'
+      + 'Seitenaufrufe seit Serverstart: <b>' + stats.views + '</b> (' + Object.keys(pv).map(k => k + ': ' + pv[k]).join(' · ') + ')<br>Verschiedene Online-Besucher seit Serverstart: <b>' + uniq.size + '</b><br>Gestartete Online-Spiele seit Serverstart: Blubbies <b>' + stats.starts.blubbies + '</b>, Quarkon <b>' + stats.starts.quarkon + '</b>, Nitrodrome <b>' + (stats.starts.nitrodrome || 0) + '</b>, Skat <b>' + (stats.starts.skat || 0) + '</b>, Superskat <b>' + (stats.starts.superskat || 0) + '</b>, Extreme <b>' + (stats.starts.extreme || 0) + '</b></p>'
       + '<p style="opacity:.6;font-size:14px">Seit Serverstart vor ' + up + ' Minuten. Der kostenlose Tarif schläft ein und startet neu, dann beginnen diese Zähler bei 0. Dauerhafte Besucherzahlen siehst du bei GoatCounter.</p></body>');
   }
-  if (PAGES.includes(p) && req.method === 'GET') stats.views++;
+  if (PAGES.includes(p) && req.method === 'GET') { stats.views++; pv[p] = (pv[p] || 0) + 1; }
   const lm = { '/': 'de', '/index.html': 'de', '/en': 'en', '/fr': 'fr', '/es': 'es', '/zh': 'zh' }[p];
   if (lm) {
     return renderIndex(lm, base, (e, html) => {
@@ -90,16 +91,18 @@ function roomList() {
   });
   return out;
 }
+function liveCount() { let n = 0; wss.clients.forEach(w => { if (w.readyState === 1 && !w.gone) n++; }); return n; }
+function kill(w) { w.gone = true; w.pname = null; watchers.delete(w); leave(w); try { w.terminate(); } catch (e) {} }
 function playersList() {
   const out = [];
   wss.clients.forEach(ws => {
-    if (!ws.pname || ws.readyState !== 1) return;
+    if (!ws.pname || ws.readyState !== 1 || ws.gone) return;
     const r = ws.room;
     out.push({ n: ws.pname, s: !r ? 'l' : (r.max > 2 ? (r.started ? 'p' : 'w') : (r.guest ? 'p' : (r.host.ws === ws ? 'w' : 'p'))), g: r ? r.game : '' });
   });
   return out.slice(0, 200);
 }
-function status() { return { t: 'rooms', rooms: roomList(), online: wss.clients.size, players: playersList() }; }
+function status() { return { t: 'rooms', rooms: roomList(), online: liveCount(), players: playersList() }; }
 function pushRooms() { const m = JSON.stringify(status()); watchers.forEach(w => { if (w.readyState === 1) w.send(m); }); }
 
 function leave(ws) {
@@ -124,7 +127,7 @@ function leave(ws) {
 
 wss.on('connection', ws => {
   ws.alive = true; ws.room = null; ws.role = null;
-  if (wss.clients.size > stats.peak) stats.peak = wss.clients.size;
+  if (liveCount() > stats.peak) stats.peak = liveCount();
   ws.on('pong', () => { ws.alive = true; });
   ws.on('message', (data, isBinary) => {
     const s = isBinary ? '' : data.toString();
@@ -144,6 +147,10 @@ wss.on('connection', ws => {
     }
     let m; try { m = JSON.parse(s); } catch (e) { return; }
     if (!m || typeof m.t !== 'string') return;
+    if (typeof m.cid === 'string' && m.cid && !ws.cid) {
+      ws.cid = m.cid.slice(0, 24); uniq.add(ws.cid);
+      wss.clients.forEach(o => { if (o !== ws && o.cid === ws.cid) kill(o); });
+    }
     if (m.t === 'watch') { watchers.add(ws); if (m.name) ws.pname = clean(m.name); send(ws, status()); pushRooms(); }
     else if (m.t === 'start' || m.t === 'open') {
       const r = ws.room;
@@ -185,7 +192,7 @@ wss.on('connection', ws => {
       send(ws, { t: 'joined', host: r.host.name, game: r.game });
       send(r.host.ws, { t: 'peer', name: r.guest.name });
       pushRooms();
-    } else if (m.t === 'leave') { leave(ws); }
+    } else if (m.t === 'leave') { ws.gone = true; ws.pname = null; leave(ws); pushRooms(); try { ws.terminate(); } catch (e) {} }
   });
   ws.on('close', () => { leave(ws); pushRooms(); });
   ws.on('error', () => {});
@@ -194,6 +201,6 @@ wss.on('connection', ws => {
 // Heartbeat: tote Verbindungen aufräumen, Hoster (z. B. Render) schlafen nicht ein.
 setInterval(() => {
   wss.clients.forEach(ws => { if (!ws.alive) return ws.terminate(); ws.alive = false; try { ws.ping(); } catch (e) {} });
-}, 25000);
+}, 15000);
 
 server.listen(PORT, () => console.log('Spielhalle läuft auf Port ' + PORT));

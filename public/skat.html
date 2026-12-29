@@ -1,0 +1,407 @@
+<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Skat online – kostenlos gegen den Computer oder mit Freunden</title>
+<meta name="description" content="Kostenloses Skat im Browser: allein gegen zwei Computergegner in drei Stärken oder online mit bis zu drei Spielern. Mit Ramsch-Regeln zum Einstellen.">
+<link rel="canonical" href="https://arcade-i7qw.onrender.com/skat.html">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Spielhalle"><meta property="og:title" content="Skat online – kostenlos gegen den Computer oder mit Freunden"><meta property="og:description" content="Kostenloses Skat im Browser: allein gegen zwei Computergegner oder online mit bis zu drei Spielern. Mit einstellbaren Ramsch-Regeln."><meta property="og:url" content="https://arcade-i7qw.onrender.com/skat.html"><meta property="og:image" content="https://arcade-i7qw.onrender.com/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#0b2a1c;color:#eaf7ee;font-family:'Segoe UI',system-ui,Arial,sans-serif;-webkit-user-select:none;user-select:none}
+body{background:radial-gradient(ellipse at 50% 35%,#16573a 0%,#0c3322 55%,#07160f 100%);overflow:hidden}
+button{font:inherit;cursor:pointer;color:#fff;background:#2c7a52;border:1px solid #58c48a;border-radius:10px;padding:9px 16px;font-weight:700}
+button:hover{filter:brightness(1.15)}
+button.sec{background:#1b3d2d;border-color:#3d7f5c}button.dng{background:#8a2c2c;border-color:#d16c6c}
+button:disabled{opacity:.4;cursor:default;filter:none}
+button.on{background:#e8b923;color:#222;border-color:#ffe27a}
+h1{font-size:clamp(34px,7vw,64px);letter-spacing:.04em;color:#ffe9a6;text-shadow:0 3px 14px rgba(0,0,0,.6)}
+.scr{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;gap:14px;padding:18px 12px;overflow-y:auto;text-align:center;z-index:5}
+.scr.on{display:flex}.scr>:first-child{margin-top:auto}.scr>:last-child{margin-bottom:auto}
+.card2{background:rgba(0,0,0,.28);border:1px solid #3d7f5c;border-radius:14px;padding:14px 18px;max-width:560px;width:100%;text-align:left}
+.card2 h3{margin-bottom:8px;color:#ffe9a6;font-size:17px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+label.ck{display:flex;gap:8px;align-items:flex-start;margin:6px 0;line-height:1.3;cursor:pointer}
+label.ck input{margin-top:3px;width:18px;height:18px;accent-color:#e8b923}
+.sub{opacity:.75;font-size:14px}
+#ps div{padding:4px 0}
+/* Tisch */
+#tbl{position:fixed;inset:0;display:none;flex-direction:column}
+#tbl.on{display:flex}
+#top{display:flex;justify-content:space-between;align-items:flex-start;padding:46px 10px 0;gap:8px}
+.pl{background:rgba(0,0,0,.35);border:1px solid #3d7f5c;border-radius:12px;padding:6px 10px;min-width:120px;text-align:center}
+.pl.act{border-color:#ffe27a;box-shadow:0 0 14px #ffe27a88}
+.pl b{display:block}.pl small{opacity:.8}
+.backs{display:flex;justify-content:center;margin-top:4px;height:34px}
+.backs i{width:22px;height:32px;margin-left:-14px;border-radius:4px;border:1px solid #fff8;background:repeating-linear-gradient(45deg,#7a1f2b,#7a1f2b 3px,#a02a3a 3px,#a02a3a 6px)}
+.backs i:first-child{margin-left:0}
+#mid{flex:1;position:relative;min-height:140px}
+#trick{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(340px,92vw);height:190px}
+#trick .c{position:absolute}
+#msg{position:absolute;left:0;right:0;top:4px;text-align:center;font-size:17px;font-weight:700;color:#ffe9a6;text-shadow:0 2px 6px #000;padding:0 8px;min-height:24px}
+#info{position:absolute;right:8px;top:8px;font-size:13px;background:rgba(0,0,0,.35);border-radius:10px;padding:6px 10px;text-align:left;max-width:48vw}
+#score{position:absolute;left:8px;top:8px;font-size:13px;background:rgba(0,0,0,.35);border-radius:10px;padding:6px 10px;text-align:left}
+#score td{padding:1px 6px}
+#act{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:6px 8px;min-height:50px;align-items:center}
+#hand{display:flex;justify-content:center;padding:0 8px 14px;min-height:112px;align-items:flex-end}
+.cd{position:relative;width:var(--cw,64px);height:calc(var(--cw,64px)*1.46);background:#fbfbf5;border-radius:8px;border:1px solid #888;color:#111;box-shadow:0 2px 6px #0007;flex:none;font-weight:800;line-height:1}
+.cd.red{color:#c4161c}
+.cd .r{position:absolute;left:6px;top:4px;font-size:calc(var(--cw,64px)*.3)}
+.cd .s{position:absolute;left:6px;top:calc(var(--cw,64px)*.36);font-size:calc(var(--cw,64px)*.26)}
+.cd .m{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:calc(var(--cw,64px)*.62);opacity:.9;padding-top:12%}
+.cd .r2{position:absolute;right:6px;bottom:4px;font-size:calc(var(--cw,64px)*.3);transform:rotate(180deg)}
+.cd.jack{background:linear-gradient(180deg,#fff7d6,#fbfbf5)}
+.hand .cd{margin-left:calc(var(--cw)*-.32);transition:transform .12s}
+.hand .cd:first-child{margin-left:0}
+.hand .cd.ok{cursor:pointer}.hand .cd.ok:hover{transform:translateY(-12px)}
+.hand .cd.no{filter:brightness(.55)}
+.hand .cd.sel{transform:translateY(-18px);box-shadow:0 0 0 3px #ffe27a,0 2px 6px #0007}
+.hand .cd.sk{box-shadow:0 0 0 3px #7ad7ff,0 2px 6px #0007}
+.tc{position:absolute;transition:all .2s}
+.tc.win .cd{box-shadow:0 0 0 3px #ffe27a,0 2px 10px #000}
+.lab{position:absolute;font-size:12px;background:rgba(0,0,0,.55);border-radius:8px;padding:1px 6px;white-space:nowrap}
+#gsel .row button{min-width:84px}
+#res{position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:8;background:rgba(0,0,0,.55);padding:12px}
+#res.on{display:flex}
+#res .card2{text-align:center;max-width:440px}
+#res table{margin:8px auto;border-collapse:collapse}#res td,#res th{padding:2px 10px}
+#lvx2{position:fixed;left:8px;top:6px;z-index:99}
+@media(max-width:620px){.pl{min-width:96px;font-size:13px}#trick{height:160px}}
+</style></head><body>
+<!-- Einstellungen -->
+<div id="setup" class="scr on">
+ <h1>Skat</h1>
+ <div class="sub" id="sInfo">Allein gegen zwei Computergegner oder online mit Freunden.</div>
+ <div class="card2"><h3>Spieler am Tisch</h3><div id="ps"></div></div>
+ <div class="card2"><h3>Stärke der Computergegner</h3>
+  <div class="row" id="lvl"><button data-l="leicht">Leicht</button><button data-l="mittel">Mittel</button><button data-l="schwer">Schwer</button></div>
+  <div class="sub" id="lvlInfo" style="margin-top:6px"></div></div>
+ <div class="card2"><h3>Ramsch</h3>
+  <label class="ck"><input type="checkbox" id="oAll"><span><b>Wenn keiner reizt</b> wird die Hand als Ramsch gespielt (sonst wird neu gegeben).</span></label>
+  <label class="ck"><input type="checkbox" id="oSplit"><span><b>Gespaltener Arsch:</b> Endet ein Spiel 60 : 60, folgt eine Ramschrunde (drei Ramsch-Spiele).</span></label>
+  <label class="ck"><input type="checkbox" id="oSchn"><span><b>Schneider:</b> Endet ein Spiel im Schneider, folgt eine Ramschrunde.</span></label>
+  <div class="sub">Ramsch: Alle spielen gegen alle, nur die Buben sind Trumpf. Wer die meisten Augen sammelt, verliert diese als Minuspunkte (Jungfrau = doppelt, Durchmarsch = +120). Die Augen im Skat bekommt der letzte Stich.</div></div>
+ <div class="row"><button id="bStart">Spiel starten</button><button class="sec" id="bBack">Zurück zur Spielhalle</button></div>
+</div>
+<!-- Tisch -->
+<div id="tbl">
+ <div id="top"><div class="pl" id="pL"></div><div class="pl" id="pR"></div></div>
+ <div id="mid"><div id="msg"></div><div id="score"></div><div id="info"></div><div id="trick"></div></div>
+ <div id="act"></div>
+ <div class="hand" id="hand"></div>
+</div>
+<div id="res"><div class="card2" id="resBox"></div></div>
+<script src="lobbyclient.js"></script>
+<script src="skat-engine.js"></script>
+<script src="skat-ai.js"></script>
+<script>
+(function(){
+'use strict';
+var $=function(i){return document.getElementById(i)};
+var NP=Lobby.params(),ONLINE=!!(NP.host||NP.join),HOST=!ONLINE||NP.host,GUEST=!!NP.join;
+var G=null,NAMES=['Du','Karl','Heidi'],SEATT=['H','A','A'],mySeat=0,opts={lvl:'mittel',rAll:true,rSplit:false,rSchn:false};
+var lc=null,peers={},busy=false,view=null,series=[],selected=[],decOpt={t:'G',s:0,sn:0,sw:0,ouv:0},started=false;
+try{var sv=JSON.parse(localStorage.getItem('skat_opts')||'null');if(sv)for(var k in sv)if(k in opts)opts[k]=sv[k]}catch(e){}
+var AINAMES=['Karl','Heidi','Otto','Erna','Fritz','Lotte','Willi','Gerda'];
+function show(id,on){$(id).classList[on?'add':'remove']('on')}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+/* ---------- Karten ---------- */
+function cardEl(c,cls){
+  var s=SK.suit(c),r=SK.rank(c),d=document.createElement('div');
+  d.className='cd'+((s===2||s===3)?' red':'')+(r===7?' jack':'')+(cls?' '+cls:'');
+  var rn=SK.RANKN[r];
+  d.innerHTML='<span class="r">'+rn+'</span><span class="s">'+SK.SUITS[s]+'</span><span class="m">'+(r===7?'♛'.replace('♛',SK.SUITS[s]):SK.SUITS[s])+'</span><span class="r2">'+rn+'</span>';
+  if(r===7){d.querySelector('.m').innerHTML='<span style="font-size:.55em;letter-spacing:-.05em">B'+SK.SUITS[s]+'</span>'}
+  return d;
+}
+/* ---------- Einrichtung ---------- */
+function saveOpts(){try{localStorage.setItem('skat_opts',JSON.stringify(opts))}catch(e){}}
+function readOpts(){opts.rAll=$('oAll').checked;opts.rSplit=$('oSplit').checked;opts.rSchn=$('oSchn').checked;saveOpts()}
+var LV={leicht:'Spielt unüberlegt und reizt vorsichtig – gut zum Üben.',mittel:'Solide Spielweise mit Spielwertberechnung, merkt sich gespielte Karten kaum.',schwer:'Rechnet viele mögliche Kartenverteilungen durch – spielt fast wie ein Vereinsspieler.'};
+function setupUI(){
+  $('oAll').checked=opts.rAll;$('oSplit').checked=opts.rSplit;$('oSchn').checked=opts.rSchn;
+  ['oAll','oSplit','oSchn'].forEach(function(i){$(i).onchange=function(){readOpts();if(HOST)bcastSetup()}});
+  Array.prototype.forEach.call($('lvl').children,function(b){b.className=b.getAttribute('data-l')===opts.lvl?'on':'';b.onclick=function(){opts.lvl=b.getAttribute('data-l');saveOpts();setupUI();if(HOST)bcastSetup()}});
+  $('lvlInfo').textContent=LV[opts.lvl];
+  if(GUEST){['oAll','oSplit','oSchn'].forEach(function(i){$(i).disabled=true});Array.prototype.forEach.call($('lvl').children,function(b){b.disabled=true});$('bStart').style.display='none'}
+  listPlayers();
+}
+function listPlayers(){
+  var h='';
+  if(!ONLINE){h='<div>🧑 '+esc(NP.name||'Du')+'</div><div>🤖 Computer 1</div><div>🤖 Computer 2</div>'}
+  else if(HOST){
+    h='<div>🧑 '+esc(NP.name||'Du')+' <small>(Gastgeber)</small></div>';
+    [1,2].forEach(function(s){h+=peers[s]?'<div>🧑 '+esc(peers[s])+'</div>':'<div style="opacity:.5">🤖 Computer (frei für Mitspieler)</div>'});
+  }else{h=setupNames.map(function(n,i){return '<div>'+(setupTypes[i]==='H'?'🧑 ':'🤖 ')+esc(n)+'</div>'}).join('')||'<div>Verbinde …</div>'}
+  $('ps').innerHTML=h;
+  if(ONLINE&&HOST)$('sInfo').textContent='Dein Spiel steht in der Spielhalle. Freie Plätze (bis zu 2 Mitspieler) übernimmt der Computer.';
+  if(GUEST)$('sInfo').textContent='Verbunden. Der Gastgeber stellt das Spiel ein und startet gleich.';
+}
+var setupNames=[],setupTypes=[];
+function seatNames(){
+  var nm=[NP.name||'Du'],ty=['H'],a=AINAMES.slice().sort(function(){return Math.random()-.5}),k=0;
+  for(var s=1;s<3;s++){if(peers[s]){nm.push(peers[s]);ty.push('H')}else{nm.push(a[k++]+' (PC)');ty.push('A')}}
+  return {nm:nm,ty:ty};
+}
+function bcastSetup(){
+  if(!lc)return;var sn=seatNames();
+  netSend({k:'setup',names:[NP.name||'Du'].concat([1,2].map(function(s){return peers[s]||'Computer'})),types:['H',peers[1]?'H':'A',peers[2]?'H':'A'],opts:opts});
+}
+/* ---------- Netzwerk ---------- */
+function netSend(o){if(lc)lc.raw('s'+JSON.stringify(o))}
+function connect(){
+  lc=Lobby.connect({game:'skat',name:NP.name,host:NP.host,join:NP.join,
+    onStatus:function(k,m){if(k==='joined'){mySeat=m.slot||1}if(k==='created'){mySeat=0;listPlayers()}},
+    onReady:function(){listPlayers()},
+    onPeer:function(name,slot){peers[slot]=name;listPlayers();bcastSetup()},
+    onLeft:function(who,slot){
+      if(HOST){delete peers[slot];if(G&&G.seat[slot]==='H'){G.seat[slot]='A';NAMES[slot]=AINAMES[slot]+' (PC)';}listPlayers();bcastSetup();if(started)pump()}
+      else{alert('Der Gastgeber hat das Spiel verlassen.');location.href='./#multi'}
+    },
+    onData:function(s){
+      if(HOST){var c=s.charCodeAt(0);if(c!==105)return;var k=s.indexOf(':'),sl=+s.slice(1,k),a;try{a=JSON.parse(s.slice(k+1))}catch(e){return}
+        if(G&&G.seat[sl]==='H')humanAct(sl,a);return}
+      if(s.charCodeAt(0)!==115)return;var m;try{m=JSON.parse(s.slice(1))}catch(e){return}
+      if(m.k==='setup'){opts=m.opts;setupNames=m.names;setupTypes=m.types;setupUI()}
+      else if(m.k==='v'){var vv=m.all[mySeat];if(!vv)return;view=vv;enterTable();render()}
+      else if(m.k==='end'){view=null;started=false;show('tbl',false);show('res',false);show('setup',true)}
+    },
+    onClose:function(t){alert(t||'Verbindung getrennt.');location.href='./#multi'}
+  });
+}
+/* ---------- Host: Spielsteuerung ---------- */
+function startSeries(){
+  readOpts();
+  var sn=seatNames();NAMES=sn.nm;SEATT=sn.ty;
+  G=SK.newGame({rAll:opts.rAll,rSplit:opts.rSplit,rSchn:opts.rSchn,lvl:opts.lvl},SEATT.slice());
+  G.seat=SEATT.slice();series=[];started=true;
+  if(lc)lc.json({t:'start'});
+  SK.dealNew(G);enterTable();pump();
+}
+function viewFor(seat){
+  var g=G;
+  return {ph:g.phase,turn:g.turn,you:seat,names:NAMES,types:g.seat.slice(),hand:g.hands[seat].slice(),
+    counts:g.hands.map(function(h){return h.length}),
+    trick:g.trick.map(function(x){return {s:x.s,c:x.c}}),td:g.td?{cards:g.td.cards,w:g.td.w}:null,
+    b:g.b?{turn:g.b.turn,actor:g.b.actor,idx:g.b.idx,stage:g.b.stage,caller:g.b.caller,listener:g.b.listener}:null,
+    cur:g.phase==='bid'?SK.curBid(g):g.bidVal,decl:g.decl,gm:g.gm,dealer:g.dealer,vor:g.vor,
+    scores:g.scores.slice(),msg:g.msg,ramsch:g.ramsch,rl:g.ramschLeft,ready:g.ready.slice(),tw:g.tw.slice(),deals:g.deals,
+    skat:g.phase==='score'?g.skat0:null,res:g.phase==='score'?g.res:null,hg:g.handGame,series:series.slice(-6),
+    pts:g.phase==='score'?[0,1,2].map(function(i){return SK.sumPts(g.taken[i])}):null,opts:g.opts};
+}
+function broadcast(){
+  view=viewFor(0);render();
+  if(lc)[1,2].forEach(function(s){if(peers[s]&&G.seat[s]==='H')netSendTo(viewFor(s))});
+}
+function netSendTo(v){/* Alle Gäste erhalten dieselbe Nachricht; jeder liest nur seinen Teil */}
+function broadcastAll(){
+  view=viewFor(0);render();
+  if(lc){
+    /* ein Paket pro Gast, damit die Hand nicht an alle geht: der Server sendet an alle -> deshalb Hände je Sitz mitschicken */
+    var vs={};[1,2].forEach(function(s){if(peers[s])vs[s]=viewFor(s)});
+    netSend({k:'v',all:vs});
+  }
+}
+function actor(){
+  if(G.phase==='bid')return G.b.actor;
+  if(G.phase==='play')return G.turn;
+  if(G.phase==='skat'||G.phase==='discard'||G.phase==='announce')return G.decl;
+  return -1;
+}
+function afterApply(prevTricks){
+  if(G.phase==='score'&&!G.scoredLogged){G.scoredLogged=1;series.push({n:G.deals,t:G.res.passed?'eingepasst':(G.ramsch?'Ramsch':SK.gameLabel(G.gm)+(G.res.won?' ✓':' ✗')),d:G.res.d.slice(),who:G.decl})}
+}
+function doAct(seat,a){
+  var pt=G.tricks,r=SK.act(G,seat,a);
+  if(r.err)return r;
+  if(G.phase==='play'||G.phase==='score'){if(G.tricks!==pt&&G.trickDone){G.td={cards:G.trickDone.cards,w:G.trickDone.w}}}
+  if(G.phase==='score')afterApply();
+  return r;
+}
+function humanAct(seat,a){
+  if(!G||busy)return;
+  if(G.phase==='score'&&a.a==='next'){G.ready[seat]=1;checkNext();return}
+  var cur=actor();if(cur!==seat)return;
+  var r=doAct(seat,a);if(r.err){broadcastAll();return}
+  after();
+}
+function after(){
+  broadcastAll();
+  if(G.td){busy=true;setTimeout(function(){G.td=null;G.trickDone=null;busy=false;broadcastAll();pump()},G.phase==='score'?900:1350);return}
+  pump();
+}
+function checkNext(){
+  var all=true;for(var i=0;i<3;i++){if(G.seat[i]==='H'&&!G.ready[i])all=false}
+  broadcastAll();
+  if(all)nextDeal();
+}
+function nextDeal(){
+  G.scoredLogged=0;G.td=null;G.trickDone=null;SK.dealNew(G);broadcastAll();pump();
+}
+function pump(){
+  if(!G||busy||!started)return;
+  if(G.phase==='score'){
+    if(G.res&&G.res.passed){busy=true;broadcastAll();setTimeout(function(){busy=false;nextDeal()},2500);return}
+    broadcastAll();return;
+  }
+  var s=actor();
+  if(s<0){broadcastAll();return}
+  if(G.seat[s]==='A'){
+    busy=true;broadcastAll();
+    var delay=G.phase==='play'?(G.tricks===0&&G.trick.length===0?900:650):900;
+    setTimeout(function(){
+      busy=false;if(!G)return;
+      var a=SKAI.act(G,s,G.opts.lvl),pt=G.tricks;
+      var r=doAct(s,a);
+      if(r.err){console.warn('KI-Fehler',r.err,a);return}
+      after();
+    },delay);
+    return;
+  }
+  broadcastAll();
+}
+/* ---------- Gast: Aktion senden ---------- */
+function send(a){
+  if(HOST&&!GUEST){humanAct(0,a)}
+  else if(lc)lc.raw('i'+JSON.stringify(a));
+}
+/* ---------- Anzeige ---------- */
+function enterTable(){show('setup',false);show('tbl',true);started=true}
+function nm(s){return view.names[s]||('Spieler '+(s+1))}
+function pos(s){return s===view.you?'me':(s===(view.you+1)%3?'L':'R')}
+function playerBox(el,s){
+  var v=view,roles=[];
+  if(v.decl===s&&v.ph!=='bid')roles.push('Alleinspieler');
+  if(s===v.vor)roles.push('Vorhand');
+  var cnt=v.counts[s],backs='';for(var i=0;i<cnt;i++)backs+='<i></i>';
+  var bid='';
+  if(v.ph==='bid'&&v.b){if(v.b.actor===s)bid='<br><small>… ist dran</small>'}
+  el.className='pl'+((v.turn===s&&v.ph!=='score')||(v.ph==='bid'&&v.b&&v.b.actor===s)||((v.ph==='skat'||v.ph==='discard'||v.ph==='announce')&&v.decl===s)?' act':'');
+  el.innerHTML='<b>'+esc(nm(s))+'</b><small>'+(v.types[s]==='A'?'Computer':'Mensch')+(roles.length?' · '+roles.join(', '):'')+'</small>'+bid+'<div class="backs">'+backs+'</div>';
+}
+function render(){
+  if(!view)return;var v=view;
+  playerBox($('pL'),(v.you+1)%3);playerBox($('pR'),(v.you+2)%3);
+  /* Stich */
+  var tr=$('trick');tr.innerHTML='';
+  var cards=v.td?v.td.cards:v.trick,win=v.td?v.td.w:-1;
+  var cw=Math.min(64,Math.max(46,Math.floor(innerWidth/9)));
+  cards.forEach(function(t){
+    var p=pos(t.s),d=document.createElement('div');d.className='tc'+(t.s===win?' win':'');
+    var W=tr.clientWidth||300,H=tr.clientHeight||180;
+    d.style.setProperty('--cw',cw+'px');
+    var x=p==='me'?W/2-cw/2:p==='L'?W*.12:W*.88-cw,y=p==='me'?H-cw*1.46:p==='L'?H*.2:H*.05;
+    d.style.left=x+'px';d.style.top=y+'px';d.appendChild(cardEl(t.c));tr.appendChild(d);
+  });
+  /* Nachricht */
+  var msg='';
+  if(v.ph==='bid'){msg=v.b.actor===v.you?'Du bist am Zug':nm(v.b.actor)+' reizt/antwortet …';msg+=v.cur?' (aktueller Reizwert: '+v.cur+')':''}
+  else if(v.ph==='skat'||v.ph==='discard'||v.ph==='announce'){msg=v.decl===v.you?(v.ph==='skat'?'Du spielst ('+v.cur+'). Skat aufnehmen?':v.ph==='discard'?'Wähle zwei Karten zum Drücken':'Welches Spiel sagst du an?'):nm(v.decl)+' spielt mit '+v.cur+' …'}
+  else if(v.ph==='play'){msg=(v.gm?'<span>'+SK.gameLabel(v.gm)+'</span> · ':'')+(v.turn===v.you?'Du bist dran':nm(v.turn)+' ist dran')}
+  else msg=v.msg||'';
+  if(v.ph==='play'&&v.gm&&v.gm.t==='R')msg='Ramsch · '+(v.turn===v.you?'Du bist dran':nm(v.turn)+' ist dran');
+  $('msg').innerHTML=msg;
+  /* Info/Punkte */
+  var inf='<b>Spiel '+v.deals+'</b>';
+  if(v.rl>0||(v.ramsch&&v.ph!=='score'))inf+='<br>Ramschrunde'+(v.rl>0?' (noch '+v.rl+' danach)':'');
+  if(v.gm&&v.gm.t!=='R')inf+='<br>'+SK.gameLabel(v.gm)+(v.decl>=0?' · '+esc(nm(v.decl)):'');
+  if(v.ph==='play'&&v.gm&&v.gm.t!=='R'&&v.decl>=0)inf+='<br>Stiche: '+v.tw.map(function(n,i){return esc(nm(i).split(' ')[0])+' '+n}).join(' · ');
+  $('info').innerHTML=inf;
+  var sc='<table>';for(var i=0;i<3;i++)sc+='<tr><td>'+esc(nm(i))+(i===v.dealer?' <small>(Geber)</small>':'')+'</td><td style="text-align:right"><b>'+v.scores[i]+'</b></td></tr>';sc+='</table>';
+  $('score').innerHTML=sc;
+  renderActions();renderHand();renderResult();
+}
+function renderHand(){
+  var v=view,h=$('hand');h.innerHTML='';
+  var n=v.hand.length,cw=Math.min(78,Math.max(44,Math.floor((innerWidth-30)/(n*.68+.4))));
+  h.style.setProperty('--cw',cw+'px');
+  var legal=[];
+  if(v.ph==='play'&&v.turn===v.you&&!v.td)legal=SK.legal(v.hand,v.trick.map(function(x){return {s:x.s,c:x.c}}),v.gm);
+  var sorted=v.hand;
+  if(v.gm&&v.gm.t)sorted=SK.sortHand(v.hand,v.gm);
+  sorted.forEach(function(c){
+    var cls='';
+    if(v.ph==='play'){cls=v.turn===v.you&&!v.td?(legal.indexOf(c)>=0?'ok':'no'):''}
+    if(v.ph==='discard'&&v.decl===v.you){cls='ok'+(selected.indexOf(c)>=0?' sel':'')}
+    var d=cardEl(c,cls);d.style.setProperty('--cw',cw+'px');
+    d.onclick=function(){onCard(c,cls)};
+    h.appendChild(d);
+  });
+}
+function onCard(c,cls){
+  var v=view;
+  if(v.ph==='play'&&cls.indexOf('ok')>=0){send({a:'play',card:c});return}
+  if(v.ph==='discard'&&v.decl===v.you){
+    var i=selected.indexOf(c);if(i>=0)selected.splice(i,1);else{if(selected.length>=2)selected.shift();selected.push(c)}
+    renderHand();renderActions();
+  }
+}
+function btn(txt,fn,cls){var b=document.createElement('button');b.textContent=txt;if(cls)b.className=cls;b.onclick=fn;return b}
+var BIDS=SK.BIDS;
+function renderActions(){
+  var v=view,a=$('act');a.innerHTML='';
+  if(v.ph==='bid'&&v.b.actor===v.you){
+    var b=v.b;
+    if(b.turn==='call'){a.appendChild(btn('Reizen: '+BIDS[b.idx+1],function(){send({a:'bid'})}));a.appendChild(btn('Passen',function(){send({a:'pass'})},'sec'))}
+    else if(b.turn==='resp'){a.appendChild(btn('Halten ('+BIDS[b.idx]+')',function(){send({a:'yes'})}));a.appendChild(btn('Weg',function(){send({a:'pass'})},'sec'))}
+    else if(b.turn==='decide'){a.appendChild(btn('Spielen (18)',function(){send({a:'play'})}));a.appendChild(btn('Passen',function(){send({a:'pass'})},'sec'))}
+  }else if(v.ph==='skat'&&v.decl===v.you){
+    a.appendChild(btn('Skat aufnehmen',function(){selected=[];send({a:'take'})}));a.appendChild(btn('Hand spielen',function(){send({a:'hand'})},'sec'));
+  }else if(v.ph==='discard'&&v.decl===v.you){
+    var bt=btn('Drücken ('+selected.length+'/2)',function(){if(selected.length===2){var c=selected.slice();selected=[];send({a:'discard',cards:c})}});bt.disabled=selected.length!==2;a.appendChild(bt);
+  }else if(v.ph==='announce'&&v.decl===v.you){
+    var box=document.createElement('div');box.id='gsel';box.style.cssText='display:flex;flex-direction:column;gap:6px;align-items:center';
+    var r1=document.createElement('div');r1.className='row';r1.style.justifyContent='center';
+    [['S',0,'♣ Kreuz'],['S',1,'♠ Pik'],['S',2,'♥ Herz'],['S',3,'♦ Karo'],['G',0,'Grand'],['N',0,'Null']].forEach(function(g){
+      var b=btn(g[2],function(){decOpt.t=g[0];decOpt.s=g[1];renderActions()},(decOpt.t===g[0]&&(g[0]!=='S'||decOpt.s===g[1]))?'on':'sec');r1.appendChild(b)});
+    box.appendChild(r1);
+    if(v.hg){
+      var r2=document.createElement('div');r2.className='row';r2.style.justifyContent='center';
+      if(decOpt.t!=='N'){r2.appendChild(btn('Schneider ansagen',function(){decOpt.sn=decOpt.sn?0:1;if(!decOpt.sn)decOpt.sw=0;renderActions()},decOpt.sn?'on':'sec'));r2.appendChild(btn('Schwarz ansagen',function(){decOpt.sw=decOpt.sw?0:1;if(decOpt.sw)decOpt.sn=1;renderActions()},decOpt.sw?'on':'sec'))}
+      else r2.appendChild(btn('Ouvert',function(){decOpt.ouv=decOpt.ouv?0:1;renderActions()},decOpt.ouv?'on':'sec'));
+      box.appendChild(r2);
+    }
+    var r3=document.createElement('div');r3.className='row';r3.style.justifyContent='center';
+    r3.appendChild(btn('Spielen!',function(){send({a:'declare',gm:{t:decOpt.t,s:decOpt.s,sn:decOpt.sn,sw:decOpt.sw,ouv:decOpt.ouv}});decOpt={t:'G',s:0,sn:0,sw:0,ouv:0}}));
+    box.appendChild(r3);a.appendChild(box);
+  }
+}
+function renderResult(){
+  var v=view,r=$('res');
+  if(v.ph!=='score'||!v.res||v.res.passed||v.td){r.classList.remove('on');return}
+  var res=v.res,h='<h3>'+esc(res.text)+'</h3>';
+  if(res.ramsch){
+    h+='<table><tr>'+[0,1,2].map(function(i){return '<th>'+esc(nm(i))+'</th>'}).join('')+'</tr><tr>'+[0,1,2].map(function(i){return '<td>'+res.p[i]+' Augen</td>'}).join('')+'</tr><tr>'+[0,1,2].map(function(i){return '<td><b>'+(res.d[i]>0?'+':'')+res.d[i]+'</b></td>'}).join('')+'</tr></table>';
+  }else{
+    h+='<div class="sub">'+esc(SK.gameLabel(v.gm))+' · '+esc(nm(v.decl))+' – Reizwert '+v.cur+'</div>';
+    if(v.gm.t!=='N')h+='<div>'+res.dp+' Augen für den Alleinspieler, '+res.op+' für die Gegner</div>';
+    h+='<div class="sub">'+(res.sp?((res.mit?'Mit ':'Ohne ')+res.sp+' · '):'')+'Spielwert '+res.value+'</div>';
+    h+='<div style="font-size:20px;margin:6px 0"><b>'+esc(nm(v.decl))+': '+(res.d[v.decl]>0?'+':'')+res.d[v.decl]+'</b></div>';
+  }
+  if(res.next)h+='<div style="color:#ffe27a;font-weight:700">'+esc(res.next)+'</div>';
+  if(v.skat&&v.skat.length)h+='<div class="sub" style="margin-top:6px">Skat: '+v.skat.map(SK.name).join('  ')+'</div>';
+  h+='<div style="margin:10px 0 4px" class="sub">Gesamtstand: '+[0,1,2].map(function(i){return esc(nm(i))+' <b>'+v.scores[i]+'</b>'}).join(' · ')+'</div>';
+  var waiting=[0,1,2].filter(function(i){return v.types[i]==='H'&&!v.ready[i]});
+  var mine=!v.ready[v.you];
+  h+='<div class="row" style="justify-content:center;margin-top:8px"><button id="bNext"'+(mine?'':' disabled')+'>'+(mine?'Nächstes Spiel':'Warte auf '+waiting.map(function(i){return nm(i)}).join(', ')+' …')+'</button>'+(HOST?'<button class="sec" id="bEnd">Serie beenden</button>':'')+'</div>';
+  $('resBox').innerHTML=h;r.classList.add('on');
+  var bn=$('bNext');if(bn)bn.onclick=function(){send({a:'next'})};
+  var be=$('bEnd');if(be)be.onclick=endSeries;
+}
+function endSeries(){
+  G=null;started=false;busy=false;view=null;
+  if(lc){netSend({k:'end'});lc.json({t:'open'})}
+  show('tbl',false);show('res',false);show('setup',true);setupUI();
+}
+/* ---------- Start ---------- */
+$('bBack').onclick=function(){if(lc)lc.close();location.href='./#'+(ONLINE?'multi':'single')};
+$('bStart').onclick=function(){startSeries()};
+addEventListener('keydown',function(e){if(e.code==='Escape'&&!e.repeat){if(confirm('Skat verlassen und zurück in die Spielhalle?')){if(lc)lc.close();location.href='./#multi'}}});
+addEventListener('beforeunload',function(){if(lc)lc.close()});
+addEventListener('resize',function(){if(view)render()});
+setupUI();
+if(ONLINE)connect();
+window.__skat={get G(){return G},get view(){return view},send:send};
+})();
+</script>
+<a id="lvx" href="./#multi" style="position:fixed;left:8px;top:6px;z-index:99;font:13px system-ui,sans-serif;color:#fff;background:rgba(0,0,0,.45);padding:4px 10px;border-radius:8px;text-decoration:none;opacity:.7">✕ Verlassen</a>
+<script>document.getElementById('lvx').addEventListener('click',function(e){e.preventDefault();if(confirm('Skat verlassen und zurück in die Spielhalle?'))location.href='./#'+(location.search.indexOf('host')>=0||location.search.indexOf('join')>=0?'multi':'single')})</script>
+<script src="site.js"></script>
+</body></html>
