@@ -1,0 +1,392 @@
+<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Rommé online – Karten ablegen und anlegen, optional Umlegen wie bei Rummikub</title>
+<meta name="description" content="Kostenloses Rommé im Browser: Folgen und Sätze ausspielen, anlegen, auf Wunsch auch bestehende Kombinationen umlegen. 2 bis 6 Spieler, allein gegen den Computer oder online mit Freunden.">
+<link rel="canonical" href="https://arcade-i7qw.onrender.com/romme.html">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Spielhalle"><meta property="og:title" content="Rommé online – Karten ablegen und anlegen, optional Umlegen wie bei Rummikub"><meta property="og:description" content="Rommé mit 110 Karten: Folgen und Sätze, Anlegen und optional Umlegen – bis zu 6 Spieler, allein oder online."><meta property="og:url" content="https://arcade-i7qw.onrender.com/romme.html"><meta property="og:image" content="https://arcade-i7qw.onrender.com/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#0b2a1c;color:#eaf7ee;font-family:'Segoe UI',system-ui,Arial,sans-serif;-webkit-user-select:none;user-select:none}
+body{background:radial-gradient(ellipse at 50% 35%,#16573a 0%,#0c3322 55%,#07160f 100%);overflow:hidden}
+button{font:inherit;cursor:pointer;color:#fff;background:#2c7a52;border:1px solid #58c48a;border-radius:10px;padding:8px 14px;font-weight:700}
+button:hover{filter:brightness(1.15)}
+button.sec{background:#1b3d2d;border-color:#3d7f5c}button.dng{background:#8a2c2c;border-color:#d16c6c}
+button:disabled{opacity:.4;cursor:default;filter:none}
+button.on{background:#e8b923;color:#222;border-color:#ffe27a}
+h1{font-size:clamp(34px,7vw,64px);letter-spacing:.04em;color:#ffe9a6;text-shadow:0 3px 14px rgba(0,0,0,.6)}
+.scr{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;gap:14px;padding:18px 12px;overflow-y:auto;text-align:center;z-index:5}
+.scr.on{display:flex}.scr>:first-child{margin-top:auto}.scr>:last-child{margin-bottom:auto}
+.card2{background:rgba(0,0,0,.28);border:1px solid #3d7f5c;border-radius:14px;padding:14px 18px;max-width:560px;width:100%;text-align:left}
+.card2 h3{margin-bottom:8px;color:#ffe9a6;font-size:17px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+label.ck{display:flex;gap:8px;align-items:flex-start;margin:6px 0;line-height:1.3;cursor:pointer}
+label.ck input{margin-top:3px;width:18px;height:18px;accent-color:#e8b923}
+.sub{opacity:.75;font-size:14px}
+#ps div{padding:4px 0}
+#tbl{position:fixed;inset:0;display:none;flex-direction:column}
+#tbl.on{display:flex}
+#top{display:flex;justify-content:center;flex-wrap:wrap;align-items:flex-start;padding:40px 8px 0;gap:6px}
+.pl{background:rgba(0,0,0,.35);border:1px solid #3d7f5c;border-radius:12px;padding:4px 8px;min-width:110px;text-align:center;font-size:13px}
+.pl.act{border-color:#ffe27a;box-shadow:0 0 14px #ffe27a88}
+.pl b{display:block}.pl small{opacity:.85}
+.backs{display:flex;justify-content:center;margin-top:3px;height:22px}
+.backs i{width:14px;height:21px;margin-left:-8px;border-radius:3px;border:1px solid #fff8;background:repeating-linear-gradient(45deg,#7a1f2b,#7a1f2b 3px,#a02a3a 3px,#a02a3a 6px)}
+.backs i:first-child{margin-left:0}
+#mid{flex:1;position:relative;min-height:120px;overflow-y:auto;padding:6px 8px 6px;display:flex;flex-direction:column;gap:8px}
+#msg{text-align:center;font-size:16px;font-weight:700;color:#ffe9a6;text-shadow:0 2px 6px #000;min-height:22px}
+#piles{display:flex;justify-content:center;align-items:flex-start;gap:18px;flex-wrap:wrap}
+.pile{text-align:center;font-size:12px}.pile .pc{--cw:54px;margin:0 auto 2px}
+.pile.can .pc{cursor:pointer;box-shadow:0 0 0 3px #ffe27a,0 0 14px #ffe27a}
+.pile .em{width:54px;height:78px;border:2px dashed #3d7f5c;border-radius:6px;margin:0 auto 2px}
+#info{font-size:13px;background:rgba(0,0,0,.35);border-radius:10px;padding:5px 10px;text-align:center;align-self:center}
+#melds{display:flex;flex-wrap:wrap;gap:10px 14px;justify-content:center;align-content:flex-start}
+.mg{display:flex;padding:5px 6px 5px 8px;border-radius:9px;border:2px solid #3d7f5c;background:rgba(0,0,0,.22);align-items:center;position:relative}
+.mg .pc{margin-left:calc(var(--cw)*-.5)}.mg .pc:first-child{margin-left:0}
+.mg.bad{border-color:#e05252;background:rgba(160,30,30,.22)}.mg.new{border-color:#ffe27a}
+.mg.tgt{cursor:pointer}.mg.tgt:hover{background:rgba(255,226,122,.18)}
+.mg .pc.sel{transform:translateY(-8px)}
+.mg .pc.mv{cursor:pointer}
+#act{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:4px 8px;min-height:44px;align-items:center}
+#hand{display:flex;flex-wrap:wrap;justify-content:center;padding:0 8px 12px;min-height:96px;align-items:flex-end}
+#hand .pc{margin-left:calc(var(--cw)*-.4);transition:transform .12s}#hand .pc:first-child{margin-left:0}
+#hand .pc.ok:hover{transform:translateY(-10px)}#hand .pc.sel{transform:translateY(-16px)}
+.pc.nw{outline:3px solid #7ad7ff;outline-offset:-1px}
+.pc.jk .jt{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:calc(var(--cw)*.5);line-height:1}
+.pc.jk .jt small{font:800 calc(var(--cw)*.16)/1 system-ui;color:#7a2b9a;margin-top:3px;letter-spacing:.05em}
+.pc.jk .ix{display:none}
+#res{position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:8;background:rgba(0,0,0,.55);padding:12px}
+#res.on{display:flex}
+#res .card2{background:rgba(9,42,30,.98);text-align:center;max-width:460px;max-height:94vh;overflow:auto}
+#res table{margin:8px auto;border-collapse:collapse}#res td,#res th{padding:2px 10px}
+.rbtns{position:sticky;bottom:-14px;background:#123a2a;padding:10px 8px;margin:8px -18px -14px;border-top:1px solid #3d7f5c}
+#hist{position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:9;background:rgba(0,0,0,.6);padding:12px}
+#hist.on{display:flex}#hist .card2{max-width:96vw;max-height:88vh;overflow:auto;text-align:center}
+#hist table{border-collapse:collapse;margin:8px auto;font-size:13px}#hist td,#hist th{padding:2px 8px;border-bottom:1px solid #2d6a4b}
+#tbtn{display:none;position:fixed;right:8px;top:6px;z-index:20;padding:4px 10px;font-size:13px}
+#tbtn.on{display:block}.big{font-size:20px}
+.fxmute{left:104px!important;top:6px!important}
+#sortb{position:fixed;right:8px;top:40px;z-index:20;padding:3px 9px;font-size:12px;display:none}
+#sortb.on{display:block}
+@media(max-width:620px){.pl{min-width:92px;font-size:12px}}
+</style></head><body>
+<div id="setup" class="scr on">
+ <h1>Rommé</h1>
+ <div class="sub" id="sInfo">Folgen und Sätze ausspielen, anlegen, als Erster die Hand leeren. 2 bis 6 Spieler, freie Plätze übernimmt der Computer.</div>
+ <div class="card2"><h3>Am Tisch</h3><div id="ps"></div></div>
+ <div class="card2"><h3>Anzahl Spieler</h3><div class="row" id="np"></div><div class="sub" id="npInfo" style="margin-top:6px"></div></div>
+ <div class="card2"><h3>Stärke der Computergegner</h3>
+  <div class="row" id="lvl"><button data-l="leicht">Leicht</button><button data-l="mittel">Mittel</button><button data-l="schwer">Schwer</button></div>
+  <div class="sub" id="lvlInfo" style="margin-top:6px"></div></div>
+ <div class="card2"><h3>Regeln</h3>
+  <label class="ck"><input type="checkbox" id="oUm"><span><b>Umlegen erlaubt:</b> Wer schon ausgelegt hat, darf Kombinationen auf dem Tisch frei umbauen, teilen und neu zusammensetzen (wie bei Rummikub). Es gelten alle Karten wieder gültig auf dem Tisch, bis zu zwei Joker je Kombination. Nur bis 4 Spieler. Aus: klassisches Rommé, es wird nur angelegt.</span></label>
+  <label class="ck"><input type="checkbox" id="o40"><span><b>Auslegen erst ab 40 Punkten:</b> Die erste Auslage muss mindestens 40 Augen wert sein.</span></label>
+  <div class="row" style="margin-top:6px"><span>Runden:</span><span id="rds" class="row"></span></div>
+  <div class="sub" style="margin-top:6px">110 Karten (2 Blätter + 6 Joker), 13 Karten je Spieler. Jede Runde: eine Karte ziehen (Stapel oder Ablage), ausspielen was passt, eine Karte ablegen. Wer die Hand leert, gewinnt die Runde; alle anderen bekommen ihre Restkarten als Minuspunkte (Ass 11, Bild und 10 je 10, Joker 20). Wer gleich beim Auslegen alles loswird (Hand-Rommé), verdoppelt die Strafe der anderen. Wer die Ablagekarte nimmt, muss sie sofort ausspielen. Ein Joker darf nicht abgelegt werden. Am Ende gewinnt, wer die wenigsten Punkte hat.</div></div>
+ <div class="row"><button id="bStart">Spiel starten</button><button class="sec" id="bBack">Zurück zur Spielhalle</button></div>
+</div>
+<div id="tbl">
+ <div id="top"></div>
+ <div id="mid"><div id="msg"></div><div id="piles"></div><div id="info"></div><div id="melds"></div></div>
+ <div id="act"></div>
+ <div id="hand"></div>
+</div>
+<button id="tbtn" class="sec">Punkte</button><button id="sortb" class="sec">Sortieren</button>
+<div id="hist"><div class="card2" id="histBox"></div></div>
+<div id="res"><div class="card2" id="resBox"></div></div>
+<script src="lobbyclient.js"></script>
+<script src="fx.js"></script>
+<script src="romme-core.js"></script>
+<script>
+(function(){
+'use strict';
+var $=function(i){return document.getElementById(i)};
+var NP=Lobby.params(),ONLINE=!!(NP.host||NP.join),HOST=!ONLINE||NP.host,GUEST=!!NP.join;
+var G=null,opts={lvl:'mittel',umlegen:false,open40:true,rounds:3,N:4,sort:'suit'},lc=null,peers={},busy=false,view=null,prev=null,started=false,mySlot=0,seatSlot=[],setupNames=[],setupN=4,W=null,wTn=-1;
+try{var sv=JSON.parse(localStorage.getItem('rm_opts')||'null');if(sv)for(var k in sv)if(k in opts)opts[k]=sv[k]}catch(e){}
+var AIN=['Karl','Heidi','Otto','Erna','Fritz','Lotte','Willi','Gerda'];
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function show(id,on){$(id).classList[on?'add':'remove']('on')}
+function saveOpts(){try{localStorage.setItem('rm_opts',JSON.stringify(opts))}catch(e){}}
+function cardEl(c,cls){
+  var d=document.createElement('div');d.setAttribute('data-c',c);
+  if(RM.isJ(c)){d.className='pc jk'+(cls?' '+cls:'');d.innerHTML='<div class="jt">🃏<small>JOKER</small></div>';return d}
+  var s=RM.suit(c),r=RM.rank(c);
+  d.className='pc'+((s===2||s===3)?' red':'')+(cls?' '+cls:'');
+  d.innerHTML=FX.cardInner(s,RM.RN[r],(r>=1&&r<=9)?r+1:0,r===10?'B':r===11?'D':r===12?'K':'A');
+  return d;
+}
+var LV={leicht:'Spielt ohne viel Plan, legt nur eine Kombination auf einmal aus.',mittel:'Findet gute Kombinationen, legt an und nimmt passende Ablagekarten.',schwer:'Wie Mittel, gibt aber keine Karten ab, die Gegner anlegen könnten.'};
+function humans(){var a=[NP.name||'Du'];Object.keys(peers).sort().forEach(function(s){a.push(peers[s])});return a}
+function maxN(){return opts.umlegen?4:6}
+function setupUI(){
+  var h=humans().length;
+  if(HOST&&opts.umlegen&&h>4)opts.umlegen=false;
+  $('oUm').checked=opts.umlegen;$('o40').checked=opts.open40;
+  $('oUm').disabled=GUEST||h>4;
+  $('oUm').onchange=function(){opts.umlegen=$('oUm').checked;saveOpts();setupUI();if(HOST)bcastSetup()};
+  $('o40').onchange=function(){opts.open40=$('o40').checked;saveOpts();if(HOST)bcastSetup()};
+  $('rds').innerHTML='';[1,3,5,10].forEach(function(n){var b=document.createElement('button');b.textContent=n;b.className=opts.rounds===n?'on':'sec';b.disabled=GUEST;b.onclick=function(){opts.rounds=n;saveOpts();setupUI();if(HOST)bcastSetup()};$('rds').appendChild(b)});
+  Array.prototype.forEach.call($('lvl').children,function(b){b.className=b.getAttribute('data-l')===opts.lvl?'on':'';b.onclick=function(){opts.lvl=b.getAttribute('data-l');saveOpts();setupUI();if(HOST)bcastSetup()}});
+  $('lvlInfo').textContent=LV[opts.lvl];
+  var N=Math.min(maxN(),Math.max(opts.N,h,2));
+  $('np').innerHTML='';[2,3,4,5,6].forEach(function(n){var b=document.createElement('button');b.textContent=n+' Spieler';b.className=(GUEST?setupN:N)===n?'on':'';b.disabled=GUEST||n<h||n>maxN();b.onclick=function(){opts.N=n;saveOpts();setupUI();if(HOST)bcastSetup()};$('np').appendChild(b)});
+  var nn=GUEST?setupN:N;
+  $('npInfo').textContent=opts.umlegen?'Mit Umlegen sind höchstens 4 Spieler möglich, sonst wird der Tisch zu voll.':'';
+  if(GUEST){$('o40').disabled=true;Array.prototype.forEach.call($('lvl').children,function(b){b.disabled=true});$('bStart').style.display='none'}
+  var names=GUEST?setupNames:humans(),out='';
+  names.forEach(function(n){out+='<div>🧑 '+esc(n)+'</div>'});
+  for(var i=names.length;i<nn;i++)out+='<div style="opacity:.55">🤖 Computer</div>';
+  $('ps').innerHTML=out||'<div>Verbinde …</div>';
+  if(ONLINE&&HOST)$('sInfo').textContent='Dein Spiel steht in der Spielhalle. Freie Plätze übernimmt der Computer.';
+  if(GUEST)$('sInfo').textContent='Verbunden. Der Gastgeber stellt das Spiel ein und startet gleich.';
+}
+function netSend(o){if(lc)lc.raw('s'+JSON.stringify(o))}
+function bcastSetup(){netSend({k:'setup',names:humans(),N:Math.min(maxN(),Math.max(opts.N,humans().length,2)),opts:opts})}
+function connect(){
+  lc=Lobby.connect({game:'romme',name:NP.name,host:NP.host,join:NP.join,
+    onStatus:function(k,m){if(k==='joined')mySlot=m.slot||1},
+    onReady:function(){setupUI()},
+    onPeer:function(name,slot){peers[slot]=name;setupUI();bcastSetup()},
+    onLeft:function(who,slot){
+      if(HOST){delete peers[slot];if(G){var s=seatSlot.indexOf(slot);if(s>=0&&G.seat[s]==='H'){G.seat[s]='A';G.names[s]=G.names[s]+' (PC)';seatSlot[s]=-1;ready()}}setupUI();bcastSetup();if(started)pump()}
+      else{alert('Der Gastgeber hat das Spiel verlassen.');location.href='./#multi'}
+    },
+    onPromoted:function(slot,snap){
+      try{var sn=JSON.parse(snap);G=sn.G;seatSlot=sn.seatSlot;var old=seatSlot.indexOf(0),nu=seatSlot.indexOf(slot);
+        seatSlot[nu]=0;if(old>=0){seatSlot[old]=-1;G.seat[old]='A';G.names[old]=G.names[old]+' (PC)'}
+        HOST=true;GUEST=false;mySlot=0;started=true;busy=false;peers={};
+        seatSlot.forEach(function(sl,i){if(sl>0)peers[sl]=G.names[i]});
+        FX.toast('Der Gastgeber ist gegangen – du führst das Spiel jetzt weiter.');broadcast();pump();
+      }catch(e){alert('Der Gastgeber hat das Spiel verlassen.');location.href='./#multi'}
+    },
+    onHostChange:function(name){FX.toast('Neuer Gastgeber: '+name)},
+    onData:function(s){
+      if(HOST){if(s.charCodeAt(0)!==105)return;var k=s.indexOf(':'),sl=+s.slice(1,k),a;try{a=JSON.parse(s.slice(k+1))}catch(e){return}humanAct(sl,a);return}
+      if(s.charCodeAt(0)!==115)return;var m;try{m=JSON.parse(s.slice(1))}catch(e){return}
+      if(m.k==='setup'){opts=m.opts;setupNames=m.names;setupN=m.N;setupUI()}
+      else if(m.k==='v'){var vv=m.all[mySlot];if(!vv)return;view=vv;enterTable();render()}
+      else if(m.k==='end'){view=null;started=false;W=null;show('tbl',false);show('res',false);show('tbtn',false);show('sortb',false);show('setup',true)}
+    },
+    onClose:function(t){alert(t||'Verbindung getrennt.');location.href='./#multi'}
+  });
+}
+/* ---------- Host ---------- */
+function startSeries(){
+  var hs=humans(),slots=[0].concat(Object.keys(peers).sort().map(Number)),N=Math.min(maxN(),Math.max(opts.N,hs.length,2));
+  var seats=[],names=[],a=AIN.slice().sort(function(){return Math.random()-.5});seatSlot=[];
+  hs.forEach(function(n,i){seats.push('H');names.push(n);seatSlot.push(slots[i])});
+  while(seats.length<N){seats.push('A');names.push(a.pop()+' (PC)');seatSlot.push(-1)}
+  var idx=seats.map(function(_,i){return i}).sort(function(){return Math.random()-.5});
+  G=RM.newGame({umlegen:opts.umlegen,open40:opts.open40,rounds:opts.rounds,lvl:opts.lvl},idx.map(function(i){return seats[i]}),idx.map(function(i){return names[i]}));
+  seatSlot=idx.map(function(i){return seatSlot[i]});
+  started=true;if(lc)lc.json({t:'start'});
+  RM.startRound(G);enterTable();pump();
+}
+function viewFor(slot){
+  var seat=seatSlot.indexOf(slot),g=G,mine=seat>=0&&seat===g.turn;
+  return {ph:g.phase,turn:g.turn,you:seat,names:g.names,types:g.seat.slice(),hand:seat>=0?g.hands[seat].slice():[],
+    counts:g.hands.map(function(h){return h.length}),table:g.table,opened:g.opened.slice(),
+    disc:g.disc.length?g.disc[g.disc.length-1]:-1,discN:g.disc.length,pileN:g.pile.length,
+    drawnDisc:mine?g.drawnDisc:-1,drawn:mine?g.drawn:-1,r:g.r,R:g.opts.rounds,n:g.n,scores:g.scores.slice(),res:g.res,ready:g.ready.slice(),
+    over:g.over,history:g.history,opts:g.opts,msg:g.msg,lastBy:g.lastBy,tn:g.tn,dealer:g.dealer,errN:g.errN||0,err:mine?g.err:null};
+}
+function broadcast(){
+  var vs={};seatSlot.forEach(function(sl){if(sl>=0)vs[sl]=viewFor(sl)});
+  view=vs[0];render();if(lc){netSend({k:'v',all:vs});if(started&&G)lc.json({t:'snap',d:{G:G,seatSlot:seatSlot}})}
+}
+function actor(){return (G.phase==='draw'||G.phase==='play')?G.turn:-1}
+function humanAct(slot,a){
+  if(!G||busy)return;var seat=seatSlot.indexOf(slot);if(seat<0)return;
+  if(G.phase==='score'&&a.a==='next'){G.ready[seat]=1;ready();return}
+  if(actor()!==seat)return;
+  var r=RM.act(G,seat,a);if(r.err){G.errN=(G.errN||0)+1;broadcast();return}after();
+}
+function after(){broadcast();pump()}
+function ready(){
+  if(!G||G.phase!=='score')return;
+  var all=true;for(var i=0;i<G.n;i++)if(G.seat[i]==='H'&&!G.ready[i])all=false;
+  broadcast();if(all&&!G.over)nextRound();
+}
+function nextRound(){RM.startRound(G);broadcast();pump()}
+function pump(){
+  if(!G||busy||!started)return;
+  if(G.phase==='score'){broadcast();return}
+  var s=actor();if(s<0){broadcast();return}
+  if(G.seat[s]==='A'){
+    busy=true;broadcast();
+    setTimeout(function(){busy=false;if(!G)return;var a=RM.aiAct(G,s,G.opts.lvl),r=RM.act(G,s,a);if(r.err){console.warn('KI-Fehler',r.err,JSON.stringify(a));return}after()},G.phase==='play'?1200:800);
+    return;
+  }
+  broadcast();
+}
+function send(a){if(HOST&&!GUEST)humanAct(0,a);else if(lc)lc.raw('i'+JSON.stringify(a))}
+/* ---------- Zug-Arbeitskopie ---------- */
+function initW(){
+  W={melds:view.table.map(function(m){return m.slice()}),hand:view.hand.slice(),sel:{},orig:{}};
+  view.hand.forEach(function(c){W.orig[c]=1});wTn=view.tn;
+}
+function mj(){return view.opts.umlegen?2:1}
+function tidy(m){var a=RM.arrange(m,mj());if(a){m.length=0;Array.prototype.push.apply(m,a.order)}else m.sort(function(x,y){return RM.suit(x)-RM.suit(y)||RM.rank(x)-RM.rank(y)})}
+function selIds(){return Object.keys(W.sel).map(Number)}
+function takeSel(ids){
+  ids.forEach(function(c){var i=W.hand.indexOf(c);if(i>=0){W.hand.splice(i,1);return}W.melds.forEach(function(m){var j=m.indexOf(c);if(j>=0)m.splice(j,1)})});
+  W.melds=W.melds.filter(function(m){return m.length>0});
+}
+function moveTo(mi){
+  var ids=selIds();if(!ids.length)return;var tgt=mi>=0?W.melds[mi]:null;
+  takeSel(ids);
+  if(mi>=0){tgt=W.melds.filter(function(m){return m===tgt})[0];if(!tgt){W.melds.push(ids.slice());tgt=W.melds[W.melds.length-1]}else Array.prototype.push.apply(tgt,ids)}
+  else W.melds.push(ids.slice());
+  W.sel={};W.melds.forEach(tidy);FX.play('card');render();
+}
+function backToHand(){
+  var ids=selIds().filter(function(c){return W.orig[c]&&W.hand.indexOf(c)<0});if(!ids.length)return;
+  takeSel(ids);ids.forEach(function(c){W.hand.push(c)});W.sel={};render();
+}
+function newPts(){
+  if(!W)return 0;var before=view.table,t=0;
+  W.melds.forEach(function(m){if(!before.some(function(b){return b.length===m.length&&b.every(function(c){return m.indexOf(c)>=0})})){var a=RM.arrange(m,mj());if(a)t+=a.pts}});return t;
+}
+/* ---------- Anzeige ---------- */
+function enterTable(){show('setup',false);show('tbl',true);show('tbtn',true);show('sortb',true);started=true}
+function nm(s){return view.names[s]}
+function render(){render0();prev=view}
+function myPlay(v){return v.ph==='play'&&v.turn===v.you}
+function render0(){
+  if(!view)return;var v=view;
+  if(myPlay(v)){if(!W||wTn!==v.tn)initW()}else W=null;
+  fx(v);
+  var top=$('top');top.innerHTML='';
+  for(var k=1;k<v.n;k++){
+    var s=(v.you+k)%v.n,d=document.createElement('div');
+    d.className='pl'+((v.ph==='draw'||v.ph==='play')&&v.turn===s?' act':'');
+    var bk='';for(var i=0;i<Math.min(v.counts[s],14);i++)bk+='<i></i>';
+    d.innerHTML='<div style="display:flex;justify-content:center;margin-bottom:1px">'+FX.avatar(nm(s),44)+'</div><b>'+esc(nm(s))+(s===v.dealer?' <small>(Geber)</small>':'')+'</b><small>'+v.counts[s]+' Karten · '+v.scores[s]+' Pkt.'+(v.opened[s]?' · ausgelegt':'')+'</small><div class="backs">'+bk+'</div>';
+    top.appendChild(d);
+  }
+  var msg='';
+  if(v.ph==='draw')msg=v.turn===v.you?'Du bist dran: Karte ziehen':nm(v.turn)+' ist dran';
+  else if(v.ph==='play')msg=v.turn===v.you?(v.drawnDisc>=0?'Die Ablagekarte musst du sofort ausspielen.':'Spiele aus und lege eine Karte ab'):nm(v.turn)+' spielt …';
+  if(v.msg&&v.lastBy>=0&&v.ph==='draw'&&v.turn!==v.lastBy)msg=(v.lastBy===v.you?'Du ':nm(v.lastBy)+' ')+v.msg.replace(/^kommt/,'kommt')+' · '+msg;
+  $('msg').textContent=msg;
+  var pl=$('piles'),can=v.ph==='draw'&&v.turn===v.you;pl.innerHTML='';
+  var p1=document.createElement('div');p1.className='pile'+(can?' can':'');p1.innerHTML='<div class="pc back"></div>Stapel ('+v.pileN+')';
+  var p2=document.createElement('div');p2.className='pile'+(can&&v.disc>=0?' can':'');
+  if(v.disc>=0){var dc=cardEl(v.disc,'');p2.appendChild(dc)}else{var em=document.createElement('div');em.className='em';p2.appendChild(em)}
+  var l2=document.createElement('div');l2.textContent='Ablage ('+v.discN+')';p2.appendChild(l2);
+  if(can){p1.onclick=function(){send({a:'draw',src:'pile'})};if(v.disc>=0)p2.onclick=function(){send({a:'draw',src:'disc'})}}
+  pl.appendChild(p1);pl.appendChild(p2);
+  var inf='<b>Runde '+v.r+' / '+v.R+'</b> · '+(v.opts.umlegen?'Umlegen erlaubt':'Nur anlegen')+(v.opts.open40?' · Auslegen ab 40':'')+' · Deine Punkte: <b>'+v.scores[v.you]+'</b>';
+  if(W&&!v.opened[v.you]&&v.opts.open40){var np=newPts();inf+=' · Auslage: <b style="color:'+(np>=40?'#8fe59f':'#ffb36b')+'">'+np+' / 40</b>'}
+  $('info').innerHTML=inf;
+  renderMelds();renderActions();renderHand();renderRes();
+  if(v.err&&(!prev||prev.errN!==v.errN))FX.toast(v.err),FX.play('err');
+}
+function fx(v){
+  var p=prev;if(!p||p.r!==v.r){if(v.ph!=='score'){FX.play('shuffle');for(var i=0;i<4;i++)(function(i){setTimeout(function(){FX.play('deal')},450+i*140)})(i)}return}
+  if(v.ph==='score'&&p.ph!=='score'){var d=v.res.d,me=v.you;setTimeout(function(){FX.play(d[me]===0?'good':'bad')},200);return}
+  if(v.tn!==p.tn){
+    if(v.ph==='play'&&p.ph==='draw')FX.play('take');
+    else if(p.ph==='play'&&v.ph==='draw')FX.play(v.lastAdded>0||v.msg?'card':'card');
+  }
+  if(v.ph==='draw'&&v.turn===v.you&&(p.turn!==p.you||p.ph!=='draw'))FX.play('ping');
+}
+function renderMelds(){
+  var v=view,box=$('melds');box.innerHTML='';
+  var list=W?W.melds:v.table,cw=Math.min(46,Math.max(30,Math.floor(innerWidth/18)));
+  var opened=v.opened[v.you],before=v.table;
+  list.forEach(function(m,mi){
+    var g=document.createElement('div'),ok=!!RM.arrange(m,mj());
+    var isNew=W&&!before.some(function(b){return b.length===m.length&&b.every(function(c){return m.indexOf(c)>=0})});
+    g.className='mg'+(W&&!ok?' bad':'')+(isNew?' new':'');
+    m.forEach(function(c){
+      var sel=W&&W.sel[c],canSel=W&&(opened||W.orig[c]);
+      var e=cardEl(c,(sel?'sel ':'')+(canSel?'mv':''));e.style.setProperty('--cw',cw+'px');
+      if(canSel)e.onclick=function(ev){ev.stopPropagation();if(W.sel[c])delete W.sel[c];else W.sel[c]=1;FX.play('card');render()};
+      g.appendChild(e);
+    });
+    if(W&&selIds().length&&(opened||selIds().every(function(c){return W.orig[c]}))){g.classList.add('tgt');g.title='Ausgewählte Karten hier anlegen';g.onclick=function(){moveTo(mi)}}
+    box.appendChild(g);
+  });
+  if(!list.length){var e=document.createElement('div');e.className='sub';e.textContent='Noch nichts ausgelegt.';box.appendChild(e)}
+}
+function sortHand(h){
+  var out=h.filter(RM.isJ),rs=h.filter(function(c){return !RM.isJ(c)});
+  if(opts.sort==='rank'){rs.sort(function(a,b){return RM.rank(a)-RM.rank(b)||RM.suit(a)-RM.suit(b)});return rs.concat(out)}
+  var ord=[0,2,1,3];/* schwarz-rot im Wechsel: ♣ ♥ ♠ ♦ */
+  ord.forEach(function(s){rs.filter(function(c){return RM.suit(c)===s}).sort(function(a,b){return RM.rank(a)-RM.rank(b)||a-b}).forEach(function(c){out.push(c)})});
+  return out;
+}
+function renderHand(){
+  var v=view,h=$('hand');h.innerHTML='';var src=W?W.hand:v.hand,n=src.length;
+  var cw=Math.min(64,Math.max(34,Math.floor((innerWidth-24)/(n*.6+.4))));
+  h.style.setProperty('--cw',cw+'px');
+  sortHand(src).forEach(function(c){
+    var cls=(W&&W.sel[c]?'sel ':'')+(W?'ok ':'')+((v.drawn===c||v.drawnDisc===c)&&myPlay(v)?'nw':'');
+    var d=cardEl(c,cls);d.style.setProperty('--cw',cw+'px');
+    if(W)d.onclick=function(){if(W.sel[c])delete W.sel[c];else W.sel[c]=1;FX.play('card');render()};
+    h.appendChild(d);
+  });
+}
+function btn(t,f,c){var b=document.createElement('button');b.textContent=t;if(c)b.className=c;b.onclick=f;return b}
+function renderActions(){
+  var v=view,a=$('act');a.innerHTML='';
+  if(v.ph==='draw'&&v.turn===v.you){
+    a.appendChild(btn('Vom Stapel ziehen',function(){send({a:'draw',src:'pile'})}));
+    if(v.disc>=0)a.appendChild(btn('Ablagekarte nehmen',function(){send({a:'draw',src:'disc'})},'sec'));
+  }else if(W){
+    var ids=selIds(),hs=ids.filter(function(c){return W.hand.indexOf(c)>=0});
+    a.appendChild(btn('Neue Kombination',function(){moveTo(-1)},ids.length?'':'sec')).disabled=!ids.length;
+    a.appendChild(btn('Zurück auf die Hand',backToHand,'sec')).disabled=!ids.some(function(c){return W.orig[c]&&W.hand.indexOf(c)<0});
+    a.appendChild(btn('Zurücksetzen',function(){initW();render()},'sec'));
+    var last=W.hand.length===0;
+    var b=btn(last?'Zug beenden (Rommé!)':'Ablegen & Zug beenden',function(){
+      if(last){send({a:'turn',melds:W.melds,discard:null});return}
+      if(hs.length!==1||ids.length!==1){FX.toast('Wähle genau eine Handkarte zum Ablegen.');FX.play('err');return}
+      send({a:'turn',melds:W.melds,discard:hs[0]});
+    });
+    b.disabled=!last&&!(ids.length===1&&hs.length===1);a.appendChild(b);
+  }
+}
+function table(v){
+  var h='<table><tr><th>Runde</th>';for(var i=0;i<v.n;i++)h+='<th>'+esc(nm(i))+'</th>';h+='</tr>';
+  var run=v.names.map(function(){return 0});
+  v.history.forEach(function(r){h+='<tr><td>'+r.r+'</td>';r.d.forEach(function(d,i){run[i]+=d;h+='<td>'+(d===0?'<b>★ 0</b>':d)+'</td>'});h+='</tr>'});
+  h+='<tr><th>Summe</th>';run.forEach(function(x){h+='<th>'+x+'</th>'});return h+'</tr></table><div class="sub">Strafpunkte – wer am Ende die wenigsten hat, gewinnt.</div>';
+}
+function renderRes(){
+  var v=view,r=$('res');
+  if(v.ph!=='score'){r.classList.remove('on');return}
+  var h='',res=v.res;
+  var head=res.noCards?'Karten aufgebraucht – '+esc(nm(res.winner))+' hat am wenigsten':esc(nm(res.winner))+(res.winner===v.you?' (du)':'')+' ist raus'+(res.handRomme?' mit Hand-Rommé (doppelte Strafe)':'');
+  if(v.over){
+    var rk=v.scores.map(function(s,i){return {i:i,s:s}}).sort(function(a,b){return a.s-b.s});
+    h='<h3>Spielende</h3><div style="text-align:left;margin:8px 0">'+rk.map(function(x,k){return '<div class="'+(k===0?'big':'')+'">'+(k+1)+'. '+esc(nm(x.i))+(x.i===v.you?' (du)':'')+' – <b>'+x.s+'</b> Strafpunkte</div>'}).join('')+'</div><div style="max-height:34vh;overflow:auto">'+table(v)+'</div>'+
+      '<div class="row rbtns" style="justify-content:center">'+(HOST?'<button id="bEnd">Neue Serie</button>':'<span class="sub">Der Gastgeber startet eine neue Serie.</span>')+'</div>';
+  }else{
+    h='<h3>Runde '+v.r+' von '+v.R+' beendet</h3><div class="sub" style="margin-bottom:6px">'+head+'</div><table><tr><th></th><th>Restkarten</th><th>Strafe</th><th>Gesamt</th></tr>'+res.d.map(function(x,i){return '<tr><td>'+esc(nm(i))+(i===v.you?' (du)':'')+'</td><td>'+res.left[i].length+'</td><td><b>'+(x===0?'★ 0':'+'+x)+'</b></td><td>'+v.scores[i]+'</td></tr>'}).join('')+'</table>';
+    var mine=!v.ready[v.you],wait=[];for(var i=0;i<v.n;i++)if(v.types[i]==='H'&&!v.ready[i])wait.push(nm(i));
+    h+='<div class="row rbtns" style="justify-content:center"><button id="bNext"'+(mine?'':' disabled')+'>'+(mine?'Nächste Runde':'Warte auf '+wait.join(', ')+' …')+'</button>'+(HOST?'<button class="sec" id="bEnd">Serie beenden</button>':'')+'</div>';
+  }
+  $('resBox').innerHTML=h;r.classList.add('on');
+  if($('bNext'))$('bNext').onclick=function(){send({a:'next'})};
+  if($('bEnd'))$('bEnd').onclick=endSeries;
+}
+function endSeries(){
+  G=null;started=false;busy=false;view=null;W=null;if(lc){netSend({k:'end'});lc.json({t:'open'})}
+  show('tbl',false);show('res',false);show('tbtn',false);show('sortb',false);show('setup',true);setupUI();
+}
+$('tbtn').onclick=function(){if(!view)return;$('histBox').innerHTML='<h3>Punktetafel</h3>'+(view.history.length?table(view):'<div class="sub">Noch keine Runde beendet.</div>')+'<button id="hx" style="margin-top:8px">Schließen</button>';show('hist',true);$('hx').onclick=function(){show('hist',false)}};
+$('sortb').onclick=function(){opts.sort=opts.sort==='suit'?'rank':'suit';saveOpts();$('sortb').textContent=opts.sort==='suit'?'Nach Wert':'Nach Farbe';if(view)render()};
+$('sortb').textContent=opts.sort==='suit'?'Nach Wert':'Nach Farbe';
+$('bBack').onclick=function(){if(lc)lc.close();location.href='./#'+(ONLINE?'multi':'single')};
+$('bStart').onclick=function(){FX.unlock();startSeries()};
+addEventListener('beforeunload',function(){if(lc)lc.close()});
+addEventListener('resize',function(){if(view)render()});
+FX.muteBtn();setupUI();if(ONLINE)connect();
+window.__rm={get G(){return G},get view(){return view},get W(){return W},send:send,moveTo:moveTo,sel:function(c){if(W)W.sel[c]=1}};
+})();
+</script>
+<a id="lvx" href="./#multi" style="position:fixed;left:8px;top:6px;z-index:99;font:13px system-ui,sans-serif;color:#fff;background:rgba(0,0,0,.45);padding:4px 10px;border-radius:8px;text-decoration:none;opacity:.7">✕ Verlassen</a>
+<script>document.getElementById('lvx').addEventListener('click',function(e){e.preventDefault();if(confirm('Rommé verlassen und zurück in die Spielhalle?'))location.href='./#'+(location.search.indexOf('host')>=0||location.search.indexOf('join')>=0?'multi':'single')});addEventListener('keydown',function(e){if(e.code==='Escape'&&!e.repeat)document.getElementById('lvx').click()})</script>
+<script src="site.js"></script>
+</body></html>

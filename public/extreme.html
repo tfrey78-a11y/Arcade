@@ -60,7 +60,7 @@ label.ck input{margin-top:3px;width:18px;height:18px;accent-color:#e8b923}
 #gsel .row button{min-width:84px}
 #res{position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:8;background:rgba(0,0,0,.55);padding:12px}
 #res.on{display:flex}
-#res .card2{text-align:center;max-width:440px}
+#res .card2{background:rgba(9,42,30,.98);text-align:center;max-width:440px}
 #res table{margin:8px auto;border-collapse:collapse}#res td,#res th{padding:2px 10px}
 #lvx2{position:fixed;left:8px;top:6px;z-index:99}
 @media(max-width:620px){.pl{min-width:96px;font-size:13px}#trick{height:160px}}
@@ -110,7 +110,7 @@ label.ck input{margin-top:3px;width:18px;height:18px;accent-color:#e8b923}
 #tbtn{display:none;position:fixed;right:8px;top:6px;z-index:20;padding:4px 10px;font-size:13px}#tbtn.on{display:block}
 .big{font-size:20px}
 .hand{flex-wrap:wrap}
-.fxmute{left:104px!important;top:6px!important}</style></head><body>
+.fxmute{left:104px!important;top:6px!important}#res .card2{background:rgba(9,42,30,.98);max-height:94vh;overflow:auto}.rbtns{position:sticky;bottom:-14px;background:#123a2a;padding:10px 8px;margin:8px -18px -14px;border-top:1px solid #3d7f5c}.pl{min-width:130px}</style></head><body>
 <div id="setup" class="scr on">
  <h1>Superskat Extreme</h1>
  <div class="sub" id="sInfo">Sage Stiche samt Farbe voraus, nimm dir die Chips – und werde sie wieder los. 3 bis 5 Spieler, freie Plätze übernimmt der Computer.</div>
@@ -274,7 +274,7 @@ function render0(){
     d.className='pl'+((v.ph!=='score'&&v.turn===s)?' act':'');
     var role=v.sab===s?'<small style="color:#ffb3b3">Fiesling</small> ':'';
     var bk='';for(var i=0;i<Math.min(v.counts[s],10);i++)bk+='<i></i>';
-    d.innerHTML='<div style="display:flex;justify-content:center;margin-bottom:2px">'+FX.avatar(nm(s),34)+'</div><b>'+esc(nm(s))+(s===v.dealer?' <small>(Geber)</small>':'')+'</b><small>'+role+(v.types[s]==='A'?'Computer':'Mensch')+' · '+v.scores[s]+' Pkt.</small><div class="st" style="margin-top:2px">'+chipRow(v.seals[s])+'</div><div class="backs">'+bk+(v.counts[s]>10?'+':'')+'</div>';
+    d.innerHTML='<div style="display:flex;justify-content:center;margin-bottom:2px">'+FX.avatar(nm(s),56)+'</div><b>'+esc(nm(s))+(s===v.dealer?' <small>(Geber)</small>':'')+'</b><small>'+role+(v.types[s]==='A'?'Computer':'Mensch')+' · '+v.scores[s]+' Pkt.</small><div class="st" style="margin-top:2px">'+chipRow(v.seals[s])+'</div><div class="backs">'+bk+(v.counts[s]>10?'+':'')+'</div>';
     top.appendChild(d);
   }
   var c=v.center,ph='<b>Tischmitte</b><br>';for(var q=0;q<5;q++)ph+=chip(q,c.c[q]);ph+=chip('W',c.W)+chip('B',c.B);
@@ -338,12 +338,12 @@ function renderRes(){
   var h='';
   if(v.over){
     var rk=v.scores.map(function(s,i){return {i:i,s:s}}).sort(function(a,b){return a.s-b.s});
-    h='<h3>Spielende</h3><div style="text-align:left;margin:8px 0">'+rk.map(function(x,k){return '<div class="'+(k===0?'big':'')+'">'+(k+1)+'. '+esc(nm(x.i))+(x.i===v.you?' (du)':'')+' – <b>'+x.s+'</b> Strafpunkte</div>'}).join('')+'</div>'+table(v)+
-      '<div class="row" style="justify-content:center;margin-top:8px">'+(HOST?'<button id="bEnd">Neue Serie</button>':'<span class="sub">Der Gastgeber startet eine neue Serie.</span>')+'</div>';
+    h='<h3>Spielende</h3><div style="text-align:left;margin:8px 0">'+rk.map(function(x,k){return '<div class="'+(k===0?'big':'')+'">'+(k+1)+'. '+esc(nm(x.i))+(x.i===v.you?' (du)':'')+' – <b>'+x.s+'</b> Strafpunkte</div>'}).join('')+'</div>'+'<div style="max-height:34vh;overflow:auto">'+table(v)+'</div>'+
+      '<div class="row rbtns" style="justify-content:center">'+(HOST?'<button id="bEnd">Neue Serie</button>':'<span class="sub">Der Gastgeber startet eine neue Serie.</span>')+'</div>';
   }else{
     h='<h3>Runde '+v.r+' von '+v.n+' beendet</h3><table><tr><th></th><th>Übrige Chips</th><th>Strafpunkte</th></tr>'+v.res.d.map(function(x,i){return '<tr><td>'+esc(nm(i))+(i===v.you?' (du)':'')+(v.res.sab===i?' 🎭':'')+'</td><td>'+(v.res.sab===i?'–':chipRow(v.res.seals[i]))+'</td><td><b>'+x+'</b></td></tr>'}).join('')+'</table><div class="sub">Gesamt: '+v.scores.map(function(s,i){return esc(nm(i))+' '+s}).join(' · ')+(v.res.sab>=0?'<br>Schwarze Chips, die andere nehmen mussten: '+v.res.blackGiven:'')+'</div>';
     var mine=!v.ready[v.you],wait=[];for(var i=0;i<v.n;i++)if(v.types[i]==='H'&&!v.ready[i])wait.push(nm(i));
-    h+='<div class="row" style="justify-content:center;margin-top:8px"><button id="bNext"'+(mine?'':' disabled')+'>'+(mine?'Nächste Runde':'Warte auf '+wait.join(', ')+' …')+'</button>'+(HOST?'<button class="sec" id="bEnd">Serie beenden</button>':'')+'</div>';
+    h+='<div class="row rbtns" style="justify-content:center"><button id="bNext"'+(mine?'':' disabled')+'>'+(mine?'Nächste Runde':'Warte auf '+wait.join(', ')+' …')+'</button>'+(HOST?'<button class="sec" id="bEnd">Serie beenden</button>':'')+'</div>';
   }
   $('resBox').innerHTML=h;r.classList.add('on');
   if($('bNext'))$('bNext').onclick=function(){send({a:'next'})};

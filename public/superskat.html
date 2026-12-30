@@ -48,7 +48,7 @@ label.ck input{margin-top:3px;width:18px;height:18px;accent-color:#e8b923}
 .cd .m{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:calc(var(--cw,64px)*.62);opacity:.9;padding-top:12%}
 .cd .r2{position:absolute;right:6px;bottom:4px;font-size:calc(var(--cw,64px)*.3);transform:rotate(180deg)}
 .cd.jack{background:linear-gradient(180deg,#fff7d6,#fbfbf5)}
-.hand .cd{margin-left:calc(var(--cw)*-.32);transition:transform .12s}
+.hand .cd{margin-left:calc(var(--cw)*-.24);transition:transform .12s}
 .hand .cd:first-child{margin-left:0}
 .hand .cd.ok{cursor:pointer}.hand .cd.ok:hover{transform:translateY(-12px)}
 .hand .cd.no{filter:brightness(.55)}
@@ -60,7 +60,7 @@ label.ck input{margin-top:3px;width:18px;height:18px;accent-color:#e8b923}
 #gsel .row button{min-width:84px}
 #res{position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:8;background:rgba(0,0,0,.55);padding:12px}
 #res.on{display:flex}
-#res .card2{text-align:center;max-width:440px}
+#res .card2{background:rgba(9,42,30,.98);text-align:center;max-width:440px}
 #res table{margin:8px auto;border-collapse:collapse}#res td,#res th{padding:2px 10px}
 #lvx2{position:fixed;left:8px;top:6px;z-index:99}
 @media(max-width:620px){.pl{min-width:96px;font-size:13px}#trick{height:160px}}
@@ -82,7 +82,12 @@ label.ck input{margin-top:3px;width:18px;height:18px;accent-color:#e8b923}
 #hist table{border-collapse:collapse;margin:8px auto;font-size:13px}#hist td,#hist th{padding:2px 8px;border-bottom:1px solid #2d6a4b}
 #tbtn{display:none;position:fixed;right:8px;top:6px;z-index:20;padding:4px 10px;font-size:13px}
 #tbtn.on{display:block}.big{font-size:20px}
-#hand .pc,.hand .pc{margin-left:calc(var(--cw)*-.32);transition:transform .12s}.hand .pc:first-child{margin-left:0}.hand .pc.ok:hover{transform:translateY(-12px)}.hand .pc.sel{transform:translateY(-18px)}.tc.win .pc{box-shadow:0 0 0 3px #ffe27a,0 2px 10px #000}.fxmute{left:104px!important;top:6px!important}</style></head><body>
+#hand .pc,.hand .pc{margin-left:calc(var(--cw)*-.24);transition:transform .12s}.hand .pc:first-child{margin-left:0}.hand .pc.ok:hover{transform:translateY(-12px)}.hand .pc.sel{transform:translateY(-18px)}.tc.win .pc{box-shadow:0 0 0 3px #ffe27a,0 2px 10px #000}.fxmute{left:104px!important;top:6px!important}#tpile{position:absolute;left:12px;top:70px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;background:rgba(0,0,0,.35);border-radius:12px;padding:8px 10px}
+#tpile .row2{display:flex;align-items:flex-end}#tpile .pc{--cw:56px}#tpile .stk{position:relative;width:56px;height:81px;margin-right:-24px}
+#tpile .stk .pc{position:absolute;left:0;top:0}#tpile small{opacity:.85;text-align:center;max-width:120px}
+#res .card2{background:rgba(9,42,30,.98);max-height:94vh;overflow:auto}.rbtns{position:sticky;bottom:-14px;background:#123a2a;padding:10px 8px;margin:8px -18px -14px;border-top:1px solid #3d7f5c}
+.pl{min-width:130px}
+</style></head><body>
 <div id="setup" class="scr on">
  <h1>Superskat</h1>
  <div class="sub" id="sInfo">Sage deine Stiche an – und triff sie genau. 1 bis 6 Spieler, freie Plätze übernimmt der Computer.</div>
@@ -93,13 +98,14 @@ label.ck input{margin-top:3px;width:18px;height:18px;accent-color:#e8b923}
   <div class="sub" id="lvlInfo" style="margin-top:6px"></div></div>
  <div class="card2"><h3>Regeln</h3>
   <label class="ck"><input type="checkbox" id="oEq"><span><b>Ansagen dürfen nicht aufgehen:</b> Der Geber darf nicht so ansagen, dass die Summe aller Ansagen genau der Kartenzahl entspricht – einer muss sich also verschätzen.</span></label>
+  <label class="ck"><input type="checkbox" id="oZ"><span><b>Zauberer als Trumpfkarte: kein Trumpf.</b> Aus: Der Geber wählt die Trumpffarbe (Originalregel).</span></label>
   <label class="ck"><input type="checkbox" id="oShort"><span><b>Kurzes Spiel:</b> Nur die erste Hälfte der Runden.</span></label>
   <div class="sub">Treffer: 20 Punkte + 10 je Stich. Daneben: 10 Minuspunkte je Stich Abweichung. Zauberer gewinnt immer (der erste), Narren verlieren immer. Letzte Runde ohne Trumpf.</div></div>
  <div class="row"><button id="bStart">Spiel starten</button><button class="sec" id="bBack">Zurück zur Spielhalle</button></div>
 </div>
 <div id="tbl">
  <div id="top"></div>
- <div id="mid"><div id="msg"></div><div id="info"></div><div id="trick"></div></div>
+ <div id="mid"><div id="tpile"></div><div id="msg"></div><div id="info"></div><div id="trick"></div></div>
  <div id="act"></div>
  <div class="hand" id="hand"></div>
 </div>
@@ -114,7 +120,7 @@ label.ck input{margin-top:3px;width:18px;height:18px;accent-color:#e8b923}
 'use strict';
 var $=function(i){return document.getElementById(i)};
 var NP=Lobby.params(),ONLINE=!!(NP.host||NP.join),HOST=!ONLINE||NP.host,GUEST=!!NP.join;
-var G=null,opts={lvl:'mittel',noEqual:false,short:false,N:4},lc=null,peers={},busy=false,view=null,started=false,mySlot=0,seatSlot=[],setupNames=[],setupN=4;
+var G=null,opts={lvl:'mittel',noEqual:false,short:false,zNone:false,N:4},lc=null,peers={},busy=false,view=null,started=false,mySlot=0,seatSlot=[],setupNames=[],setupN=4;
 try{var sv=JSON.parse(localStorage.getItem('ss_opts')||'null');if(sv)for(var k in sv)if(k in opts)opts[k]=sv[k]}catch(e){}
 var AIN=['Karl','Heidi','Otto','Erna','Fritz','Lotte','Willi','Gerda'];
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
@@ -125,22 +131,22 @@ function cardEl(c,cls){
   if(SS.isN(c)){d.className='cd nr'+(cls?' '+cls:'');d.innerHTML='<span class="r">NARR</span><span class="m">🤡</span>';return d}
   var s=SS.suit(c),r=SS.rank(c),rn=SS.RN[r];
   d.className='pc'+((s===2||s===3)?' red':'')+(cls?' '+cls:'');
-  d.innerHTML=FX.cardInner(SS.SUITS[s],rn,s>=2,r<=8?r+2:0,r===9?'B':r===10?'D':r===11?'K':'A');
+  d.innerHTML=FX.cardInner(s,rn,r<=8?r+2:0,r===9?'B':r===10?'D':r===11?'K':'A');
   return d;
 }
 var LV={leicht:'Spielt unüberlegt und schätzt grob – gut zum Üben.',mittel:'Schätzt den Wert seiner Karten und spielt gezielt auf seine Ansage.',schwer:'Rechnet viele mögliche Kartenverteilungen durch, vor der Ansage und bei jeder Karte.'};
 function saveOpts(){try{localStorage.setItem('ss_opts',JSON.stringify(opts))}catch(e){}}
 function humans(){var a=[NP.name||'Du'];Object.keys(peers).sort().forEach(function(s){a.push(peers[s])});return a}
 function setupUI(){
-  $('oEq').checked=opts.noEqual;$('oShort').checked=opts.short;
-  $('oEq').onchange=$('oShort').onchange=function(){opts.noEqual=$('oEq').checked;opts.short=$('oShort').checked;saveOpts();if(HOST)bcastSetup()};
+  $('oEq').checked=opts.noEqual;$('oShort').checked=opts.short;$('oZ').checked=opts.zNone;
+  $('oEq').onchange=$('oShort').onchange=$('oZ').onchange=function(){opts.noEqual=$('oEq').checked;opts.short=$('oShort').checked;opts.zNone=$('oZ').checked;saveOpts();if(HOST)bcastSetup()};
   Array.prototype.forEach.call($('lvl').children,function(b){b.className=b.getAttribute('data-l')===opts.lvl?'on':'';b.onclick=function(){opts.lvl=b.getAttribute('data-l');saveOpts();setupUI();if(HOST)bcastSetup()}});
   $('lvlInfo').textContent=LV[opts.lvl];
   var h=humans().length,N=Math.max(opts.N,h,3);
   $('np').innerHTML='';[3,4,5,6].forEach(function(n){var b=document.createElement('button');b.textContent=n+' Spieler';b.className=(GUEST?setupN:N)===n?'on':'';b.disabled=(!GUEST&&n<h)||GUEST;b.onclick=function(){opts.N=n;saveOpts();setupUI();if(HOST)bcastSetup()};$('np').appendChild(b)});
   var nn=GUEST?setupN:N;
   $('npInfo').textContent=(nn===3?'20':nn===4?'15':nn===5?'12':'10')+' Runden'+(opts.short?' (kurz: Hälfte)':'')+'.';
-  if(GUEST){$('oEq').disabled=$('oShort').disabled=true;Array.prototype.forEach.call($('lvl').children,function(b){b.disabled=true});$('bStart').style.display='none'}
+  if(GUEST){$('oEq').disabled=$('oShort').disabled=$('oZ').disabled=true;Array.prototype.forEach.call($('lvl').children,function(b){b.disabled=true});$('bStart').style.display='none'}
   var names=GUEST?setupNames:humans(),out='';
   names.forEach(function(n){out+='<div>🧑 '+esc(n)+'</div>'});
   for(var i=names.length;i<nn;i++)out+='<div style="opacity:.55">🤖 Computer</div>';
@@ -187,7 +193,7 @@ function startSeries(){
   while(seats.length<N){seats.push('A');names.push(a.pop()+' (PC)');seatSlot.push(-1)}
   /* Sitzreihenfolge mischen */
   var idx=seats.map(function(_,i){return i}).sort(function(){return Math.random()-.5});
-  G=SS.newGame({noEqual:opts.noEqual,short:opts.short,lvl:opts.lvl},idx.map(function(i){return seats[i]}),idx.map(function(i){return names[i]}));
+  G=SS.newGame({noEqual:opts.noEqual,short:opts.short,zNone:opts.zNone,lvl:opts.lvl},idx.map(function(i){return seats[i]}),idx.map(function(i){return names[i]}));
   seatSlot=idx.map(function(i){return seatSlot[i]});
   started=true;if(lc)lc.json({t:'start'});
   SS.startRound(G);enterTable();pump();
@@ -256,7 +262,7 @@ function render0(){
     d.className='pl'+(act?' act':'');
     var st=v.bids[s]>=0?'Ansage '+v.bids[s]+' · Stiche '+v.won[s]:(v.ph==='bid'||v.ph==='trump'?'sagt an …':'');
     var bk='';for(var i=0;i<Math.min(v.counts[s],10);i++)bk+='<i></i>';
-    d.innerHTML='<div style="display:flex;justify-content:center;margin-bottom:2px">'+FX.avatar(nm(s),34)+'</div><b>'+esc(nm(s))+(s===v.dealer?' <small>(Geber)</small>':'')+'</b><small>'+(v.types[s]==='A'?'Computer':'Mensch')+' · '+v.scores[s]+' Pkt.</small><div class="st">'+st+'</div><div class="backs">'+bk+(v.counts[s]>10?'+':'')+'</div>';
+    d.innerHTML='<div style="display:flex;justify-content:center;margin-bottom:2px">'+FX.avatar(nm(s),60)+'</div><b>'+esc(nm(s))+(s===v.dealer?' <small>(Geber)</small>':'')+'</b><small>'+(v.types[s]==='A'?'Computer':'Mensch')+' · '+v.scores[s]+' Pkt.</small><div class="st">'+st+'</div><div class="backs">'+bk+(v.counts[s]>10?'+':'')+'</div>';
     top.appendChild(d);
   }
   var tr=$('trick');tr.innerHTML='';
@@ -271,14 +277,28 @@ function render0(){
   if(v.ph==='trump')tn='wird gewählt …';
   var mine=v.bids[v.you]>=0?'<br>Deine Ansage: <b>'+v.bids[v.you]+'</b> · Stiche: <b>'+v.won[v.you]+'</b>':'';
   $('info').innerHTML='<b>Runde '+v.r+' / '+v.R+'</b><br>Trumpf: '+tn+mine+'<br>Deine Punkte: <b>'+v.scores[v.you]+'</b>';
+  var tp=$('tpile'),th='<b>Trumpf</b>';
+  if(v.trumpCard>=0){th+='<div class="row2"><div class="stk"><div class="pc back"></div></div><span id="tcard"></span></div>';
+    th+='<small>'+(v.trump>=0?SS.SUITN[v.trump]+' – diese Karte ist nicht mehr im Spiel':v.trump===-3?'Zauberer: der Geber wählt die Farbe':'Narr oder Zauberer: kein Trumpf')+'</small>'}
+  else th+='<small>Kein Trumpf in der letzten Runde</small>';
+  tp.innerHTML=th;if(v.trumpCard>=0){var tc=cardEl(v.trumpCard,'');tc.style.setProperty('--cw','56px');$('tcard').appendChild(tc)}
   renderActions();renderHand();renderRes();
 }
+function sortAltS(hand,trump){
+  var out=[],suits=[0,1,2,3],ord=[],last=-1;
+  hand.filter(SS.isZ).forEach(function(c){out.push(c)});
+  if(trump>=0){ord.push(trump);suits.splice(suits.indexOf(trump),1);last=trump}
+  while(suits.length){var pick=-1;for(var i=0;i<suits.length;i++){if(last<0||(suits[i]>=2)!==(last>=2)){pick=i;break}}if(pick<0)pick=0;last=suits[pick];ord.push(last);suits.splice(pick,1)}
+  ord.forEach(function(si){hand.filter(function(c){return SS.suit(c)===si}).sort(function(a,b){return SS.rank(b)-SS.rank(a)}).forEach(function(c){out.push(c)})});
+  hand.filter(SS.isN).forEach(function(c){out.push(c)});
+  return out;
+}
 function renderHand(){
-  var v=view,h=$('hand');h.innerHTML='';var n=v.hand.length,cw=Math.min(72,Math.max(40,Math.floor((innerWidth-30)/(n*.62+.5))));
+  var v=view,h=$('hand');h.innerHTML='';var n=v.hand.length,cw=Math.min(76,Math.max(40,Math.floor((innerWidth-30)/(n*.72+.28))));
   h.style.setProperty('--cw',cw+'px');
   var L=[];if(v.ph==='play'&&v.turn===v.you&&!v.td)L=SS.legal(v.hand,v.trick.map(function(t){return {s:t.s,c:t.c}}));
   var rowN=n>13?Math.ceil(n/2):n;
-  v.hand.forEach(function(c){
+  sortAltS(v.hand,v.trump).forEach(function(c){
     var cls=v.ph==='play'?(v.turn===v.you&&!v.td?(L.indexOf(c)>=0?'ok':'no'):''):'';
     var d=cardEl(c,cls);d.style.setProperty('--cw',cw+'px');d.onclick=function(){if(cls==='ok')send({a:'play',card:c})};h.appendChild(d);
   });
@@ -307,13 +327,13 @@ function renderRes(){
   var h='';
   if(v.over){
     var rk=v.scores.map(function(s,i){return {i:i,s:s}}).sort(function(a,b){return b.s-a.s});
-    h='<h3>Spielende</h3><div style="text-align:left;margin:8px 0">'+rk.map(function(x,k){return '<div class="'+(k===0?'big':'')+'">'+(k+1)+'. '+esc(nm(x.i))+(x.i===v.you?' (du)':'')+' – <b>'+x.s+'</b></div>'}).join('')+'</div>'+table(v)+
-      '<div class="row" style="justify-content:center;margin-top:8px">'+(HOST?'<button id="bEnd">Neue Serie</button>':'<span class="sub">Der Gastgeber startet eine neue Serie.</span>')+'</div>';
+    h='<h3>Spielende</h3><div style="text-align:left;margin:8px 0">'+rk.map(function(x,k){return '<div class="'+(k===0?'big':'')+'">'+(k+1)+'. '+esc(nm(x.i))+(x.i===v.you?' (du)':'')+' – <b>'+x.s+'</b></div>'}).join('')+'</div>'+'<div style="max-height:34vh;overflow:auto">'+table(v)+'</div>'+
+      '<div class="row rbtns" style="justify-content:center">'+(HOST?'<button id="bEnd">Neue Serie</button>':'<span class="sub">Der Gastgeber startet eine neue Serie.</span>')+'</div>';
   }else{
     var d=v.res.d;
     h='<h3>Runde '+v.r+' von '+v.R+' beendet</h3><table><tr><th></th><th>Ansage</th><th>Stiche</th><th>Punkte</th></tr>'+d.map(function(x,i){return '<tr><td>'+esc(nm(i))+(i===v.you?' (du)':'')+'</td><td>'+v.res.bids[i]+'</td><td>'+v.res.won[i]+'</td><td><b>'+(x>0?'+':'')+x+'</b></td></tr>'}).join('')+'</table><div class="sub">Gesamt: '+v.scores.map(function(s,i){return esc(nm(i))+' '+s}).join(' · ')+'</div>';
     var mine=!v.ready[v.you],wait=[];for(var i=0;i<v.n;i++)if(v.types[i]==='H'&&!v.ready[i])wait.push(nm(i));
-    h+='<div class="row" style="justify-content:center;margin-top:8px"><button id="bNext"'+(mine?'':' disabled')+'>'+(mine?'Nächste Runde':'Warte auf '+wait.join(', ')+' …')+'</button>'+(HOST?'<button class="sec" id="bEnd">Serie beenden</button>':'')+'</div>';
+    h+='<div class="row rbtns" style="justify-content:center"><button id="bNext"'+(mine?'':' disabled')+'>'+(mine?'Nächste Runde':'Warte auf '+wait.join(', ')+' …')+'</button>'+(HOST?'<button class="sec" id="bEnd">Serie beenden</button>':'')+'</div>';
   }
   $('resBox').innerHTML=h;r.classList.add('on');
   if($('bNext'))$('bNext').onclick=function(){send({a:'next'})};

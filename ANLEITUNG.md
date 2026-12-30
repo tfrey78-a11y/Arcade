@@ -72,3 +72,31 @@ Neue Dateien: `public/extreme.html`, `public/extreme-core.js`; geändert: `serve
 - **GoatCounter:** In `public/site.js` steht nur der Name, nicht der HTML-Code: `goat: 'arcade'`. Der Code-Schnipsel von GoatCounter gehört NICHT in diese Datei (das ist HTML, in einer JS-Datei bricht er das Skript). Nach dem Hochladen die Seite öffnen; im GoatCounter-Dashboard erscheint der erste Aufruf nach wenigen Minuten. Werbeblocker blockieren den Zähler.
 - **Gastgeber geht (Skat, Superskat, Extreme):** Der erste Gast übernimmt automatisch, das Spiel läuft weiter, der Platz des alten Gastgebers geht an den Computer. Bei Blubbies, Quarkon und Nitrodrome (Echtzeit) endet das Spiel weiterhin, weil dort der Gastgeber die Spielwelt berechnet.
 - Neue Datei `public/fx.js` (Töne, Avatare, Kartenoptik). Geänderte Dateien: `server.js`, `lobbyclient.js`, `site.js`, `nitrodrome.html`, `skat.html`, `skat-engine.js`, `skat-ai.js`, `superskat.html`, `extreme.html`.
+
+## Update: Kartenoptik, Avatare, Spitzen
+Neue Kartenfarben als Vektorgrafiken, Bildkarten mit Figuren, Avatar-Figuren als Vektorgrafik (alles in `public/fx.js`, keine Bilddateien). Superskat zeigt die aufgedeckte Trumpfkarte. Server fängt unerwartete Fehler ab, damit er nicht abstürzt.
+
+
+## Update: Rommé (neues Spiel)
+
+Neue Dateien: `public/romme.html`, `public/romme-core.js`. Geändert: `server.js`, `public/index.html`.
+
+- 2 bis 6 Spieler (Mensch oder Computer), online mit Gastgeber-Wechsel wie bei den anderen Kartenspielen.
+- Vor dem Start wählbar: **Umlegen erlaubt** (Rummikub-artig, nur bis 4 Spieler) oder klassisch nur **Anlegen**; Auslegen ab 40 Punkten (ja/nein); 1/3/5/10 Runden; Stärke der Computer.
+- Ablauf in beiden Varianten: Karte ziehen (Stapel oder Ablage), ausspielen, eine Karte ablegen.
+- Bedienung: Karten anklicken (Hand oder Tisch), dann „Neue Kombination" oder auf eine Kombination auf dem Tisch klicken. Rote Umrandung = Kombination noch ungültig. „Zurücksetzen" stellt den Zugbeginn wieder her.
+- Der Computer legt aus und an, baut aber den Tisch im Umlege-Modus nicht um.
+
+## Update: Hundert (kooperatives Kartenspiel) und Umbauen im Rommé
+
+Neu: `public/hundert.html`, `public/hundert-core.js`. Geändert: `server.js`, `public/index.html`, `public/romme-core.js`.
+- Hundert: 1 bis 5 Spieler, Karten 2 bis 99, zwei aufsteigende und zwei absteigende Stapel, −10-Trick, Hinweisknöpfe (🙏/✋) unter den Stapeln. Computer-Mitspieler füllen freie Plätze. Online mit Gastgeber-Wechsel.
+- Rommé: Im Umlege-Modus tauscht der Computer Joker aus und nimmt Karten aus Kombinationen heraus, um neue zu bilden.
+
+## Update: Minigolf
+
+Neu: `public/minigolf.html`, `public/minigolf-core.js`. Geändert: `server.js`, `public/index.html`.
+- 18 Bahnen (Auswahl 6/9/12/18 vom Anfang), bis 8 Spieler, alle spielen gleichzeitig, Bälle stoßen sich an (abschaltbar).
+- Der Gastgeber rechnet die Physik, die Gäste bekommen 20 Bilder pro Sekunde. Der Gastgeber-Tab sollte im Vordergrund bleiben. Verlässt der Gastgeber das Spiel, endet es für alle (kein Gastgeber-Wechsel).
+- Computergegner (leicht/mittel/schwer) probieren viele Schläge in der Simulation durch.
+- Bahnen sind in `minigolf-core.js` als Daten beschrieben (Wände als Rechtecke, Zonen, Bumper, Windmühlen, Schieber, Teleporter) und lassen sich leicht ändern oder ergänzen.

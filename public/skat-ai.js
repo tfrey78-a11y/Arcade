@@ -192,7 +192,7 @@ function winProb(h10,gm,n,skat){
   }
   return wins/n;
 }
-function quickVal(h,gm){var sp=SK.spitzen(h.filter(function(c){return (c&7)===7}));return SK.gameValue(gm,sp.n,null)}
+function quickVal(h,gm){var sp=SK.spitzen(h,gm);return SK.gameValue(gm,sp.n,null)}
 function quickScore(h,gm){
   var j=h.filter(function(c){return (c&7)===7}),jn=j.length,sc=0;
   var jw=[0,0,0,0];j.forEach(function(c){jw[c>>3]=1});
@@ -257,7 +257,7 @@ function evalGames(h12,bidVal,level,hand){
   candidates(h12).forEach(function(gm){
     var tn=trumpsFor(h12,gm);
     var res;
-    var sp=SK.spitzen(h12.filter(function(c){return (c&7)===7}));
+    var sp=SK.spitzen(h12,gm);
     var disc=null,hh=h12;
     if(!hand){disc=chooseDiscard(h12,gm);hh=h12.filter(function(c){return disc.indexOf(c)<0})}
     var cg={t:gm.t,s:gm.s,hand:hand?1:0};

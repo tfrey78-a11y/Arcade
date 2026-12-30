@@ -1,0 +1,209 @@
+<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Hundert – kooperatives Kartenspiel für 1 bis 5 Spieler</title>
+<meta name="description" content="Kostenloses kooperatives Kartenspiel im Browser: Gemeinsam alle Karten von 2 bis 99 auf vier Stapel legen. 1 bis 5 Spieler, allein mit Computer-Mitspielern oder online mit Freunden.">
+<link rel="canonical" href="https://arcade-i7qw.onrender.com/hundert.html">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Spielhalle"><meta property="og:title" content="Hundert – kooperatives Kartenspiel für 1 bis 5 Spieler"><meta property="og:description" content="Gemeinsam gegen die Zahlen: alle Karten von 2 bis 99 auf vier Stapel bringen – 1 bis 5 Spieler, kooperativ."><meta property="og:url" content="https://arcade-i7qw.onrender.com/hundert.html"><meta property="og:image" content="https://arcade-i7qw.onrender.com/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#0e3b4f;color:#eef9ff;font-family:'Segoe UI',system-ui,Arial,sans-serif;-webkit-user-select:none;user-select:none}
+body{background:radial-gradient(ellipse at 50% 30%,#2a8aa6 0%,#175a74 55%,#0b2f40 100%);overflow:hidden}
+button{font:inherit;cursor:pointer;color:#fff;background:#1f9d8a;border:1px solid #6fe0cc;border-radius:10px;padding:8px 14px;font-weight:700}
+button:hover{filter:brightness(1.12)}button.sec{background:#1c4d63;border-color:#4f93ad}
+button:disabled{opacity:.4;cursor:default;filter:none}button.on{background:#ffc94d;color:#222;border-color:#ffe49a}
+h1{font-size:clamp(34px,7vw,60px);letter-spacing:.04em;color:#fff1b8;text-shadow:0 3px 14px rgba(0,0,0,.45)}
+.scr{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;gap:14px;padding:18px 12px;overflow-y:auto;text-align:center;z-index:5}
+.scr.on{display:flex}.scr>:first-child{margin-top:auto}.scr>:last-child{margin-bottom:auto}
+.card2{background:rgba(0,0,0,.25);border:1px solid #4f93ad;border-radius:14px;padding:14px 18px;max-width:560px;width:100%;text-align:left}
+.card2 h3{margin-bottom:8px;color:#fff1b8;font-size:17px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.sub{opacity:.8;font-size:14px}#ps div{padding:4px 0}
+#tbl{position:fixed;inset:0;display:none;flex-direction:column}#tbl.on{display:flex}
+#top{display:flex;justify-content:center;flex-wrap:wrap;gap:6px;padding:40px 8px 0}
+.pl{background:rgba(0,0,0,.3);border:1px solid #4f93ad;border-radius:12px;padding:4px 8px;min-width:104px;text-align:center;font-size:13px}
+.pl.act{border-color:#ffe49a;box-shadow:0 0 14px #ffe49a88}.pl b{display:block}
+#mid{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:6px;overflow-y:auto}
+#msg{font-size:17px;font-weight:700;color:#fff1b8;text-shadow:0 2px 6px #0008;text-align:center;min-height:24px}
+#info{font-size:13px;background:rgba(0,0,0,.3);border-radius:10px;padding:5px 10px;text-align:center}
+#piles{display:flex;gap:clamp(8px,3vw,26px);justify-content:center;flex-wrap:wrap}
+.pile{display:flex;flex-direction:column;align-items:center;gap:5px}
+.pile .ar{font-weight:800;font-size:13px;letter-spacing:.04em}
+.pile .num{width:clamp(66px,17vw,96px);aspect-ratio:.72;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:clamp(30px,8vw,46px);font-weight:800;color:#fff;box-shadow:0 4px 12px #0007;border:3px solid #ffffff55;transition:transform .15s}
+.pile.up .num{background:linear-gradient(160deg,#3fb6e8,#1a6fb5)}.pile.dn .num{background:linear-gradient(160deg,#ffb04d,#e0642a)}
+.pile.can .num{border-color:#ffe49a;box-shadow:0 0 0 3px #ffe49a,0 0 18px #ffe49a;cursor:pointer;transform:translateY(-4px)}
+.pile.pop .num{animation:pp .35s}@keyframes pp{0%{transform:scale(1.18)}100%{transform:scale(1)}}
+.pile .hb{font-size:13px;padding:2px 8px;background:rgba(0,0,0,.3);border-color:#4f93ad;min-width:54px}
+#act{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:4px 8px;min-height:44px;align-items:center}
+#hand{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;padding:6px 8px 14px;min-height:96px}
+.hc{width:clamp(46px,12vw,68px);aspect-ratio:.72;border-radius:11px;background:#fff;color:#12303f;display:flex;align-items:center;justify-content:center;font-size:clamp(22px,6vw,32px);font-weight:800;box-shadow:0 3px 8px #0006;border:3px solid;transition:transform .12s;cursor:pointer;position:relative}
+.hc:hover{transform:translateY(-6px)}.hc.sel{transform:translateY(-14px);box-shadow:0 0 0 3px #ffe49a,0 3px 8px #0006}
+.hc.no{opacity:.45}
+#res{position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:8;background:rgba(0,0,0,.55);padding:12px}
+#res.on{display:flex}#res .card2{background:#14465c;text-align:center;max-width:420px}
+.big{font-size:22px}#tbtn{display:none}
+</style></head><body>
+<div id="setup" class="scr on">
+ <h1>Hundert</h1>
+ <div class="sub" id="sInfo">Gemeinsam alle Karten von 2 bis 99 loswerden. 1 bis 5 Spieler, freie Plätze übernimmt der Computer.</div>
+ <div class="card2"><h3>Am Tisch</h3><div id="ps"></div></div>
+ <div class="card2"><h3>Anzahl Spieler</h3><div class="row" id="np"></div></div>
+ <div class="card2"><h3>So geht es</h3>
+  <div class="sub" style="line-height:1.45">Vier Stapel liegen in der Mitte: zwei <b>aufsteigende</b> (Start 1) und zwei <b>absteigende</b> (Start 100). Wer dran ist, spielt mindestens <b>2 Karten</b> (ist der Nachziehstapel leer, mindestens 1) und zieht dann wieder auf die volle Hand auf. Auf einen aufsteigenden Stapel darf nur eine höhere Karte, auf einen absteigenden nur eine niedrigere. <b>Der Trick:</b> Genau 10 in die Gegenrichtung ist immer erlaubt, also auf aufsteigend die Karte, die genau 10 kleiner ist, auf absteigend die, die genau 10 größer ist. Ihr gewinnt gemeinsam, wenn alle Karten gelegt sind. Ihr verliert, wenn jemand seine Pflichtkarten nicht mehr spielen kann.<br>Handkarten sind geheim. Verständigt euch frei, aber nennt keine Zahlen. Die Knöpfe unter den Stapeln (🙏 gern hier, ✋ lieber nicht) helfen dabei. Handkarten: 8 bei einem, 7 bei zwei, sonst 6.</div></div>
+ <div class="row"><button id="bStart">Spiel starten</button><button class="sec" id="bBack">Zurück zur Spielhalle</button></div>
+</div>
+<div id="tbl">
+ <div id="top"></div>
+ <div id="mid"><div id="msg"></div><div id="piles"></div><div id="info"></div></div>
+ <div id="act"></div>
+ <div id="hand"></div>
+</div>
+<div id="res"><div class="card2" id="resBox"></div></div>
+<script src="lobbyclient.js"></script>
+<script src="fx.js"></script>
+<script src="hundert-core.js"></script>
+<script>
+(function(){
+'use strict';
+var $=function(i){return document.getElementById(i)};
+var NP=Lobby.params(),ONLINE=!!(NP.host||NP.join),HOST=!ONLINE||NP.host,GUEST=!!NP.join;
+var G=null,opts={N:3},lc=null,peers={},busy=false,view=null,prev=null,started=false,mySlot=0,seatSlot=[],setupNames=[],setupN=3,sel=-1;
+try{var sv=JSON.parse(localStorage.getItem('hu_opts')||'null');if(sv&&sv.N)opts.N=sv.N}catch(e){}
+var AIN=['Karl','Heidi','Otto','Erna','Fritz','Lotte','Willi','Gerda'];
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function show(id,on){$(id).classList[on?'add':'remove']('on')}
+function humans(){var a=[NP.name||'Du'];Object.keys(peers).sort().forEach(function(s){a.push(peers[s])});return a}
+function col(c){var t=(c-2)/97;return 'hsl('+Math.round(200-t*170)+',75%,48%)'}
+function setupUI(){
+  var h=humans().length,N=Math.min(5,Math.max(opts.N,h)),nn=GUEST?setupN:N;
+  $('np').innerHTML='';[1,2,3,4,5].forEach(function(n){var b=document.createElement('button');b.textContent=n+(n===1?' Spieler':' Spieler');b.className=nn===n?'on':'';b.disabled=GUEST||n<h;b.onclick=function(){opts.N=n;try{localStorage.setItem('hu_opts',JSON.stringify(opts))}catch(e){}setupUI();if(HOST)bcastSetup()};$('np').appendChild(b)});
+  var names=GUEST?setupNames:humans(),out='';
+  names.forEach(function(n){out+='<div>🧑 '+esc(n)+'</div>'});
+  for(var i=names.length;i<nn;i++)out+='<div style="opacity:.6">🤖 Computer-Mitspieler</div>';
+  $('ps').innerHTML=out||'<div>Verbinde …</div>';
+  if(ONLINE&&HOST)$('sInfo').textContent='Dein Spiel steht in der Spielhalle. Freie Plätze übernimmt der Computer.';
+  if(GUEST){$('sInfo').textContent='Verbunden. Der Gastgeber startet gleich.';$('bStart').style.display='none'}
+}
+function netSend(o){if(lc)lc.raw('s'+JSON.stringify(o))}
+function bcastSetup(){netSend({k:'setup',names:humans(),N:Math.min(5,Math.max(opts.N,humans().length))})}
+function connect(){
+  lc=Lobby.connect({game:'hundert',name:NP.name,host:NP.host,join:NP.join,
+    onStatus:function(k,m){if(k==='joined')mySlot=m.slot||1},
+    onReady:function(){setupUI()},
+    onPeer:function(name,slot){peers[slot]=name;setupUI();bcastSetup()},
+    onLeft:function(who,slot){
+      if(HOST){delete peers[slot];if(G){var s=seatSlot.indexOf(slot);if(s>=0&&G.seat[s]==='H'){G.seat[s]='A';G.names[s]=G.names[s]+' (PC)';seatSlot[s]=-1}}setupUI();bcastSetup();if(started)pump()}
+      else{alert('Der Gastgeber hat das Spiel verlassen.');location.href='./#multi'}
+    },
+    onPromoted:function(slot,snap){
+      try{var sn=JSON.parse(snap);G=sn.G;seatSlot=sn.seatSlot;var old=seatSlot.indexOf(0),nu=seatSlot.indexOf(slot);
+        seatSlot[nu]=0;if(old>=0){seatSlot[old]=-1;G.seat[old]='A';G.names[old]=G.names[old]+' (PC)'}
+        HOST=true;GUEST=false;mySlot=0;started=true;busy=false;peers={};
+        seatSlot.forEach(function(sl,i){if(sl>0)peers[sl]=G.names[i]});
+        FX.toast('Der Gastgeber ist gegangen – du führst das Spiel jetzt weiter.');broadcast();pump();
+      }catch(e){alert('Der Gastgeber hat das Spiel verlassen.');location.href='./#multi'}
+    },
+    onHostChange:function(name){FX.toast('Neuer Gastgeber: '+name)},
+    onData:function(s){
+      if(HOST){if(s.charCodeAt(0)!==105)return;var k=s.indexOf(':'),sl=+s.slice(1,k),a;try{a=JSON.parse(s.slice(k+1))}catch(e){return}humanAct(sl,a);return}
+      if(s.charCodeAt(0)!==115)return;var m;try{m=JSON.parse(s.slice(1))}catch(e){return}
+      if(m.k==='setup'){setupNames=m.names;setupN=m.N;setupUI()}
+      else if(m.k==='v'){var vv=m.all[mySlot];if(!vv)return;view=vv;enterTable();render()}
+      else if(m.k==='end'){view=null;started=false;show('tbl',false);show('res',false);show('setup',true)}
+    },
+    onClose:function(t){alert(t||'Verbindung getrennt.');location.href='./#multi'}
+  });
+}
+function startSeries(){
+  var hs=humans(),slots=[0].concat(Object.keys(peers).sort().map(Number)),N=Math.min(5,Math.max(opts.N,hs.length));
+  var seats=[],names=[],a=AIN.slice().sort(function(){return Math.random()-.5});seatSlot=[];
+  hs.forEach(function(n,i){seats.push('H');names.push(n);seatSlot.push(slots[i])});
+  while(seats.length<N){seats.push('A');names.push(a.pop()+' (PC)');seatSlot.push(-1)}
+  var idx=seats.map(function(_,i){return i}).sort(function(){return Math.random()-.5});
+  G=HU.newGame({},idx.map(function(i){return seats[i]}),idx.map(function(i){return names[i]}));
+  seatSlot=idx.map(function(i){return seatSlot[i]});
+  started=true;if(lc)lc.json({t:'start'});enterTable();broadcast();pump();
+}
+function viewFor(slot){
+  var seat=seatSlot.indexOf(slot),g=G;
+  return {ph:g.phase,turn:g.turn,you:seat,names:g.names,types:g.seat.slice(),hand:seat>=0?g.hands[seat].slice():[],counts:g.hands.map(function(h){return h.length}),
+    piles:g.piles.slice(),deckN:g.deck.length,played:g.played,need:HU.need(g),hints:g.hints.slice(),last:g.last,left:HU.left(g),n:g.n,tn:g.tn,
+    canEnd:g.played>=HU.need(g)||!g.hands[g.turn].length,hs:HU.handSize(g.n)};
+}
+function broadcast(){
+  var vs={};seatSlot.forEach(function(sl){if(sl>=0)vs[sl]=viewFor(sl)});
+  view=vs[0];render();if(lc){netSend({k:'v',all:vs});if(started&&G)lc.json({t:'snap',d:{G:G,seatSlot:seatSlot}})}
+}
+function humanAct(slot,a){
+  if(!G)return;var seat=seatSlot.indexOf(slot);if(seat<0)return;
+  var r=HU.act(G,seat,a);if(r.err)return;after();
+}
+function after(){broadcast();pump()}
+function pump(){
+  if(!G||busy||!started||G.phase!=='play')return;
+  if(G.seat[G.turn]==='A'){
+    busy=true;
+    setTimeout(function(){busy=false;if(!G||G.phase!=='play')return;var s=G.turn;if(G.seat[s]!=='A')return;var a=HU.aiAct(G,s),r=HU.act(G,s,a);if(r.err){console.warn('KI-Fehler',r.err,JSON.stringify(a));return}after()},850);
+  }
+}
+function send(a){if(HOST&&!GUEST)humanAct(0,a);else if(lc)lc.raw('i'+JSON.stringify(a))}
+function enterTable(){show('setup',false);show('tbl',true);started=true}
+function nm(s){return view.names[s]}
+function render(){render0();prev=view}
+function fx(v){
+  var p=prev;if(!p)return;
+  if(v.ph==='won'&&p.ph!=='won')FX.play('good');else if(v.ph==='lost'&&p.ph!=='lost')FX.play('bad');
+  else if(v.last&&(!p.last||p.tn!==v.tn)&&v.last.seat!==v.you&&v.piles.join()!==p.piles.join())FX.play('card');
+  if(v.ph==='play'&&v.turn===v.you&&p.turn!==p.you)FX.play('ping');
+}
+function render0(){
+  if(!view)return;var v=view;fx(v);
+  if(sel>=0&&v.hand.indexOf(sel)<0)sel=-1;if(v.turn!==v.you)sel=-1;
+  var top=$('top');top.innerHTML='';
+  for(var k=1;k<v.n;k++){var s=(v.you+k)%v.n,d=document.createElement('div');d.className='pl'+(v.ph==='play'&&v.turn===s?' act':'');
+    d.innerHTML='<div style="display:flex;justify-content:center">'+FX.avatar(nm(s),40)+'</div><b>'+esc(nm(s))+'</b><small>'+v.counts[s]+' Karten</small>';top.appendChild(d)}
+  var mine=v.ph==='play'&&v.turn===v.you,msg='';
+  if(v.ph==='play'){
+    if(mine)msg=v.played<v.need?'Du bist dran – spiele noch '+(v.need-v.played)+' Karte'+(v.need-v.played>1?'n':''):'Weitere Karten spielen oder Zug beenden';
+    else msg=nm(v.turn)+' ist dran';
+  }
+  $('msg').textContent=msg;
+  var pl=$('piles');pl.innerHTML='';
+  v.piles.forEach(function(t,i){
+    var up=i<2,p=document.createElement('div'),can=mine&&sel>=0&&HU.canPlay({piles:v.piles},i,sel);
+    p.className='pile '+(up?'up':'dn')+(can?' can':'')+(prev&&prev.piles[i]!==t?' pop':'');
+    var hb=['🙏 / ✋','🙏 gern hier','✋ lieber nicht'][v.hints[i]];
+    p.innerHTML='<div class="ar">'+(up?'▲ aufsteigend':'▼ absteigend')+'</div><div class="num">'+t+'</div><button class="hb sec">'+hb+'</button>';
+    p.querySelector('.num').onclick=function(){if(can){var c=sel;sel=-1;FX.play('card');send({a:'play',card:c,pile:i})}};
+    p.querySelector('.hb').onclick=function(){send({a:'hint',pile:i,v:(v.hints[i]+1)%3})};
+    pl.appendChild(p);
+  });
+  var li=v.last?(' · Zuletzt: '+(v.last.seat===v.you?'du':esc(nm(v.last.seat)))+' legt '+v.last.card+(v.last.back?' (−10-Trick!)':'')):'';
+  $('info').innerHTML='Noch <b>'+v.left+'</b> Karten ('+v.deckN+' im Stapel)'+li;
+  var h=$('hand');h.innerHTML='';
+  v.hand.forEach(function(c){
+    var d=document.createElement('div'),ok=mine&&[0,1,2,3].some(function(i){return HU.canPlay({piles:v.piles},i,c)});
+    d.className='hc'+(sel===c?' sel':'')+(mine&&!ok?' no':'');d.style.borderColor=col(c);d.textContent=c;
+    d.onclick=function(){if(!mine)return;sel=sel===c?-1:c;FX.play('card');render()};h.appendChild(d);
+  });
+  var a=$('act');a.innerHTML='';
+  if(mine){var b=document.createElement('button');b.textContent='Zug beenden';b.disabled=!v.canEnd;b.onclick=function(){send({a:'end'})};a.appendChild(b)}
+  var r=$('res');
+  if(v.ph==='play')r.classList.remove('on');
+  else{
+    var won=v.ph==='won';
+    $('resBox').innerHTML='<h3 class="big">'+(won?'Geschafft! 🎉':'Das war\'s – leider verloren')+'</h3><div class="sub" style="margin:8px 0">'+(won?'Ihr habt alle Karten gemeinsam gelegt.':'Es blieben '+v.left+' Karten übrig. '+esc(nm(v.turn))+' konnte keine Pflichtkarte mehr spielen.')+'</div><div class="row" style="justify-content:center">'+(HOST?'<button id="bAgain">Neues Spiel</button><button class="sec" id="bEnd">Zur Einstellung</button>':'<span class="sub">Der Gastgeber startet ein neues Spiel.</span>')+'</div>';
+    r.classList.add('on');
+    if($('bAgain'))$('bAgain').onclick=function(){G=HU.newGame({},G.seat.slice(),G.names.slice());sel=-1;prev=null;broadcast();pump()};
+    if($('bEnd'))$('bEnd').onclick=endSeries;
+  }
+}
+function endSeries(){G=null;started=false;busy=false;view=null;if(lc){netSend({k:'end'});lc.json({t:'open'})}show('tbl',false);show('res',false);show('setup',true);setupUI()}
+$('bBack').onclick=function(){if(lc)lc.close();location.href='./#'+(ONLINE?'multi':'single')};
+$('bStart').onclick=function(){FX.unlock();startSeries()};
+addEventListener('beforeunload',function(){if(lc)lc.close()});
+FX.muteBtn();setupUI();if(ONLINE)connect();
+window.__hu={get G(){return G},get view(){return view},send:send};
+})();
+</script>
+<a id="lvx" href="./#multi" style="position:fixed;left:8px;top:6px;z-index:99;font:13px system-ui,sans-serif;color:#fff;background:rgba(0,0,0,.45);padding:4px 10px;border-radius:8px;text-decoration:none;opacity:.7">✕ Verlassen</a>
+<script>document.getElementById('lvx').addEventListener('click',function(e){e.preventDefault();if(confirm('Hundert verlassen und zurück in die Spielhalle?'))location.href='./#'+(location.search.indexOf('host')>=0||location.search.indexOf('join')>=0?'multi':'single')});addEventListener('keydown',function(e){if(e.code==='Escape'&&!e.repeat)document.getElementById('lvx').click()})</script>
+<script src="site.js"></script>
+</body></html>

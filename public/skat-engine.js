@@ -42,10 +42,12 @@ function sortHand(h,g){
   });
 }
 /* ---------- Wertung ---------- */
-function spitzen(cards){ /* cards: alle 12 Karten des Alleinspielers */
-  var has=[0,0,0,0];cards.forEach(function(c){if((c&7)===7)has[c>>3]=1});
-  var n=0;if(has[0]){while(n<4&&has[n])n++}else{while(n<4&&!has[n])n++}
-  return {n:n,mit:!!has[0]};
+function spitzen(cards,gm){ /* cards: alle 12 Karten des Alleinspielers; bei Farbspielen zaehlt es durch die Trumpffarbe weiter (A,10,K,D,9,8,7) */
+  var seq=[];for(var j=0;j<4;j++)seq.push(7+j*8);
+  if(gm&&gm.t==='S'){[6,5,4,3,2,1,0].forEach(function(r){seq.push(gm.s*8+r)})}
+  var has=seq.map(function(c){return cards.indexOf(c)>=0}),n=0,mit=has[0];
+  while(n<seq.length&&has[n]===mit)n++;
+  return {n:n,mit:!!mit};
 }
 function gameBase(g){return g.t==='G'?24:g.t==='S'?BASE[g.s]:g.t==='N'?(g.hand?(g.ouv?59:35):(g.ouv?46:23)):0}
 function gameValue(g,sp,extra){
@@ -201,7 +203,7 @@ function finish(G){
   }
   var d=G.decl,dp=sumPts(G.taken[d])+sumPts(G.skat),op=120-dp;
   var won,schneider=false,schwarz=false,own=G.tw[d],opw=10-own;
-  var sp=spitzen(G.declCards);
+  var sp=spitzen(G.declCards,G.gm);
   if(g.t==='N'){
     won=own===0;res.value=gameBase(g);
     if(won&&res.value<G.bidVal){won=false;res.overbid=1}

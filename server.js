@@ -1,4 +1,5 @@
 // Spielhalle: Lobby + Relay-Server.
+process.on('uncaughtException', e => console.error('Unerwarteter Fehler:', e)); process.on('unhandledRejection', e => console.error('Unerwarteter Fehler:', e));
 // Liefert die Webseiten aus ./public aus und vermittelt Online-Spiele zwischen zwei Spielern.
 // Der Server rechnet nichts: Er leitet nur Nachrichten vom Host an den Gast weiter und umgekehrt.
 const http = require('http');
@@ -8,16 +9,16 @@ const { WebSocketServer } = require('ws');
 
 const PORT = process.env.PORT || 8080;
 const PUB = path.join(__dirname, 'public');
-const GAMES = new Set(['blubbies', 'quarkon', 'nitrodrome', 'skat', 'superskat', 'extreme']);
-const MAXP = { blubbies: 4, quarkon: 2, nitrodrome: 6, skat: 3, superskat: 6, extreme: 5 };
+const GAMES = new Set(['blubbies', 'quarkon', 'nitrodrome', 'skat', 'superskat', 'extreme', 'romme', 'hundert', 'minigolf']);
+const MAXP = { blubbies: 4, quarkon: 2, nitrodrome: 6, skat: 3, superskat: 6, extreme: 5, romme: 6, hundert: 5, minigolf: 8 };
 const MAX_ROOMS = 200;
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.json': 'application/json' };
 
 // Einfache Live-Statistik (nur im Arbeitsspeicher; geht bei Neustart/Einschlafen verloren, enthält keine personenbezogenen Daten).
 const STATS_KEY = process.env.STATS_KEY || '';
 const stats = { since: Date.now(), peak: 0, views: 0, starts: { blubbies: 0, quarkon: 0 } };
-const MIGRATE = new Set(['skat', 'superskat', 'extreme']);
-const PAGES = ['/', '/index.html', '/blubbies.html', '/quarkon.html', '/nitrodrome.html', '/skat.html', '/superskat.html', '/extreme.html', '/en', '/fr', '/es', '/zh'];
+const MIGRATE = new Set(['skat', 'superskat', 'extreme', 'romme', 'hundert']);
+const PAGES = ['/', '/index.html', '/blubbies.html', '/quarkon.html', '/nitrodrome.html', '/skat.html', '/superskat.html', '/extreme.html', '/romme.html', '/hundert.html', '/minigolf.html', '/en', '/fr', '/es', '/zh'];
 const pv = {}, uniq = new Set();
 const LANGS = {
   de: { loc: 'de_DE', title: 'Spielhalle – kostenlose Retro-Arcade-Spiele im Browser, online zu zweit', desc: 'Kostenlose Retro-Arcade-Spiele direkt im Browser: Blasen-Plattformer, Run-and-Gun-Shooter und Top-Down-Rennspiel. Allein oder online zu zweit, ohne Anmeldung und ohne Download.' },
@@ -44,7 +45,7 @@ const server = http.createServer((req, res) => {
   if (p === '/health') { res.writeHead(200); return res.end('ok'); }
   if (p === '/robots.txt') { res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('User-agent: *\nAllow: /\nSitemap: ' + base + '/sitemap.xml\n'); }
   if (p === '/sitemap.xml') {
-    const urls = ['/', '/en', '/fr', '/es', '/zh', '/blubbies.html', '/quarkon.html', '/nitrodrome.html', '/skat.html', '/superskat.html', '/extreme.html', '/impressum.html', '/datenschutz.html'];
+    const urls = ['/', '/en', '/fr', '/es', '/zh', '/blubbies.html', '/quarkon.html', '/nitrodrome.html', '/skat.html', '/superskat.html', '/extreme.html', '/romme.html', '/hundert.html', '/minigolf.html', '/impressum.html', '/datenschutz.html'];
     res.writeHead(200, { 'Content-Type': 'application/xml; charset=utf-8' });
     return res.end('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + urls.map(x => '<url><loc>' + base + x + '</loc></url>').join('\n') + '\n</urlset>\n');
   }
@@ -56,7 +57,7 @@ const server = http.createServer((req, res) => {
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
     return res.end('<!DOCTYPE html><meta charset="utf-8"><meta name="robots" content="noindex"><title>Statistik</title><body style="font:18px system-ui;background:#0d0828;color:#fff;padding:24px;line-height:1.8"><h1>Spielhalle – Live-Statistik</h1>'
       + '<p>Jetzt online: <b>' + liveCount() + '</b><br>Offene Spiele: <b>' + open + '</b> · laufende Online-Spiele: <b>' + playing + '</b><br>Höchststand seit Serverstart: <b>' + stats.peak + '</b><br>'
-      + 'Seitenaufrufe seit Serverstart: <b>' + stats.views + '</b> (' + Object.keys(pv).map(k => k + ': ' + pv[k]).join(' · ') + ')<br>Verschiedene Online-Besucher seit Serverstart: <b>' + uniq.size + '</b><br>Gestartete Online-Spiele seit Serverstart: Blubbies <b>' + stats.starts.blubbies + '</b>, Quarkon <b>' + stats.starts.quarkon + '</b>, Nitrodrome <b>' + (stats.starts.nitrodrome || 0) + '</b>, Skat <b>' + (stats.starts.skat || 0) + '</b>, Superskat <b>' + (stats.starts.superskat || 0) + '</b>, Extreme <b>' + (stats.starts.extreme || 0) + '</b></p>'
+      + 'Seitenaufrufe seit Serverstart: <b>' + stats.views + '</b> (' + Object.keys(pv).map(k => k + ': ' + pv[k]).join(' · ') + ')<br>Verschiedene Online-Besucher seit Serverstart: <b>' + uniq.size + '</b><br>Gestartete Online-Spiele seit Serverstart: Blubbies <b>' + stats.starts.blubbies + '</b>, Quarkon <b>' + stats.starts.quarkon + '</b>, Nitrodrome <b>' + (stats.starts.nitrodrome || 0) + '</b>, Skat <b>' + (stats.starts.skat || 0) + '</b>, Superskat <b>' + (stats.starts.superskat || 0) + '</b>, Extreme <b>' + (stats.starts.extreme || 0) + '</b>, Rommé <b>' + (stats.starts.romme || 0) + '</b>, Hundert <b>' + (stats.starts.hundert || 0) + '</b>, Minigolf <b>' + (stats.starts.minigolf || 0) + '</b></p>'
       + '<p style="opacity:.6;font-size:14px">Seit Serverstart vor ' + up + ' Minuten. Der kostenlose Tarif schläft ein und startet neu, dann beginnen diese Zähler bei 0. Dauerhafte Besucherzahlen siehst du bei GoatCounter.</p></body>');
   }
   if (PAGES.includes(p) && req.method === 'GET') { stats.views++; pv[p] = (pv[p] || 0) + 1; }

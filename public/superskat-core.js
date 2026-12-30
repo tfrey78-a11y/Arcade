@@ -32,7 +32,7 @@ function startRound(G,rng){
   var d=shuffle(deck(),rng);G.hands=[];
   for(var i=0;i<n;i++)G.hands.push(d.splice(0,G.r).sort(cmp));
   G.trumpCard=-1;G.trump=-1;
-  if(d.length>0){var tc=d[0];G.trumpCard=tc;if(isZ(tc))G.trump=-3;else if(isN(tc))G.trump=-1;else G.trump=suit(tc)}
+  if(d.length>0){var tc=d[0];G.trumpCard=tc;if(isZ(tc))G.trump=G.opts.zNone?-1:-3;else if(isN(tc))G.trump=-1;else G.trump=suit(tc)}
   G.bids=[];for(i=0;i<n;i++)G.bids.push(-1);G.won=G.bids.map(function(){return 0});
   G.trick=[];G.trickDone=null;G.tricks=0;G.played=[];G.res=null;G.ready=G.bids.map(function(){return 0});
   G.bidder=(G.dealer+1)%n;G.bidN=0;
