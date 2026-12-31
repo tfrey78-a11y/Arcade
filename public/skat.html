@@ -292,6 +292,12 @@ function sounds(){
   else{
     if(v.trick.length>p.trick.length&&!v.td)FX.play('card');
     else if(v.td&&!p.td)FX.play(v.td.w===v.you?'win':'sweep');
+    if(v.td&&!p.td){setTimeout(function(){try{
+      var pt=0;v.td.cards.forEach(function(x){pt+=SK.pts(typeof x==='object'?x.c:x)});
+      var avs={M:'#me .fxav',L:'#pL .fxav',R:'#pR .fxav'};
+      [0,1,2].forEach(function(q){var el=document.querySelector(avs[pos(q)]);if(!el)return;
+        if(q===v.td.w){FX.mood(el,pt>=15?'cool':'happy')}else if(pt>=15&&v.decl!==q&&v.decl>=0&&v.td.w===v.decl){FX.mood(el,'sad')}else if(pt>=15&&q===v.decl){FX.mood(el,'sad')}});
+    }catch(e){}},120)}
     if(v.ph==='discard'&&p.ph!=='discard'||v.ph==='schd'&&p.ph!=='schd')FX.play('take');
     var sy=v.say.join('|')!==p.say.join('|')&&v.say.some(function(x){return x});if(sy)FX.play('bid');
     if(v.ph==='score'&&p.ph!=='score'&&v.res&&!v.res.passed){

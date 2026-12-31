@@ -100,3 +100,23 @@ Neu: `public/minigolf.html`, `public/minigolf-core.js`. Geändert: `server.js`, 
 - Der Gastgeber rechnet die Physik, die Gäste bekommen 20 Bilder pro Sekunde. Der Gastgeber-Tab sollte im Vordergrund bleiben. Verlässt der Gastgeber das Spiel, endet es für alle (kein Gastgeber-Wechsel).
 - Computergegner (leicht/mittel/schwer) probieren viele Schläge in der Simulation durch.
 - Bahnen sind in `minigolf-core.js` als Daten beschrieben (Wände als Rechtecke, Zonen, Bumper, Windmühlen, Schieber, Teleporter) und lassen sich leicht ändern oder ergänzen.
+
+## Update: Krümeljagd
+
+Neu: `public/kruemel.html`, `public/kruemel-core.js`. Geändert: `server.js`, `public/index.html`.
+- Labyrinth-Jagd für 1 bis 4 Spieler (alle gleichzeitig, eigene Punkte und Leben, gemeinsame Krümel). Eigene Figuren, eigener Name.
+- Die Labyrinthe werden aus einem Startwert erzeugt (symmetrisch, ohne Sackgassen, mit Tunnel). Jedes Level sieht anders aus.
+- Der Gastgeber rechnet das Spiel, Gäste bekommen 20 Bilder pro Sekunde. Verlässt der Gastgeber das Spiel, endet es für alle.
+
+## Update: Rommé, Minigolf, Grafik
+- Rommé: Die Ablagekarte muss nicht mehr sofort ausgespielt werden. Neue Option „Klopfen erlaubt“ (Ablagekarte nehmen + 2 Strafkarten, nur wenn man nicht der Nächste ist). Der Computer klopft nicht.
+- Minigolf: neuer Standard „Reihum spielen“ (75 s pro Zug, nach 3 verpassten Zügen wird die Bahn beendet); ohne Haken = Crazy-Modus (alle gleichzeitig). 18 neue, größere Bahnen, kein Schlaglimit mehr (Computer geben bei 30 Schlägen auf). Neue Bälle kollidieren erst nach ihrem ersten Schlag.
+- Grafik (fx.js): größere, hellere Karten, bunte Rückseite, leuchtende „NEU“-Karte, Flug-Animation der Karten in Rommé, atmende Avatare mit Stimmungsblasen (Rommé, Skat).
+- Dateien: public/fx.js, romme.html, romme-core.js, skat.html, minigolf.html, minigolf-core.js, ANLEITUNG.md
+
+## Kristallfront (Echtzeitstrategie, Etappe 1)
+- Dateien: public/rts.html (Oberfläche, Eingabe), rts-core.js (Regeln, Karte, KI), rts-gfx.js (gesamte Optik).
+- Optik nachjustieren: in rts-gfx.js oben `THEME` (Farben), `DRAW.<einheit>` und `BDRAW.<gebäude>` (je eine Zeichenfunktion pro Art), `buildTerrain` (Gelände), Effekte in `consume`/`drawParts`. Werte (Leben, Schaden, Kosten, Geschwindigkeit) stehen in `DEF` in rts-core.js.
+- Etappe 1: ein Volk (Die Union), 1 bis 3 Computergegner (leicht/normal/schwer), 96x96-Karte, vierfach gespiegelt und damit fair. Spiegelung der Startpositionen: links oben gegen rechts unten.
+- Der Spielkern nutzt nur seeded Zufall und Befehle (`RTS.cmd`), damit später Mehrspieler (Lockstep) möglich ist.
+- Test: `node /tmp/rtssim.js normal 900 5` (KI gegen KI, ohne Browser).

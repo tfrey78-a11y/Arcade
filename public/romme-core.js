@@ -44,7 +44,7 @@ function startRound(G){
   var d=[];for(var i=0;i<110;i++)d.push(i);shuffle(d);
   G.hands=[];for(i=0;i<n;i++)G.hands.push(d.splice(0,13));
   G.disc=[d.pop()];G.pile=d;G.table=[];G.opened=G.hands.map(function(){return false});
-  G.turn=(G.dealer+1)%n;G.phase='draw';G.drawnDisc=-1;G.res=null;G.ready=G.hands.map(function(){return 0});G.msg='';G.err=null;G.tn++;G.hist2=0;
+  G.turn=(G.dealer+1)%n;G.phase='draw';G.drawnDisc=-1;G.discBy=-1;G.knock=null;G.res=null;G.ready=G.hands.map(function(){return 0});G.msg='';G.err=null;G.tn++;G.hist2=0;
 }
 function maxJ(G){return G.opts.umlegen?2:1}
 function refill(G){
@@ -52,8 +52,17 @@ function refill(G){
   if(G.disc.length<=1)return false;
   var top=G.disc.pop();G.pile=shuffle(G.disc);G.disc=[top];return true;
 }
+function canKnock(G,seat){
+  return !!(G.opts.klopf&&G.phase==='play'&&G.drawnDisc===-1&&G.discBy>=0&&seat!==G.turn&&seat!==G.discBy&&G.disc.length>1&&G.hands[seat].length>0);
+}
 function act(G,seat,a){
-  G.err=null;
+  G.err=null;G.knock=null;
+  if(a&&a.a==='knock'){
+    if(!canKnock(G,seat))return {err:'Klopfen geht jetzt nicht'};
+    var kc=G.disc.pop();G.hands[seat].push(kc);var gotPen=0;
+    for(var q=0;q<2;q++){if(refill(G)){G.hands[seat].push(G.pile.pop());gotPen++}}
+    G.discBy=-1;G.knock={by:seat,card:kc,pen:gotPen};G.tn++;return {ok:1,knock:1};
+  }
   if(G.phase==='draw'){
     if(seat!==G.turn||a.a!=='draw')return {err:'Nicht dran'};
     var c;
@@ -107,7 +116,6 @@ function validate(G,seat,melds,disc){
     };
     if(!match(0))return {err:'Beim Anlegen dürfen Karten nicht aus bestehenden Kombinationen genommen werden (außer Joker-Tausch)'};
   }
-  if(G.drawnDisc>=0&&added.indexOf(G.drawnDisc)<0)return {err:'Die vom Ablagestapel genommene Karte musst du sofort ausspielen'};
   var rest=hand.filter(function(c){return added.indexOf(c)<0}),d=null;
   if(rest.length){
     if(typeof disc!=='number'||rest.indexOf(disc)<0)return {err:'Wähle eine Karte zum Ablegen'};
@@ -118,7 +126,7 @@ function validate(G,seat,melds,disc){
 }
 function apply(G,seat,r){
   G.table=r.melds;G.hands[seat]=r.rest;
-  if(r.disc!==null)G.disc.push(r.disc);
+  if(r.disc!==null){G.disc.push(r.disc);G.discBy=seat}
   if(r.opens)G.opened[seat]=true;
   G.drawnDisc=-1;G.tn++;
   G.msg=r.added.length?(r.opens&&!r.wasOpen?'kommt raus':'legt '+r.added.length+(r.added.length===1?' Karte':' Karten')):'';
@@ -324,6 +332,6 @@ function aiAct(G,seat,lvl){
   }
   return {a:'next'};
 }
-root.RM={SUITS:SUITS,RN:RN,isJ:isJ,suit:suit,rank:rank,cardPts:cardPts,cname:cname,arrange:arrange,newGame:newGame,startRound:startRound,act:act,aiAct:aiAct,handPts:handPts,validate:validate,maxJ:maxJ};
+root.RM={SUITS:SUITS,RN:RN,isJ:isJ,suit:suit,rank:rank,cardPts:cardPts,cname:cname,arrange:arrange,newGame:newGame,startRound:startRound,act:act,canKnock:canKnock,aiAct:aiAct,handPts:handPts,validate:validate,maxJ:maxJ};
 })(typeof module!=='undefined'?module.exports:(typeof window!=='undefined'?window:this));
 if(typeof module!=='undefined'&&module.exports.RM)module.exports=module.exports.RM;

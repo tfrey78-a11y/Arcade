@@ -1,0 +1,269 @@
+<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Krümeljagd – Labyrinth-Spiel für 1 bis 4 Spieler</title>
+<meta name="description" content="Kostenloses Labyrinth-Spiel im Browser: Krümel sammeln, Käfern ausweichen, Zuckersterne schnappen. Immer neue Labyrinthe, 1 bis 4 Spieler gleichzeitig, auch online.">
+<link rel="canonical" href="https://arcade-i7qw.onrender.com/kruemel.html">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Spielhalle"><meta property="og:title" content="Krümeljagd – Labyrinth-Spiel für 1 bis 4 Spieler"><meta property="og:description" content="Krümel sammeln, Käfern ausweichen – immer neue Labyrinthe, 1 bis 4 Spieler online."><meta property="og:url" content="https://arcade-i7qw.onrender.com/kruemel.html"><meta property="og:image" content="https://arcade-i7qw.onrender.com/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#0b0d24;color:#f3f4ff;font-family:'Segoe UI',system-ui,Arial,sans-serif;-webkit-user-select:none;user-select:none;overflow:hidden}
+button{font:inherit;cursor:pointer;color:#fff;background:#5a54d6;border:1px solid #a9a5ff;border-radius:10px;padding:8px 14px;font-weight:700}
+button:hover{filter:brightness(1.15)}button.sec{background:#26285a;border-color:#5b5ea8}button:disabled{opacity:.4;cursor:default;filter:none}button.on{background:#ffc94d;color:#222;border-color:#ffe49a}
+h1{font-size:clamp(34px,7vw,60px);letter-spacing:.04em;color:#ffe9a6;text-shadow:0 3px 14px rgba(0,0,0,.5)}
+.scr{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;gap:14px;padding:18px 12px;overflow-y:auto;text-align:center;z-index:5;background:radial-gradient(ellipse at 50% 30%,#2b2d78,#14153d 60%,#080918)}
+.scr.on{display:flex}.scr>:first-child{margin-top:auto}.scr>:last-child{margin-bottom:auto}
+.card2{background:rgba(0,0,0,.28);border:1px solid #5b5ea8;border-radius:14px;padding:14px 18px;max-width:560px;width:100%;text-align:left}
+.card2 h3{margin-bottom:8px;color:#ffe9a6;font-size:17px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.sub{opacity:.8;font-size:14px}#ps div{padding:3px 0}
+#cv{position:fixed;inset:0;width:100%;height:100%;display:none;touch-action:none}#cv.on{display:block}
+#hud{position:fixed;left:0;right:0;top:0;display:none;justify-content:center;gap:8px;flex-wrap:wrap;pointer-events:none;z-index:3;padding:6px 120px 0}
+#hud.on{display:flex}
+#hud .pcard{background:rgba(0,0,0,.5);border-radius:12px;padding:4px 12px;font-weight:700;font-size:15px;border:2px solid;text-shadow:0 1px 3px #000;white-space:nowrap}
+#hud .pcard small{opacity:.8;font-weight:400;margin-left:6px}
+#res{position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:8;background:rgba(0,0,0,.55);padding:12px}
+#res.on{display:flex}#res .card2{background:#1b1d52;text-align:center;max-width:440px}
+.rbtns{margin-top:10px}
+#lvx{z-index:99}.fxmute{left:104px!important;top:6px!important}
+</style></head><body>
+<div id="setup" class="scr on">
+ <h1>Krümeljagd</h1>
+ <div class="sub" id="sInfo">Sammle alle Krümel im Labyrinth, weiche den Käfern aus und schnapp dir Zuckersterne. Bis zu 4 Spieler gleichzeitig.</div>
+ <div class="card2"><h3>Am Tisch</h3><div id="ps"></div></div>
+ <div class="card2"><h3>Schwierigkeit</h3>
+  <div class="row" id="df"><button data-d="leicht">Leicht</button><button data-d="normal">Normal</button><button data-d="schwer">Schwer</button></div>
+  <div class="sub" id="dfInfo" style="margin-top:6px"></div></div>
+ <div class="card2"><h3>So geht es</h3><div class="sub" style="line-height:1.45">Steuern mit den Pfeiltasten oder WASD, am Handy durch Wischen. Jeder Krümel gibt 10 Punkte. Ein <b>Zuckerstern</b> macht die Käfer kurz ängstlich: Dann kannst du sie fangen (200, 400, 800, 1600 Punkte), und sie laufen als Augen nach Hause. Hin und wieder huscht Obst durchs Labyrinth, das Extrapunkte bringt. Jeder Spieler hat 3 Leben und eigene Punkte, alle sammeln dieselben Krümel. Ist ein Labyrinth leer, kommt ein neues, etwas schnelleres. Die Tunnel am Rand führen auf die andere Seite. Alle 10.000 Punkte gibt es ein Extraleben.</div></div>
+ <div class="row"><button id="bStart">Spiel starten</button><button class="sec" id="bBack">Zurück zur Spielhalle</button></div>
+</div>
+<canvas id="cv"></canvas>
+<div id="hud"></div>
+<div id="res"><div class="card2" id="resBox"></div></div>
+<script src="lobbyclient.js"></script>
+<script src="fx.js"></script>
+<script src="kruemel-core.js"></script>
+<script>
+(function(){
+'use strict';
+var $=function(i){return document.getElementById(i)};
+var NP=Lobby.params(),ONLINE=!!(NP.host||NP.join),HOST=!ONLINE||NP.host,GUEST=!!NP.join;
+var opts={diff:'normal'},lc=null,peers={},started=false,mySlot=0,setupNames=[],setupDiff=null;
+try{var sv=JSON.parse(localStorage.getItem('kr_opts')||'null');if(sv&&sv.diff)opts.diff=sv.diff}catch(e){}
+var COL=['#ff9f43','#48b4ff','#7ee06b','#ff7bd0'],BC=['#ef5350','#ec407a','#26c6da','#ffa726'];
+var WALL=[['#4fc3f7','#0f2a55'],['#ff8a65','#40201a'],['#aed581','#1e3a22'],['#ce93d8','#33204a']];
+var G=null,players=[],me=-1,phase='idle',loopT=null,lastT=0,acc=0,snapAcc=0,evq=[],lvlSent=0,popups=[],prevSnap=null,curSnap=null,snapAt=0,GM=null,lastDir=-1;
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function show(id,on){$(id).classList[on?'add':'remove']('on')}
+function humans(){var a=[NP.name||'Du'];Object.keys(peers).sort().forEach(function(s){a.push(peers[s])});return a}
+var DI={leicht:'Drei Käfer am Anfang, etwas langsamer, Sterne wirken lange.',normal:'Vier Käfer, ausgewogen.',schwer:'Mehr und schnellere Käfer, Sterne wirken kurz.'};
+function setupUI(){
+  var d=GUEST&&setupDiff?setupDiff:opts.diff;
+  Array.prototype.forEach.call($('df').children,function(b){b.className=b.getAttribute('data-d')===d?'on':'';b.disabled=GUEST;b.onclick=function(){opts.diff=b.getAttribute('data-d');try{localStorage.setItem('kr_opts',JSON.stringify(opts))}catch(e){}setupUI();if(HOST)bcastSetup()}});
+  $('dfInfo').textContent=DI[d];
+  var names=GUEST?setupNames:humans(),out='';
+  names.forEach(function(n,i){out+='<div><i style="display:inline-block;width:12px;height:12px;border-radius:50%;background:'+COL[i]+';margin-right:6px"></i>'+esc(n)+'</div>'});
+  $('ps').innerHTML=out||'<div>Verbinde …</div>';
+  if(ONLINE&&HOST)$('sInfo').textContent='Dein Spiel steht in der Spielhalle. Bis zu 4 Spieler.';
+  if(GUEST){$('sInfo').textContent='Verbunden. Der Gastgeber startet gleich.';$('bStart').style.display='none'}
+}
+function netSend(o){if(lc)lc.raw('s'+JSON.stringify(o))}
+function bcastSetup(){netSend({k:'setup',names:humans(),diff:opts.diff})}
+function connect(){
+  lc=Lobby.connect({game:'kruemel',name:NP.name,host:NP.host,join:NP.join,
+    onStatus:function(k,m){if(k==='joined')mySlot=m.slot||1},
+    onReady:function(){setupUI()},
+    onPeer:function(name,slot){if(Object.keys(peers).length>=3)return;peers[slot]=name;setupUI();bcastSetup()},
+    onLeft:function(who,slot){
+      if(HOST){delete peers[slot];if(G){var i=players.map(function(p){return p.slot}).indexOf(slot);if(i>=0&&G.players[i].st!=='out'){G.players[i].lives=0;G.players[i].st=G.players[i].st==='dead'?'dead':'out';players[i].gone=true}}setupUI();bcastSetup()}
+      else{alert('Der Gastgeber hat das Spiel verlassen.');location.href='./#multi'}
+    },
+    onData:function(s){
+      if(HOST){if(s.charCodeAt(0)!==105)return;var k=s.indexOf(':'),sl=+s.slice(1,k),a;try{a=JSON.parse(s.slice(k+1))}catch(e){return}
+        var pi=players.map(function(p){return p.slot}).indexOf(sl);if(pi>=0&&G&&a.d>=0)KR.setDir(G,pi,a.d);return}
+      if(s.charCodeAt(0)!==115)return;var m;try{m=JSON.parse(s.slice(1))}catch(e){return}
+      if(m.k==='setup'){setupNames=m.names;setupDiff=m.diff;setupUI()}
+      else if(m.k==='lvl'){players=m.players;setMe();guestLevel(m.lvl);enterGame()}
+      else if(m.k==='v'){onSnap(m)}
+      else if(m.k==='end'){backToSetup()}
+    },
+    onClose:function(t){alert(t||'Verbindung getrennt.');location.href='./#multi'}
+  });
+}
+function setMe(){me=-1;players.forEach(function(p,i){if(p.slot===(HOST?0:mySlot))me=i})}
+/* ---------- Host ---------- */
+function startSeries(){
+  var hs=humans(),slots=[0].concat(Object.keys(peers).sort().map(Number));players=hs.map(function(n,i){return {name:n,slot:slots[i],c:COL[i]}});
+  G=KR.newGame(players.length,opts.diff,hs);started=true;if(lc)lc.json({t:'start'});setMe();lvlSent=0;popups=[];
+  enterGame();sendLevel();
+  if(!loopT){lastT=performance.now();loopT=setInterval(tick,16)}
+}
+function sendLevel(){lvlSent=G.lvl;netSend({k:'lvl',lvl:G.lvl,players:players});popups=[]}
+function tick(){
+  var now=performance.now(),dt=Math.min(.1,(now-lastT)/1000);lastT=now;if(!G||!started)return;
+  acc+=dt;var n=0;while(acc>=1/60&&n++<8){KR.step(G,1/60);acc-=1/60;if(G.lvl!==lvlSent)sendLevel()}
+  if(G.ev.length)G.ev.forEach(function(e){playEv(e)});
+  snapAcc+=dt;if(snapAcc>=.05||G.over){snapAcc=0;sendSnap()}
+  if(G.over&&phase!=='over'){phase='over';showOver()}
+}
+var MC={house:0,scatter:1,chase:2,fright:3,eyes:4,leaving:5};
+function sendSnap(){
+  var r=function(v){return Math.round(v*100)/100};
+  var m={k:'v',s:G.state,st:Math.round(G.stT*10)/10,lvl:G.lvl,fr:Math.round(G.fright*10)/10,
+    p:G.players.map(function(p){return [r(p.x),r(p.y),p.dir,p.lives,p.score,p.st==='alive'?0:p.st==='dead'?1:2,p.inv>0?1:0]}),
+    b:G.bees.map(function(b){return [r(b.x),r(b.y),b.dir,MC[b.mode],b.kind]}),
+    f:G.fruit?[r(G.fruit.x),r(G.fruit.y),G.fruit.kind]:0,ate:G.ate,ev:G.ev};
+  G.ate=[];G.ev=[];netSend(m);
+}
+/* ---------- Gast ---------- */
+function guestLevel(lvl){
+  var mz=KR.genMaze(1000+lvl*37);GM={lvl:lvl,m:mz,dots:Uint8Array.from(mz.dots)};prevSnap=curSnap=null;
+}
+function onSnap(m){
+  if(!GM)return;m.ate.forEach(function(id){GM.dots[id]=0});m.ev.forEach(playEv);
+  prevSnap=curSnap;curSnap=m;snapAt=performance.now();if(m.s==='over'&&phase!=='over'){phase='over';showOver()}
+}
+function view(){
+  if(HOST&&G){return {m:G.m,dots:G.dots,lvl:G.lvl,state:G.state,stT:G.stT,fr:G.fright,
+    p:G.players.map(function(p){return {x:p.x,y:p.y,dir:p.dir,lives:p.lives,score:p.score,st:p.st==='alive'?0:p.st==='dead'?1:2,inv:p.inv>0,deadT:p.deadT}}),
+    b:G.bees.map(function(b){return {x:b.x,y:b.y,dir:b.dir,mode:MC[b.mode],kind:b.kind}}),f:G.fruit}}
+  if(GM&&curSnap){var k=prevSnap?Math.min(1,(performance.now()-snapAt)/50):1;
+    function lerp(a,b){var d=b-a;if(Math.abs(d)>8)return b;return a+d*k}
+    return {m:GM.m,dots:GM.dots,lvl:curSnap.lvl,state:curSnap.s,stT:curSnap.st,fr:curSnap.fr,
+      p:curSnap.p.map(function(a,i){var q=prevSnap&&prevSnap.p[i]||a;return {x:lerp(q[0],a[0]),y:lerp(q[1],a[1]),dir:a[2],lives:a[3],score:a[4],st:a[5],inv:!!a[6],deadT:0}}),
+      b:curSnap.b.map(function(a,i){var q=prevSnap&&prevSnap.b[i]||a;return {x:lerp(q[0],a[0]),y:lerp(q[1],a[1]),dir:a[2],mode:a[3],kind:a[4]}}),
+      f:curSnap.f?{x:curSnap.f[0],y:curSnap.f[1],kind:curSnap.f[2]}:null}}
+  return null;
+}
+/* ---------- Töne ---------- */
+var ac=null,wk=0,lastWaka=0;
+function A(){if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}return ac}
+function tone(f1,f2,d,type,vol){var a=A();if(!a||FX.isMuted())return;var o=a.createOscillator(),g=a.createGain(),t=a.currentTime;o.type=type||'sine';o.frequency.setValueAtTime(f1,t);o.frequency.exponentialRampToValueAtTime(Math.max(30,f2),t+d);g.gain.setValueAtTime(vol||.15,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+d)}
+function playEv(e){
+  var t=e[0],mine=e[3]===me;
+  if(t===1){var n=performance.now();if(n-lastWaka<55)return;lastWaka=n;wk^=1;tone(wk?330:250,wk?260:200,.07,'triangle',mine?.13:.05)}
+  else if(t===2){tone(300,900,.25,'sine',.2)}
+  else if(t===3){tone(500,1200,.2,'square',.12);popup(e[1],e[2],'+'+e[4],'#8be9ff')}
+  else if(t===4){tone(600,80,.8,'sawtooth',.18)}
+  else if(t===5){tone(700,1400,.2,'triangle',.18);popup(e[1],e[2],'+'+e[4],'#ffd24d')}
+  else if(t===6){[523,659,784,1046].forEach(function(f,i){setTimeout(function(){tone(f,f*1.01,.18,'triangle',.18)},i*130)})}
+  else if(t===7){tone(500,1000,.3,'sine',.2);popup(e[1],e[2],'♥ +1','#ff8fa3')}
+  else if(t===8){[392,523,659].forEach(function(f,i){setTimeout(function(){tone(f,f,.15,'triangle',.15)},i*140)})}
+}
+function popup(x,y,t,c){popups.push({x:x,y:y,t:t,c:c,l:1.1})}
+/* ---------- Eingabe ---------- */
+function sendDir(d){
+  if(d<0||started===false)return;FX.unlock();A();if(ac&&ac.state==='suspended')ac.resume();
+  if(HOST&&!GUEST){if(G&&me>=0)KR.setDir(G,me,d)}else if(lc&&d!==lastDir)lc.raw('i'+JSON.stringify({d:d}));lastDir=d;
+}
+var KEYS={ArrowRight:0,KeyD:0,ArrowDown:1,KeyS:1,ArrowLeft:2,KeyA:2,ArrowUp:3,KeyW:3};
+addEventListener('keydown',function(e){if(e.code in KEYS&&$('cv').classList.contains('on')){e.preventDefault();sendDir(KEYS[e.code])}});
+var tx0=0,ty0=0,sw=false;
+var cv=$('cv'),cx=cv.getContext('2d'),dpr=1,VW=0,VH=0,T=20,OX=0,OY=0,mcache=null,mkey='';
+cv.addEventListener('pointerdown',function(e){tx0=e.clientX;ty0=e.clientY;sw=true;FX.unlock();A()});
+cv.addEventListener('pointermove',function(e){if(!sw)return;var dx=e.clientX-tx0,dy=e.clientY-ty0;if(Math.hypot(dx,dy)>22){sendDir(Math.abs(dx)>Math.abs(dy)?(dx>0?0:2):(dy>0?1:3));tx0=e.clientX;ty0=e.clientY}});
+addEventListener('pointerup',function(){sw=false});
+/* ---------- Grafik ---------- */
+function resize(){dpr=Math.min(2,window.devicePixelRatio||1);VW=innerWidth;VH=innerHeight;cv.width=VW*dpr;cv.height=VH*dpr;mkey=''}
+function layout(){var top=46;T=Math.floor(Math.min(VW/KR.COLS,(VH-top-6)/KR.ROWS));T=Math.max(8,T);OX=Math.floor((VW-T*KR.COLS)/2);OY=top+Math.floor((VH-top-6-T*KR.ROWS)/2)}
+function mazeCache(v){
+  var key=v.lvl+'|'+T+'|'+dpr;if(mkey===key&&mcache)return mcache;
+  var c=document.createElement('canvas');c.width=KR.COLS*T*dpr;c.height=KR.ROWS*T*dpr;var g=c.getContext('2d');g.scale(dpr,dpr);
+  var pal=WALL[(v.lvl-1)%WALL.length],m=v.m,W=m.w,C=KR.COLS,R=KR.ROWS,x,y;
+  g.fillStyle='#0a0b22';g.fillRect(0,0,C*T,R*T);
+  for(y=0;y<R;y++)for(x=0;x<C;x++)if(W[y*C+x]===1){g.fillStyle=pal[1];g.fillRect(x*T,y*T,T+.5,T+.5)}
+  g.lineCap='round';g.strokeStyle=pal[0];g.lineWidth=Math.max(1.5,T*.1);g.shadowColor=pal[0];g.shadowBlur=T*.5;
+  function isW(a,b){return a<0||b<0||a>=C||b>=R?true:W[b*C+a]===1}
+  g.beginPath();
+  for(y=0;y<R;y++)for(x=0;x<C;x++){if(W[y*C+x]!==1)continue;var i=T*.08;
+    if(!isW(x+1,y)){g.moveTo((x+1)*T-i,y*T+i);g.lineTo((x+1)*T-i,(y+1)*T-i)}
+    if(!isW(x-1,y)){g.moveTo(x*T+i,y*T+i);g.lineTo(x*T+i,(y+1)*T-i)}
+    if(!isW(x,y+1)){g.moveTo(x*T+i,(y+1)*T-i);g.lineTo((x+1)*T-i,(y+1)*T-i)}
+    if(!isW(x,y-1)){g.moveTo(x*T+i,y*T+i);g.lineTo((x+1)*T-i,y*T+i)}}
+  g.stroke();
+  g.shadowBlur=0;for(y=0;y<R;y++)for(x=0;x<C;x++)if(W[y*C+x]===4){g.strokeStyle='#ff9ff3';g.lineWidth=T*.14;g.beginPath();g.moveTo(x*T,(y+.5)*T);g.lineTo((x+1)*T,(y+.5)*T);g.stroke()}
+  mcache=c;mkey=key;return c;
+}
+function P(x,y){return [OX+(x+.5)*T,OY+(y+.5)*T]}
+function drawCreature(p,i,now){
+  var c=COL[i],q=P(p.x,p.y),r=T*.42,dir=p.dir<0?(p.last||0):p.dir;p.last=dir;
+  if(p.st===2)return;
+  var s=1,al=1;
+  if(p.st===1){var k=Math.min(1,(p.deadT||0)/1.6);s=1-k;al=1-k*.5;if(s<=0.02)return}
+  if(p.inv)al=(Math.floor(now/110)%2)?.35:1;
+  cx.save();cx.globalAlpha=al;cx.translate(q[0],q[1]);cx.scale(s,s);if(p.st===1)cx.rotate((p.deadT||0)*8);
+  var mv=p.dir>=0,bob=mv?Math.sin(now/70)*T*.04:0;
+  cx.fillStyle='rgba(0,0,0,.35)';cx.beginPath();cx.ellipse(0,r*.95,r*.9,r*.28,0,0,6.2832);cx.fill();
+  cx.fillStyle=c;[[-1,1],[1,1]].forEach(function(e){cx.beginPath();cx.arc(e[0]*r*.62,-r*.78+bob,r*.3,0,6.2832);cx.fill()});
+  var g=cx.createRadialGradient(-r*.3,-r*.4+bob,r*.1,0,bob,r*1.1);g.addColorStop(0,'#fff');g.addColorStop(.25,c);g.addColorStop(1,'#00000066');
+  cx.fillStyle=c;cx.beginPath();cx.arc(0,bob,r,0,6.2832);cx.fill();cx.fillStyle=g;cx.fill();
+  var fx=[1,0,-1,0][dir]*r*.22,fy=[0,1,0,-1][dir]*r*.18;
+  [-1,1].forEach(function(e){cx.fillStyle='#fff';cx.beginPath();cx.arc(e*r*.38+fx*.5,-r*.12+fy*.4+bob,r*.3,0,6.2832);cx.fill();cx.fillStyle='#1a1a2e';cx.beginPath();cx.arc(e*r*.38+fx*1.4,-r*.12+fy*1.5+bob,r*.15,0,6.2832);cx.fill()});
+  cx.strokeStyle='#1a1a2e';cx.lineWidth=Math.max(1,T*.05);cx.beginPath();cx.arc(fx*.4,r*.28+bob,r*.2,.15,3.0);cx.stroke();
+  cx.fillStyle=c;var fo=mv?Math.sin(now/80)*r*.12:0;cx.beginPath();cx.ellipse(-r*.4,r*.9+fo,r*.22,r*.14,0,0,6.2832);cx.fill();cx.beginPath();cx.ellipse(r*.4,r*.9-fo,r*.22,r*.14,0,0,6.2832);cx.fill();
+  cx.restore();
+  if(players.length>1&&p.st===0){cx.font='700 '+Math.max(9,T*.42)+'px system-ui';cx.textAlign='center';cx.fillStyle='rgba(0,0,0,.6)';cx.fillText(players[i].name.slice(0,8),q[0]+1,q[1]-r*1.5+1);cx.fillStyle=i===me?'#fff7b0':'#fff';cx.fillText(players[i].name.slice(0,8),q[0],q[1]-r*1.5)}
+}
+function drawBee(b,v,now){
+  var q=P(b.x,b.y),r=T*.43,mode=b.mode,col=BC[b.kind%4];
+  var fr=mode===3,flash=fr&&v.fr<2&&Math.floor(now/160)%2;
+  if(mode===0&&false)return;
+  cx.save();cx.translate(q[0],q[1]);
+  if(mode!==4){
+    cx.fillStyle='rgba(0,0,0,.35)';cx.beginPath();cx.ellipse(0,r*.9,r*.9,r*.25,0,0,6.2832);cx.fill();
+    var base=fr?(flash?'#f5f5ff':'#3f51d9'):col;
+    cx.strokeStyle='#222';cx.lineWidth=Math.max(1,T*.06);var w=Math.sin(now/90);
+    for(var k=-1;k<=1;k++)[-1,1].forEach(function(s){cx.beginPath();cx.moveTo(s*r*.6,r*.3+k*r*.28);cx.lineTo(s*(r*1.1+(k===0?0:w*r*.1*s)),r*.55+k*r*.3+w*r*.1);cx.stroke()});
+    var g=cx.createRadialGradient(-r*.3,-r*.5,r*.1,0,0,r*1.1);g.addColorStop(0,'#fff');g.addColorStop(.3,base);g.addColorStop(1,'#00000088');
+    cx.fillStyle=base;cx.beginPath();cx.ellipse(0,0,r,r*.92,0,0,6.2832);cx.fill();cx.fillStyle=g;cx.fill();
+    cx.strokeStyle='rgba(0,0,0,.35)';cx.lineWidth=Math.max(1,T*.05);cx.beginPath();cx.moveTo(0,-r*.9);cx.lineTo(0,r*.1);cx.stroke();
+    cx.strokeStyle=base;cx.lineWidth=Math.max(1,T*.07);[-1,1].forEach(function(s){cx.beginPath();cx.moveTo(s*r*.3,-r*.8);cx.quadraticCurveTo(s*r*.6,-r*1.3,s*r*.9,-r*1.15);cx.stroke()});
+  }
+  var dir=b.dir<0?0:b.dir,fx=[1,0,-1,0][dir]*r*.12,fy=[0,1,0,-1][dir]*r*.1;
+  [-1,1].forEach(function(e){cx.fillStyle='#fff';cx.beginPath();cx.arc(e*r*.36+fx,-r*.12+fy,r*.27,0,6.2832);cx.fill();cx.fillStyle=fr?'#fff':'#1a1a2e';if(!fr){cx.beginPath();cx.arc(e*r*.36+fx*2,-r*.12+fy*2,r*.13,0,6.2832);cx.fill()}else{cx.fillStyle='#222';cx.beginPath();cx.arc(e*r*.36,-r*.12,r*.1,0,6.2832);cx.fill()}});
+  if(fr){cx.strokeStyle=flash?'#3f51d9':'#fff';cx.lineWidth=Math.max(1,T*.05);cx.beginPath();for(var z=-3;z<=3;z++)cx.lineTo(z*r*.15,r*.4+(z%2?r*.1:-r*.05));cx.stroke()}
+  cx.restore();
+}
+function frame(){
+  requestAnimationFrame(frame);
+  if(!cv.classList.contains('on'))return;
+  var v=view(),now=performance.now();
+  cx.setTransform(dpr,0,0,dpr,0,0);
+  var bg=cx.createRadialGradient(VW/2,VH/2,50,VW/2,VH/2,Math.max(VW,VH)*.7);bg.addColorStop(0,'#1c1e5a');bg.addColorStop(1,'#07081b');cx.fillStyle=bg;cx.fillRect(0,0,VW,VH);
+  if(!v)return;
+  layout();cx.drawImage(mazeCache(v),OX,OY,KR.COLS*T,KR.ROWS*T);
+  var C=KR.COLS,i,x,y,pulse=.75+.25*Math.sin(now/180);
+  /* Krümel */
+  cx.fillStyle='#ffe9b0';cx.beginPath();
+  for(y=0;y<KR.ROWS;y++)for(x=0;x<C;x++){var d=v.dots[y*C+x];if(d===1){var q=P(x,y);cx.moveTo(q[0]+T*.1,q[1]);cx.arc(q[0],q[1],T*.1,0,6.2832)}}
+  cx.fill();
+  for(y=0;y<KR.ROWS;y++)for(x=0;x<C;x++)if(v.dots[y*C+x]===2){var q2=P(x,y),rr=T*.28*pulse;var g=cx.createRadialGradient(q2[0],q2[1],1,q2[0],q2[1],rr*1.8);g.addColorStop(0,'#fff');g.addColorStop(.4,'#ff9ff3');g.addColorStop(1,'rgba(255,159,243,0)');cx.fillStyle=g;cx.beginPath();cx.arc(q2[0],q2[1],rr*1.8,0,6.2832);cx.fill();
+    cx.fillStyle='#fff';cx.beginPath();for(var a=0;a<10;a++){var rad=a%2?rr*.5:rr,an=a*Math.PI/5-Math.PI/2+now/900;cx.lineTo(q2[0]+Math.cos(an)*rad,q2[1]+Math.sin(an)*rad)}cx.closePath();cx.fill()}
+  if(v.f){var fq=P(v.f.x,v.f.y);cx.font=Math.floor(T*.95)+'px serif';cx.textAlign='center';cx.textBaseline='middle';cx.fillText(KR.FRUITS[v.f.kind],fq[0],fq[1]+Math.sin(now/200)*T*.05);cx.textBaseline='alphabetic'}
+  v.b.forEach(function(b){drawBee(b,v,now)});
+  v.p.forEach(function(p,i){drawCreature(p,i,now)});
+  popups=popups.filter(function(p){p.l-=.016;if(p.l<=0)return false;var q=P(p.x,p.y-(1.1-p.l)*1.2);cx.globalAlpha=Math.min(1,p.l*2);cx.font='800 '+Math.floor(T*.7)+'px system-ui';cx.textAlign='center';cx.fillStyle=p.c;cx.fillText(p.t,q[0],q[1]);cx.globalAlpha=1;return true});
+  /* Hinweise */
+  var msg=null;if(v.state==='ready')msg='Labyrinth '+v.lvl;else if(v.state==='clear')msg='Geschafft!';
+  var mp=me>=0?v.p[me]:null;if(mp&&mp.st===2&&v.state==='play')msg='Du bist raus – zuschauen';
+  if(msg){cx.font='800 '+Math.floor(T*1.3)+'px system-ui';cx.textAlign='center';cx.fillStyle='rgba(0,0,0,.6)';cx.fillText(msg,VW/2+2,OY+T*16.6+2);cx.fillStyle='#ffe9a6';cx.fillText(msg,VW/2,OY+T*16.6)}
+  /* Anzeige oben */
+  var h='';v.p.forEach(function(p,i){h+='<div class="pcard" style="border-color:'+COL[i]+'">'+esc(players[i].name.slice(0,10))+(i===me?' (du)':'')+' <b>'+p.score+'</b><small>'+(p.lives>0?'♥'.repeat(Math.min(p.lives,6)):'✕')+'</small></div>'});
+  h='<div class="pcard" style="border-color:#888">Labyrinth '+v.lvl+'</div>'+h;
+  if(h!==$('hud').getAttribute('data-h')){$('hud').innerHTML=h;$('hud').setAttribute('data-h',h)}
+}
+function enterGame(){show('setup',false);cv.classList.add('on');show('hud',true);show('res',false);started=true;phase='play';mkey='';resize()}
+function showOver(){
+  var v=view();if(!v)return;var order=v.p.map(function(p,i){return i}).sort(function(a,b){return v.p[b].score-v.p[a].score});
+  $('resBox').innerHTML='<h3 style="font-size:22px">Spiel vorbei</h3><div style="text-align:left;margin:8px auto;display:inline-block">'+order.map(function(i,k){return '<div style="'+(k===0?'font-size:20px;font-weight:700':'')+'">'+(k===0&&v.p.length>1?'🏆 ':(k+1)+'. ')+esc(players[i].name)+(i===me?' (du)':'')+' – <b>'+v.p[i].score+'</b></div>'}).join('')+'</div><div class="sub">Erreichtes Labyrinth: '+v.lvl+'</div><div class="row rbtns" style="justify-content:center">'+(HOST?'<button id="bAgain">Neues Spiel</button><button class="sec" id="bEnd">Zur Einstellung</button>':'<span class="sub">Der Gastgeber startet ein neues Spiel.</span>')+'</div>';
+  show('res',true);if($('bAgain'))$('bAgain').onclick=function(){phase='play';show('res',false);startSeries()};if($('bEnd'))$('bEnd').onclick=function(){if(lc){netSend({k:'end'});lc.json({t:'open'})}backToSetup()};
+}
+function backToSetup(){started=false;G=null;GM=null;prevSnap=curSnap=null;phase='idle';players=[];cv.classList.remove('on');show('hud',false);show('res',false);show('setup',true);setupUI()}
+$('bBack').onclick=function(){if(lc)lc.close();location.href='./#'+(ONLINE?'multi':'single')};
+$('bStart').onclick=function(){FX.unlock();A();startSeries()};
+addEventListener('resize',resize);addEventListener('beforeunload',function(){if(lc)lc.close()});
+FX.muteBtn();setupUI();if(ONLINE)connect();requestAnimationFrame(frame);
+window.__kr={get G(){return G},get view(){return view()},get me(){return me},get phase(){return phase},dir:sendDir};
+})();
+</script>
+<a id="lvx" href="./#multi" style="position:fixed;left:8px;top:6px;z-index:99;font:13px system-ui,sans-serif;color:#fff;background:rgba(0,0,0,.45);padding:4px 10px;border-radius:8px;text-decoration:none;opacity:.7">✕ Verlassen</a>
+<script>document.getElementById('lvx').addEventListener('click',function(e){e.preventDefault();if(confirm('Krümeljagd verlassen und zurück in die Spielhalle?'))location.href='./#'+(location.search.indexOf('host')>=0||location.search.indexOf('join')>=0?'multi':'single')});addEventListener('keydown',function(e){if(e.code==='Escape'&&!e.repeat)document.getElementById('lvx').click()})</script>
+<script src="site.js"></script>
+</body></html>
