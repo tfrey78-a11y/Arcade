@@ -188,7 +188,7 @@ function render0(){
   var r=$('res');
   if(v.ph==='play')r.classList.remove('on');
   else{
-    var won=v.ph==='won';
+    var won=v.ph==='won';if(won)FX.victory({key:'hu'+v.tn,me:true,title:'Geschafft!',sub:'Alle Karten gemeinsam gelegt'});
     $('resBox').innerHTML='<h3 class="big">'+(won?'Geschafft! 🎉':'Das war\'s – leider verloren')+'</h3><div class="sub" style="margin:8px 0">'+(won?'Ihr habt alle Karten gemeinsam gelegt.':'Es blieben '+v.left+' Karten übrig. '+esc(nm(v.turn))+' konnte keine Pflichtkarte mehr spielen.')+'</div><div class="row" style="justify-content:center">'+(HOST?'<button id="bAgain">Neues Spiel</button><button class="sec" id="bEnd">Zur Einstellung</button>':'<span class="sub">Der Gastgeber startet ein neues Spiel.</span>')+'</div>';
     r.classList.add('on');
     if($('bAgain'))$('bAgain').onclick=function(){G=HU.newGame({},G.seat.slice(),G.names.slice());sel=-1;prev=null;broadcast();pump()};

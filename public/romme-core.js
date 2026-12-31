@@ -34,6 +34,27 @@ function arrange(cards,maxJ){
     for(var p=s;p<s+n;p++){var c=byPos[p];if(c===undefined)c=js[ji++];order.push(c);pts+=pv(p%13)}
     return {t:'R',order:order,pts:pts};
   }
+  /* Umlaufende Folge (D K A 2 3): Reihenfolge ist ein Kreis über 13 Ränge */
+  if(n<=13){
+    var rk=rs.map(rank),dup=false;
+    for(i=0;i<rk.length;i++)if(rk.indexOf(rk[i])!==i)dup=true;
+    if(!dup){
+      var bestS=-1,bestP=-1;
+      for(var st=0;st<13;st++){
+        var okc=true,pc=0;
+        for(i=0;i<rk.length;i++)if(((rk[i]-st+13)%13)>=n){okc=false;break}
+        if(!okc)continue;
+        for(var q=0;q<n;q++)pc+=pv((st+q)%13);
+        if(pc>bestP){bestP=pc;bestS=st}
+      }
+      if(bestS>=0){
+        var byR={};rs.forEach(function(c){byR[rank(c)]=c});
+        var ord=[],jj=0;
+        for(var z=0;z<n;z++){var cc=byR[(bestS+z)%13];if(cc===undefined)cc=js[jj++];ord.push(cc)}
+        return {t:'R',order:ord,pts:bestP};
+      }
+    }
+  }
   return null;
 }
 function newGame(opts,seats,names){
@@ -99,7 +120,7 @@ function validate(G,seat,melds,disc){
       var newIdx=[];melds.forEach(function(m,ix){if(!before.some(function(b){return setEq(b,m)}))newIdx.push(ix)});
       for(i=0;i<newIdx.length;i++)for(j=0;j<melds[newIdx[i]].length;j++)if(added.indexOf(melds[newIdx[i]][j])<0)return {err:'Fehler'};
       newIdx.forEach(function(ix){openPts+=arr[ix].pts});
-      if(G.opts.open40&&openPts<40)return {err:'Zum Auslegen brauchst du mindestens 40 Punkte (jetzt: '+openPts+')'};
+      if(G.opts.open40&&openPts<30)return {err:'Zum Auslegen brauchst du mindestens 30 Punkte (jetzt: '+openPts+')'};
       opensNow=true;
     }
   }else if(!G.opts.umlegen&&changed){
@@ -158,23 +179,23 @@ function candidates(hand,mj){
     var g=byRank[r],n=g.length,sub=[];
     for(var m=1;m<(1<<n);m++){var cs=[],ss=[],ok=true;for(var b=0;b<n;b++)if(m&(1<<b)){var c=g[b];if(ss.indexOf(suit(c))>=0){ok=false;break}ss.push(suit(c));cs.push(c)}if(!ok)continue;if(cs.length>=3&&cs.length<=4)add(cs,0);if(cs.length>=2&&cs.length<=3&&mj>=1)add(cs,1)}
   });
-  /* Folgen */
+  /* Folgen (auch umlaufend, z.B. D K A 2 3) */
   for(var s=0;s<4;s++){
     var cs=R.filter(function(c){return suit(c)===s});
-    for(var h=0;h<2;h++){
-      var byPos={};cs.forEach(function(c){var p=pp(rank(c),h===1);(byPos[p]=byPos[p]||[]).push(c)});
-      for(var st=0;st<=11;st++){
-        for(var L=3;L<=Math.min(13,14-st);L++){
-          var miss=0,okk=true;for(var p=st;p<st+L;p++)if(!byPos[p])miss++;
-          if(miss>1||(miss===1&&mj<1))continue;
-          if(miss===1&&(!byPos[st]||!byPos[st+L-1]))continue; /* Joker nur in der Lücke */
-          (function rec(p,acc){
-            if(out.length>3000)return;
-            if(p===st+L){add(acc.slice(),miss);return}
-            if(!byPos[p]){rec(p+1,acc);return}
-            byPos[p].forEach(function(c){acc.push(c);rec(p+1,acc);acc.pop()});
-          })(st,[]);
-        }
+    var byPos={};cs.forEach(function(c){var p=rank(c);(byPos[p]=byPos[p]||[]).push(c)});
+    for(var st=0;st<13;st++){
+      for(var L=3;L<=13;L++){
+        var miss=0,fi=-1,la=-1;
+        for(var q=0;q<L;q++){if(!byPos[(st+q)%13])miss++;else{if(fi<0)fi=q;la=q}}
+        if(miss>1||(miss===1&&mj<1))continue;
+        if(miss===1&&(fi!==0||la!==L-1))continue; /* Joker nur in der Lücke */
+        (function rec(q,acc){
+          if(out.length>4000)return;
+          if(q===L){add(acc.slice(),miss);return}
+          var arr=byPos[(st+q)%13];
+          if(!arr){rec(q+1,acc);return}
+          arr.forEach(function(c){acc.push(c);rec(q+1,acc);acc.pop()});
+        })(0,[]);
       }
     }
   }
@@ -214,10 +235,10 @@ function planTurn(G,seat,hand,lvl){
   var mj=maxJ(G),opened=G.opened[seat],table=G.table.map(function(m){return m.slice()}),h=hand.slice(),newMelds=[];
   var plan=bestPlan(h,mj),pts=planPts(plan,mj);
   var mustDisc=G.drawnDisc;
-  if(!opened&&G.opts.open40&&pts<40)plan=[];
+  if(!opened&&G.opts.open40&&pts<30)plan=[];
   if(!opened&&!G.opts.open40&&lvl==='leicht'&&pts<15)plan=[];
   if(lvl==='leicht'&&plan.length>1)plan=[plan[0]];
-  if(!opened&&G.opts.open40&&planPts(plan,mj)<40)plan=[];
+  if(!opened&&G.opts.open40&&planPts(plan,mj)<30)plan=[];
   plan.forEach(function(m){m.forEach(function(c){h.splice(h.indexOf(c),1)});newMelds.push(m)});
   var openNow=!opened&&plan.length>0;
   /* Anlegen (und im Umlege-Modus: Tisch umbauen) */

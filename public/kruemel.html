@@ -252,6 +252,7 @@ function frame(){
 function enterGame(){show('setup',false);cv.classList.add('on');show('hud',true);show('res',false);started=true;phase='play';mkey='';resize()}
 function showOver(){
   var v=view();if(!v)return;var order=v.p.map(function(p,i){return i}).sort(function(a,b){return v.p[b].score-v.p[a].score});
+  if(v.p.length>1)FX.victory({key:'kr'+v.p.map(function(p){return p.score}).join(',')+v.lvl,me:order[0]===me,title:order[0]===me?'Du hast gewonnen!':esc(players[order[0]].name)+' gewinnt!',sub:v.p[order[0]].score+' Punkte'});
   $('resBox').innerHTML='<h3 style="font-size:22px">Spiel vorbei</h3><div style="text-align:left;margin:8px auto;display:inline-block">'+order.map(function(i,k){return '<div style="'+(k===0?'font-size:20px;font-weight:700':'')+'">'+(k===0&&v.p.length>1?'🏆 ':(k+1)+'. ')+esc(players[i].name)+(i===me?' (du)':'')+' – <b>'+v.p[i].score+'</b></div>'}).join('')+'</div><div class="sub">Erreichtes Labyrinth: '+v.lvl+'</div><div class="row rbtns" style="justify-content:center">'+(HOST?'<button id="bAgain">Neues Spiel</button><button class="sec" id="bEnd">Zur Einstellung</button>':'<span class="sub">Der Gastgeber startet ein neues Spiel.</span>')+'</div>';
   show('res',true);if($('bAgain'))$('bAgain').onclick=function(){phase='play';show('res',false);startSeries()};if($('bEnd'))$('bEnd').onclick=function(){if(lc){netSend({k:'end'});lc.json({t:'open'})}backToSetup()};
 }

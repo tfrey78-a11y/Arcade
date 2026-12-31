@@ -19,6 +19,9 @@ var DEF={
  turret:{n:'Geschützturm',b:1,w:2,h:2,hp:320,arm:1,cost:[100,0],bt:22,req:'barracks',dmg:14,rng:205,cd:.75,sight:290,key:'t',desc:'Automatische Verteidigung.'}
 };
 var UK=['worker','trooper','medic','rocketeer','tank'],BK=['hq','depot','barracks','factory','refinery','turret'];
+/* Trefferpunkte-Faktor: hoeher = laengere, besser lesbare Gefechte */
+var HPMUL=2.2,BHPMUL=1.4;
+UK.forEach(function(k){DEF[k].hp=Math.round(DEF[k].hp*HPMUL)});BK.forEach(function(k){DEF[k].hp=Math.round(DEF[k].hp*BHPMUL)});
 for(var k in DEF){DEF[k].k=k}
 function rngf(seed){var a=seed>>>0;return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 /* ---------- Karte ---------- */

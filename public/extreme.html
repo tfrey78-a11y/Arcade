@@ -338,6 +338,7 @@ function renderRes(){
   var h='';
   if(v.over){
     var rk=v.scores.map(function(s,i){return {i:i,s:s}}).sort(function(a,b){return a.s-b.s});
+    FX.victory({key:'ex'+v.scores.join(',')+v.r,me:rk[0].i===v.you,title:rk[0].i===v.you?'Du hast gewonnen!':esc(nm(rk[0].i))+' gewinnt!',sub:rk[0].s+' Strafpunkte'});
     h='<h3>Spielende</h3><div style="text-align:left;margin:8px 0">'+rk.map(function(x,k){return '<div class="'+(k===0?'big':'')+'">'+(k+1)+'. '+esc(nm(x.i))+(x.i===v.you?' (du)':'')+' – <b>'+x.s+'</b> Strafpunkte</div>'}).join('')+'</div>'+'<div style="max-height:34vh;overflow:auto">'+table(v)+'</div>'+
       '<div class="row rbtns" style="justify-content:center">'+(HOST?'<button id="bEnd">Neue Serie</button>':'<span class="sub">Der Gastgeber startet eine neue Serie.</span>')+'</div>';
   }else{

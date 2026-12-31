@@ -120,3 +120,11 @@ Neu: `public/kruemel.html`, `public/kruemel-core.js`. Geändert: `server.js`, `p
 - Etappe 1: ein Volk (Die Union), 1 bis 3 Computergegner (leicht/normal/schwer), 96x96-Karte, vierfach gespiegelt und damit fair. Spiegelung der Startpositionen: links oben gegen rechts unten.
 - Der Spielkern nutzt nur seeded Zufall und Befehle (`RTS.cmd`), damit später Mehrspieler (Lockstep) möglich ist.
 - Test: `node /tmp/rtssim.js normal 900 5` (KI gegen KI, ohne Browser).
+- Grafik-Stufen (Knopf „✨“ oben rechts, wird bei Ruckeln automatisch gesenkt): Hoch = Rauschen-Gelände mit Reliefschatten, vorgebackene Okklusion, animiertes Wasser mit Lichtmuster, wehendes Gras, Wolkenschatten, dynamische Lichter (Mündungsfeuer, Explosionen, Fenster), Glühen (Bloom), Lichtstrahlen, Farbkorrektur und Vignette, Feuerbälle, Trümmer, bleibende Krater. Mittel = ohne Glühen/Strahlen/Wolken/Gras. Niedrig = ohne Licht und Wasseranimation. Alles in rts-gfx.js (Funktionen buildTerrain, drawWater, drawGrass, lightPass, post).
+- Sprites: Einheiten (24 Richtungen, 4 Lauf-/Kettenbilder, Panzerturm getrennt drehbar) und Gebäude werden beim ersten Bedarf in rts-gfx.js vorgerendert (`PAINT`, `paintInf`, `paintTankHull`, `paintTankTurret`, `BP`). Zum Nachjustieren einer Einheit nur die jeweilige Zeichenfunktion ändern; Lichtrichtung steht in `lightV`.
+
+## Nachtrag (31.12.): Minigolf-Tore, Bahnwahl, Siegesanimation
+- Minigolf-Bahnen mit Toren: `doors:[{r:[x0,y0,x1,y1],sw:[x,y],c:'#farbe'}]` – Ball über den Schalter `sw` öffnet das Tor.
+- Eisreibung: `ZF.ice` in minigolf-core.js. Bahnen 19–26 sind die neuen großen. „Auswahl“ im Setup wählt Bahnen frei.
+- `FX.victory({key,me,title,sub})` in fx.js spielt Konfetti und Feuerwerk.
+- Kristallfront: `HPMUL`/`BHPMUL` in rts-core.js steuern die Haltbarkeit (Gefechtstempo).

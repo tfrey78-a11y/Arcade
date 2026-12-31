@@ -79,7 +79,7 @@ label.ck input{margin-top:3px;width:18px;height:18px;accent-color:#e8b923}
  <div class="card2"><h3>Regeln</h3>
   <label class="ck"><input type="checkbox" id="oUm"><span><b>Umlegen erlaubt:</b> Wer schon ausgelegt hat, darf Kombinationen auf dem Tisch frei umbauen, teilen und neu zusammensetzen (wie bei Rummikub). Es gelten alle Karten wieder gültig auf dem Tisch, bis zu zwei Joker je Kombination. Nur bis 4 Spieler. Aus: klassisches Rommé, es wird nur angelegt.</span></label>
   <label class="ck"><input type="checkbox" id="oKl"><span><b>Klopfen erlaubt:</b> Hat der nächste Spieler eine abgelegte Karte nicht gebraucht und vom Stapel gezogen, darf ein anderer Spieler (nicht der Ablegende) sie sich „klopfen": Er nimmt die Karte und zieht zur Strafe 2 Karten vom Stapel. Danach wartet er, bis er wieder dran ist.</span></label>
-  <label class="ck"><input type="checkbox" id="o40"><span><b>Auslegen erst ab 40 Punkten:</b> Die erste Auslage muss mindestens 40 Augen wert sein.</span></label>
+  <label class="ck"><input type="checkbox" id="o40"><span><b>Auslegen erst ab 30 Punkten:</b> Die erste Auslage muss mindestens 30 Augen wert sein.</span></label>
   <div class="row" style="margin-top:6px"><span>Runden:</span><span id="rds" class="row"></span></div>
   <div class="sub" style="margin-top:6px">110 Karten (2 Blätter + 6 Joker), 13 Karten je Spieler. Jede Runde: eine Karte ziehen (Stapel oder Ablage), ausspielen was passt, eine Karte ablegen. Wer die Hand leert, gewinnt die Runde; alle anderen bekommen ihre Restkarten als Minuspunkte (Ass 11, Bild und 10 je 10, Joker 20). Wer gleich beim Auslegen alles loswird (Hand-Rommé), verdoppelt die Strafe der anderen. Die oberste Ablagekarte darf wie eine Stapelkarte genommen werden. Ein Joker darf nicht abgelegt werden. Am Ende gewinnt, wer die wenigsten Punkte hat.</div></div>
  <div class="row"><button id="bStart">Spiel starten</button><button class="sec" id="bBack">Zurück zur Spielhalle</button></div>
@@ -223,11 +223,13 @@ function pump(){
 function send(a){if(HOST&&!GUEST)humanAct(0,a);else if(lc)lc.raw('i'+JSON.stringify(a))}
 /* ---------- Zug-Arbeitskopie ---------- */
 function initW(){
-  W={melds:view.table.map(function(m){return m.slice()}),hand:view.hand.slice(),sel:{},orig:{}};
+  W={melds:view.table.map(function(m){return m.slice()}),hand:view.hand.slice(),sel:{},orig:{},undo:[]};
   view.hand.forEach(function(c){W.orig[c]=1});wTn=view.tn;
 }
 function mj(){return view.opts.umlegen?2:1}
 function tidy(m){var a=RM.arrange(m,mj());if(a){m.length=0;Array.prototype.push.apply(m,a.order)}else m.sort(function(x,y){return RM.suit(x)-RM.suit(y)||RM.rank(x)-RM.rank(y)})}
+function pushU(){W.undo.push({melds:W.melds.map(function(m){return m.slice()}),hand:W.hand.slice()})}
+function undoStep(){if(!W||!W.undo.length)return;var u=W.undo.pop();W.melds=u.melds;W.hand=u.hand;W.sel={};FX.play('card');render()}
 function selIds(){return Object.keys(W.sel).map(Number)}
 function takeSel(ids){
   ids.forEach(function(c){var i=W.hand.indexOf(c);if(i>=0){W.hand.splice(i,1);return}W.melds.forEach(function(m){var j=m.indexOf(c);if(j>=0)m.splice(j,1)})});
@@ -235,14 +237,14 @@ function takeSel(ids){
 }
 function moveTo(mi){
   var ids=selIds();if(!ids.length)return;var tgt=mi>=0?W.melds[mi]:null;
-  takeSel(ids);
+  pushU();takeSel(ids);
   if(mi>=0){tgt=W.melds.filter(function(m){return m===tgt})[0];if(!tgt){W.melds.push(ids.slice());tgt=W.melds[W.melds.length-1]}else Array.prototype.push.apply(tgt,ids)}
   else W.melds.push(ids.slice());
   W.sel={};W.melds.forEach(tidy);FX.play('card');render();
 }
 function backToHand(){
   var ids=selIds().filter(function(c){return W.orig[c]&&W.hand.indexOf(c)<0});if(!ids.length)return;
-  takeSel(ids);ids.forEach(function(c){W.hand.push(c)});W.sel={};render();
+  pushU();takeSel(ids);ids.forEach(function(c){W.hand.push(c)});W.sel={};render();
 }
 function newPts(){
   if(!W)return 0;var before=view.table,t=0;
@@ -292,8 +294,8 @@ function render0(){
   var l2=document.createElement('div');l2.textContent='Ablage ('+v.discN+')';p2.appendChild(l2);
   if(can){p1.onclick=function(){send({a:'draw',src:'pile'})};if(v.disc>=0)p2.onclick=function(){send({a:'draw',src:'disc'})}}
   pl.appendChild(p1);pl.appendChild(p2);
-  var inf='<b>Runde '+v.r+' / '+v.R+'</b> · '+(v.opts.umlegen?'Umlegen erlaubt':'Nur anlegen')+(v.opts.open40?' · Auslegen ab 40':'')+' · Deine Punkte: <b>'+v.scores[v.you]+'</b>';
-  if(W&&!v.opened[v.you]&&v.opts.open40){var np=newPts();inf+=' · Auslage: <b style="color:'+(np>=40?'#8fe59f':'#ffb36b')+'">'+np+' / 40</b>'}
+  var inf='<b>Runde '+v.r+' / '+v.R+'</b> · '+(v.opts.umlegen?'Umlegen erlaubt':'Nur anlegen')+(v.opts.open40?' · Auslegen ab 30':'')+' · Deine Punkte: <b>'+v.scores[v.you]+'</b>';
+  if(W&&!v.opened[v.you]&&v.opts.open40){var np=newPts();inf+=' · Auslage: <b style="color:'+(np>=30?'#8fe59f':'#ffb36b')+'">'+np+' / 40</b>'}
   $('info').innerHTML=inf;
   renderMelds();renderActions();renderHand();renderRes();
   if(v.err&&(!prev||prev.errN!==v.errN))FX.toast(v.err),FX.play('err');
@@ -356,7 +358,7 @@ function renderActions(){
     var ids=selIds(),hs=ids.filter(function(c){return W.hand.indexOf(c)>=0});
     a.appendChild(btn('Neue Kombination',function(){moveTo(-1)},ids.length?'':'sec')).disabled=!ids.length;
     a.appendChild(btn('Zurück auf die Hand',backToHand,'sec')).disabled=!ids.some(function(c){return W.orig[c]&&W.hand.indexOf(c)<0});
-    a.appendChild(btn('Zurücksetzen',function(){initW();render()},'sec'));
+    a.appendChild(btn('Zurücksetzen'+(W.undo.length?' ('+W.undo.length+')':''),undoStep,'sec')).disabled=!W.undo.length;
     var last=W.hand.length===0;
     var b=btn(last?'Zug beenden (Rommé!)':'Ablegen & Zug beenden',function(){
       if(last){send({a:'turn',melds:W.melds,discard:null});return}
@@ -379,6 +381,7 @@ function renderRes(){
   var head=res.noCards?'Karten aufgebraucht – '+esc(nm(res.winner))+' hat am wenigsten':esc(nm(res.winner))+(res.winner===v.you?' (du)':'')+' ist raus'+(res.handRomme?' mit Hand-Rommé (doppelte Strafe)':'');
   if(v.over){
     var rk=v.scores.map(function(s,i){return {i:i,s:s}}).sort(function(a,b){return a.s-b.s});
+    FX.victory({key:'rm'+v.scores.join(',')+v.r,me:rk[0].i===v.you,title:rk[0].i===v.you?'Du hast gewonnen!':esc(nm(rk[0].i))+' gewinnt!',sub:rk[0].s+' Strafpunkte'});
     h='<h3>Spielende</h3><div style="text-align:left;margin:8px 0">'+rk.map(function(x,k){return '<div class="'+(k===0?'big':'')+'">'+(k+1)+'. '+esc(nm(x.i))+(x.i===v.you?' (du)':'')+' – <b>'+x.s+'</b> Strafpunkte</div>'}).join('')+'</div><div style="max-height:34vh;overflow:auto">'+table(v)+'</div>'+
       '<div class="row rbtns" style="justify-content:center">'+(HOST?'<button id="bEnd">Neue Serie</button>':'<span class="sub">Der Gastgeber startet eine neue Serie.</span>')+'</div>';
   }else{

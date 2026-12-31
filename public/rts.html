@@ -5,7 +5,7 @@
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%;background:#060a14;color:#e8f0ff;font-family:'Segoe UI',system-ui,Arial,sans-serif;-webkit-user-select:none;user-select:none;overflow:hidden}
-canvas#cv{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:crosshair}
+canvas#cv{filter:contrast(1.05) saturate(1.08);position:fixed;inset:0;width:100%;height:100%;display:block;cursor:crosshair}
 button{font:inherit;cursor:pointer;color:#fff;background:linear-gradient(#2b78c8,#1d4f93);border:1px solid #6fb4ff;border-radius:10px;padding:8px 16px;font-weight:700}
 button:hover{filter:brightness(1.15)}button.sec{background:linear-gradient(#2c3550,#1c2338);border-color:#5b6a95}button:disabled{opacity:.4;cursor:default;filter:none}button.on{background:linear-gradient(#ffc94d,#f0a020);color:#222;border-color:#ffe49a}
 .scr{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:18px 12px;overflow-y:auto;text-align:center;z-index:30;background:radial-gradient(ellipse at 50% 30%,#1a3b6e,#0b1530 60%,#04060e)}
@@ -45,7 +45,7 @@ h1{font-size:clamp(34px,7vw,62px);letter-spacing:.05em;color:#bfe7ff;text-shadow
 </style></head><body>
 <canvas id="cv"></canvas>
 <div id="top"><div class="res" id="rM"><b style="color:#52d6ff">◆</b> <span>0</span></div><div class="res" id="rG"><b style="color:#7dff8a">●</b> <span>0</span></div><div class="res" id="rS">👥 <span>0/0</span></div><div class="res" id="rT">⏱ <span>0:00</span></div><div class="sp"></div>
-  <button class="sec" id="bIdle" title="Untätiger Arbeiter ( . )">👷 <span id="nIdle">0</span></button><button class="sec" id="bSpd" title="Spielgeschwindigkeit">×1</button><button class="sec" id="bMenu">☰</button></div>
+  <button class="sec" id="bIdle" title="Untätiger Arbeiter ( . )">👷 <span id="nIdle">0</span></button><button class="sec" id="bQ" title="Grafikqualität">✨ Hoch</button><button class="sec" id="bSpd" title="Spielgeschwindigkeit">×1</button><button class="sec" id="bMenu">☰</button></div>
 <div id="toast"></div>
 <div id="bar"><div id="mmw"><canvas id="mm" width="178" height="178"></canvas></div><div id="info"></div><div id="cmd"></div></div>
 <div id="tip"></div><div id="sel"></div>
@@ -147,7 +147,12 @@ cv.addEventListener('pointerdown',function(e){
   try{cv.setPointerCapture(e.pointerId)}catch(x){}
 });
 cv.addEventListener('pointermove',function(e){mouse.x=e.clientX;mouse.y=e.clientY;mouse.in=true;if(drag){drag.x=e.clientX;drag.y=e.clientY;var s=$('sel'),x0=Math.min(drag.sx,drag.x),y0=Math.min(drag.sy,drag.y);if(Math.abs(drag.x-drag.sx)+Math.abs(drag.y-drag.sy)>6){s.style.display='block';s.style.left=x0+'px';s.style.top=y0+'px';s.style.width=Math.abs(drag.x-drag.sx)+'px';s.style.height=Math.abs(drag.y-drag.sy)+'px'}}});
-cv.addEventListener('pointerleave',function(){mouse.in=false});
+cv.addEventListener('pointerleave',function(e){
+  /* Verlaesst der Zeiger das Fenster am Rand, weiter scrollen, bis er zurueckkehrt */
+  var m=8;if(e.clientX<=m||e.clientX>=innerWidth-m||e.clientY<=m||e.clientY>=innerHeight-m){mouse.x=Math.max(0,Math.min(innerWidth,e.clientX));mouse.y=Math.max(0,Math.min(innerHeight,e.clientY));mouse.in=true;mouse.out=true}else mouse.in=false});
+cv.addEventListener('pointerenter',function(){mouse.out=false});
+addEventListener('blur',function(){mouse.in=false;mouse.out=false;keys={}});
+document.addEventListener('mouseenter',function(){mouse.out=false});
 var lastClick={t:0,k:''};
 cv.addEventListener('pointerup',function(e){
   if(!drag||!G)return;var d=drag;drag=null;$('sel').style.display='none';
@@ -184,7 +189,7 @@ function doCmd(kind,w,t){
   else{
     if(t&&t.o>=0&&RTS.isEnemy(G,0,t.o)){RTS.cmd(G,0,{a:'attack',ids:ids,t:t.id});col='#ff5d5d'}
     else if(t&&(t.k==='mineral'||(t.k==='refinery'&&t.o===0&&t.done))){var wk=ids.filter(function(i){return DEF[G.byId[i].k].worker}),oth=ids.filter(function(i){return !DEF[G.byId[i].k].worker});
-      if(wk.length)RTS.cmd(G,0,{a:'gather',ids:wk,t:t.id});if(oth.length)RTS.cmd(G,0,{a:'move',ids:oth,x:w[0],y:w[1]});col='#6fe0ff'}
+      if(wk.length){RTS.cmd(G,0,{a:'gather',ids:wk,t:t.id});GFX.blink(t.id);toast('Arbeiter fördern '+(t.k==='mineral'?'Kristalle':'Gas'))}if(oth.length)RTS.cmd(G,0,{a:'move',ids:oth,x:w[0],y:w[1]});col='#6fe0ff'}
     else if(t&&t.o===0&&t.b&&!t.done){RTS.cmd(G,0,{a:'resume',ids:ids.filter(function(i){return DEF[G.byId[i].k].worker}),t:t.id})}
     else RTS.cmd(G,0,{a:'move',ids:ids,x:w[0],y:w[1]});
   }
@@ -225,7 +230,11 @@ addEventListener('keydown',function(e){
 addEventListener('keyup',function(e){keys[e.key.toLowerCase()]=false});
 function idleWorker(){var ws=G.ents.filter(function(e){return e.o===0&&!e.dead&&e.k==='worker'&&!e.ord&&!e.building});if(!ws.length)return toast('Kein untätiger Arbeiter');var i=((idleWorker.i||0)+1)%ws.length;idleWorker.i=i;selectOnly([ws[i].id]);centerOn(ws[i].x,ws[i].y)}
 $('bIdle').onclick=function(){if(G)idleWorker()};
-$('bSpd').onclick=function(){speed=speed===1?1.5:speed===1.5?2:1;$('bSpd').textContent='×'+speed};
+var QN=['Niedrig','Mittel','Hoch'];try{var sq=localStorage.getItem('rts_q');if(sq!==null)GFX.quality=+sq}catch(e){}
+function qlabel(){$('bQ').textContent='✨ '+QN[GFX.quality]}qlabel();
+$('bQ').onclick=function(){GFX.quality=(GFX.quality+2)%3;try{localStorage.setItem('rts_q',GFX.quality)}catch(e){}qlabel();slow=0};
+var slow=0;
+$('bSpd').onclick=function(){speed=speed===1?1.5:speed===1.5?2:speed===2?.75:1;$('bSpd').textContent='×'+speed};
 $('bMenu').onclick=function(){if(G){paused=true;show('menu',true)}};
 /* ---------- Befehlskarte ---------- */
 function costTxt(d){return d.cost[0]+(d.cost[1]?' / '+d.cost[1]+'⛽':'')}
@@ -254,33 +263,38 @@ function cmdButtons(){
   }
   return out;
 }
-var tipEl=$('tip');
+var tipEl=$('tip'),lastCmdSig='',cmdFns=[],lastInfoH='';
+function setH(el,h){if(h===lastInfoH&&el.firstChild)return false;lastInfoH=h;el.innerHTML=h;return true}
 function renderCmd(){
-  var c=$('cmd'),btns=cmdButtons();c.innerHTML='';
+  var c=$('cmd'),btns=cmdButtons();
+  var sig=btns.map(function(o,i){return o?[i,o.label,o.sub||'',o.dis?1:0,o.key,(mode===o.mode||(mode&&mode.build&&o.label===DEF[mode.build].n))?1:0].join('~'):i+'-'}).join('|');
+  if(sig===lastCmdSig&&c.children.length===9){cmdFns=btns;return}
+  lastCmdSig=sig;cmdFns=btns;c.innerHTML='';
   for(var i=0;i<9;i++){var o=btns[i],el=document.createElement('button');
     if(!o){el.className='sec';el.style.opacity=.15;el.disabled=true;c.appendChild(el);continue}
     el.className=(mode===o.mode||(mode&&mode.build&&o.label===DEF[mode.build].n))?'on':'sec';el.disabled=!!o.dis;
     el.innerHTML='<span class="ic">'+o.ic+'</span>'+o.label+(o.sub?'<small>'+o.sub+'</small>':'')+'<kbd>'+(o.key==='escape'?'Esc':o.key==='backspace'?'←':o.key.toUpperCase())+'</kbd>';
-    (function(o,el){el.onclick=function(){A();o.on();renderCmd();renderInfo()};
+    (function(i,el){el.onpointerdown=function(ev){if(ev.button!==0)return;ev.preventDefault();var o=cmdFns[i];if(!o||o.dis)return;A();o.on();lastCmdSig='';renderCmd();renderInfo()};
+      var o=btns[i];
       el.onmouseenter=function(ev){tipEl.innerHTML=o.tip||('<b>'+o.label+'</b>');tipEl.style.display='block';var r=el.getBoundingClientRect();tipEl.style.left=Math.max(8,r.right-260)+'px';tipEl.style.top=(r.top-tipEl.offsetHeight-8)+'px'};
-      el.onmouseleave=function(){tipEl.style.display='none'}})(o,el);
+      el.onmouseleave=function(){tipEl.style.display='none'}})(i,el);
     c.appendChild(el)}
 }
 function renderInfo(){
   var el=$('info');pruneSel();var s=selList.map(function(i){return G.byId[i]});
-  if(!s.length){el.innerHTML='<h3>Nichts ausgewählt</h3><div class="st">Klicke auf eine Einheit oder ein Gebäude, oder ziehe einen Rahmen.<br>Tipp: Arbeiter auf Kristalle (💎) klicken lässt sie abbauen.</div>';return}
+  if(!s.length){setH(el,'<h3>Nichts ausgewählt</h3><div class="st">Klicke auf eine Einheit oder ein Gebäude, oder ziehe einen Rahmen.<br>Tipp: Arbeiter auf Kristalle (💎) klicken lässt sie abbauen.</div>');return}
   if(s.length===1){
     var e=s[0],d=DEF[e.k],h='';
-    if(e.k==='mineral'){el.innerHTML='<h3>💎 Kristallfeld</h3><div class="st">Vorrat: '+Math.round(e.amt)+'</div>';return}
-    if(e.k==='geyser'){el.innerHTML='<h3>⛽ Gasgeysir</h3><div class="st">Vorrat: '+Math.round(e.amt)+'<br>Baue eine Raffinerie darauf.</div>';return}
+    if(e.k==='mineral'){setH(el,'<h3>💎 Kristallfeld</h3><div class="st">Vorrat: '+Math.round(e.amt)+'</div>');return}
+    if(e.k==='geyser'){setH(el,'<h3>⛽ Gasgeysir</h3><div class="st">Vorrat: '+Math.round(e.amt)+'<br>Baue eine Raffinerie darauf.</div>');return}
     h='<h3>'+ICON[e.k]+' '+d.n+(e.o!==0?' <small style="color:#ff9a9a">(Gegner)</small>':'')+(e.b&&!e.done?' <small>(im Bau '+Math.round(e.prog/(d.bt*20)*100)+' %)</small>':'')+'</h3>';
     h+='<div class="hpb"><i style="width:'+Math.max(0,e.hp/e.maxhp*100)+'%"></i></div><div class="st">HP '+Math.ceil(e.hp)+' / '+e.maxhp+' · Panzerung '+(d.arm||0)+(d.dmg?' · Schaden '+d.dmg+(d.spl?' (Fläche)':'')+' · Reichweite '+d.rng:'')+(d.heal?' · Heilt '+d.heal+'/s':'')+(d.prov?' · +'+d.prov+' Versorgung':'')+(e.k==='worker'&&e.carry?'<br>Trägt '+e.carry+(e.ct?' Gas':' Kristalle'):'')+'</div>';
     if(e.b&&e.queue&&e.queue.length){h+='<div class="q">'+e.queue.map(function(q,i){return '<div class="mini" title="Klick: abbrechen" data-i="'+i+'">'+ICON[q.k]+(i===0?'<b style="width:'+(100-q.left/q.tot*100)+'%"></b>':'')+'</div>'}).join('')+'</div>'}
-    el.innerHTML=h;Array.prototype.forEach.call(el.querySelectorAll('.q .mini'),function(m){m.onclick=function(){RTS.cmd(G,0,{a:'cancel',id:e.id,i:+m.getAttribute('data-i')});uiDirty=true}});return;
+    if(setH(el,h))Array.prototype.forEach.call(el.querySelectorAll('.q .mini'),function(m){m.onpointerdown=function(){RTS.cmd(G,0,{a:'cancel',id:e.id,i:+m.getAttribute('data-i')});uiDirty=true}});return;
   }
   var h2='<h3>'+s.length+' ausgewählt</h3><div class="grid">';
   s.slice(0,48).forEach(function(e){h2+='<div class="mini" data-id="'+e.id+'">'+ICON[e.k]+'<i style="width:calc('+Math.max(0,e.hp/e.maxhp*100)+'% - 6px)"></i></div>'});
-  el.innerHTML=h2+'</div>';Array.prototype.forEach.call(el.querySelectorAll('.mini'),function(m){m.onclick=function(ev){var id=+m.getAttribute('data-id');if(ev.shiftKey){selList=selList.filter(function(i){return i!==id});pruneSel()}else selectOnly([id]);uiDirty=true}});
+  if(setH(el,h2+'</div>'))Array.prototype.forEach.call(el.querySelectorAll('.mini'),function(m){m.onpointerdown=function(ev){var id=+m.getAttribute('data-id');if(ev.shiftKey){selList=selList.filter(function(i){return i!==id});pruneSel()}else selectOnly([id]);uiDirty=true}});
 }
 function renderTop(){
   var P=G.players[0],sp=RTS.supply(G,0);
@@ -300,9 +314,10 @@ function loop(now){
     if(keys.arrowleft||keys.a&&!keys.control&&false)dx-=1;
     if(keys.arrowright)dx+=1;if(keys.arrowup)dy-=1;if(keys.arrowdown)dy+=1;
     if(keys.w)dy-=1;if(keys.s&&false)dy+=1;
-    if(mouse.in&&!drag){if(mouse.x<10)dx-=1;if(mouse.x>W-10)dx+=1;if(mouse.y<10)dy-=1;if(mouse.y>H-10)dy+=1}
+    if(mouse.in&&!drag){var ez=26;if(mouse.x<ez)dx-=1;if(mouse.x>W-ez)dx+=1;if(mouse.y<ez)dy-=1;if(mouse.y>H-ez)dy+=1}
     if(dx||dy){cam.cx+=dx*sp;cam.cy+=dy*sp;clampCam()}
   }
+  if(dt>.034&&!paused)slow++;else if(slow>0)slow--;if(slow>70&&GFX.quality>0){GFX.quality--;slow=0;qlabel();toast('Grafik automatisch auf „'+QN[GFX.quality]+'“ gesenkt (zu langsam)')}
   var alpha=Math.min(1,acc/50);
   GFX.consume(G,onEv);
   var view={cx:cam.cx,cy:cam.cy,z:cam.z,w:W,h:H,dpr:dpr};
@@ -315,6 +330,7 @@ function loop(now){
     if(k==='refinery'){var g=G.ents.filter(function(e){return e.k==='geyser'&&!e.ref&&Math.hypot(e.x-w[0],e.y-w[1])<60})[0];if(g){tx=g.tx;ty=g.ty}}
     var ws=ownSel().filter(function(e){return DEF[e.k].worker});GFX.ghost(cx,G,view,k,tx,ty,placeOk(k,tx,ty,ws),G.players[0].col)}
   cx.setTransform(1,0,0,1,0,0);
+  GFX.post(cx,now);
   GFX.minimap(mc,G,view,0,178);
   if(now-lastUI>250||uiDirty){lastUI=now;uiDirty=false;renderTop();renderCmd();renderInfo()}
   cv.style.cursor=mode?'crosshair':'default';
@@ -328,7 +344,7 @@ function endScreen(){
 }
 /* Debug/Test */
 window.__rts={get G(){return G},cam:cam,start:start,sel:function(){return selList},selectOnly:selectOnly,setMode:function(m){mode=m}};
-setupUI();resize();var mb=FX.muteBtn();mb.style.left='auto';mb.style.right='150px';mb.style.top='6px';requestAnimationFrame(loop);
+setupUI();resize();var mb=FX.muteBtn();mb.style.left='auto';mb.style.right='330px';mb.style.top='6px';requestAnimationFrame(loop);
 })();
 </script>
 <script src="site.js"></script>
