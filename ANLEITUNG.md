@@ -128,3 +128,4 @@ Neu: `public/kruemel.html`, `public/kruemel-core.js`. Geändert: `server.js`, `p
 - Eisreibung: `ZF.ice` in minigolf-core.js. Bahnen 19–26 sind die neuen großen. „Auswahl“ im Setup wählt Bahnen frei.
 - `FX.victory({key,me,title,sub})` in fx.js spielt Konfetti und Feuerwerk.
 - Kristallfront: `HPMUL`/`BHPMUL` in rts-core.js steuern die Haltbarkeit (Gefechtstempo).
+- Neue Minigolf-Elemente (minigolf-core.js, Bahnen als Daten): Zonen `belt`/`slope`/`wind`/`mud`/`ramp` (`d` = Richtung, `a` = Kraft, Wind mit `per`/`ph`), `wells:[{c,r,g}]` (g>0 zieht an, g<0 stößt ab), `gates:[{r,per,duty,ph}]` (Zeittore), `tp` mit `v` (Kanone), `fly` (nur für die KI: Sprungziel). Reibung: `ZF` ganz oben, Einlochgeschwindigkeit `SINKV`.
