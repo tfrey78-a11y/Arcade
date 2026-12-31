@@ -364,10 +364,10 @@ function frame(){
   var mb=me>=0?m.b[me]:null;
   if(mb&&myTurn(m)&&mb.st===0&&!mb.done&&phase==='play'){
     var w=toWorld(mx,my),ang=Math.atan2(w[1]-mb.y,w[0]-mb.x),pw=charging?Math.min(1,(now-chargeT)/1500):0;
-    var L=Math.min(230,Math.max(60,rayLen(m.c,mb,ang,230)));
-    cx.save();cx.lineCap='round';cx.strokeStyle='rgba(255,255,255,.9)';cx.lineWidth=2.6;cx.setLineDash([7,8]);cx.lineDashOffset=-now/40;
+    var L=Math.min(120,Math.max(40,rayLen(m.c,mb,ang,120)));
+    cx.save();cx.lineCap='round';var ag=cx.createLinearGradient(mb.x,mb.y,mb.x+Math.cos(ang)*L,mb.y+Math.sin(ang)*L);ag.addColorStop(0,'rgba(255,255,255,.9)');ag.addColorStop(1,'rgba(255,255,255,0)');cx.strokeStyle=ag;cx.lineWidth=2.6;cx.setLineDash([7,8]);cx.lineDashOffset=-now/40;
     cx.beginPath();cx.moveTo(mb.x+Math.cos(ang)*(MG.R+3),mb.y+Math.sin(ang)*(MG.R+3));cx.lineTo(mb.x+Math.cos(ang)*L,mb.y+Math.sin(ang)*L);cx.stroke();cx.setLineDash([]);
-    cx.fillStyle='rgba(255,255,255,.95)';cx.beginPath();cx.arc(mb.x+Math.cos(ang)*L,mb.y+Math.sin(ang)*L,3.2,0,6.2832);cx.fill();
+    
     if(charging){var len=14+pw*105,bx=mb.x-Math.cos(ang)*(MG.R+3),by=mb.y-Math.sin(ang)*(MG.R+3);
       cx.strokeStyle='hsl('+(120-120*pw)+',90%,52%)';cx.lineWidth=5.5;cx.beginPath();cx.moveTo(bx,by);cx.lineTo(bx-Math.cos(ang)*len,by-Math.sin(ang)*len);cx.stroke();
       cx.strokeStyle='rgba(255,255,255,.55)';cx.lineWidth=1.5;cx.stroke();

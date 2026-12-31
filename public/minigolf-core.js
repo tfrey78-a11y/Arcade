@@ -2,7 +2,7 @@
 (function(root){
 'use strict';
 var R=8,HR=13,W=1500,H=900,MAXV=960,SINKV=340;
-var ZF={grass:[150,.55],sand:[420,1.6],ice:[11,.045]};
+var ZF={grass:[75,.25],sand:[300,1.2],ice:[11,.045]};
 function rc(x0,y0,x1,y1){return [[x0,y0],[x1,y0],[x1,y1],[x0,y1]]}
 var C=[
 {n:'Anstoß',par:2,rect:[100,300,1300,600],walls:[[650,300,690,430],[900,470,940,600]],start:[170,450],hole:[1230,450]},
