@@ -49,6 +49,7 @@ label.ck{display:flex;gap:8px;align-items:flex-start;margin:6px 0;line-height:1.
   <div class="row"><span>Bahnen:</span><span class="row" id="nh"></span></div>
   <div id="pick" style="display:none"></div>
   <label class="ck"><input type="checkbox" id="oTurn"><span><b>Reihum spielen:</b> Einer nach dem anderen (wie früher). Ohne Haken schlagen alle gleichzeitig – der wilde Crazy-Modus.</span></label>
+  <label class="ck"><input type="checkbox" id="oRand"><span><b>Zufällige Reihenfolge:</b> Die bunt gemischten Bahnen kommen jedes Mal in anderer Reihenfolge. Ohne Haken: feste Reihenfolge vom Leichten zum Schweren.</span></label>
   <label class="ck"><input type="checkbox" id="oCol"><span><b>Bälle stoßen sich an:</b> Du kannst andere aus guter Position wegschieben (und sie dich).</span></label>
   <div class="sub" style="margin-top:6px">Zielen mit der Maus (gestrichelte Linie), Maustaste gedrückt halten baut Kraft auf (Linie hinter dem Ball), Loslassen schlägt. Esc oder Rechtsklick bricht ab. Wasser kostet einen Strafschlag. Reihum: Wer dran ist, hat 75 Sekunden. Im Crazy-Modus (alle gleichzeitig) haben die anderen 60 Sekunden, sobald der Erste im Loch ist.</div></div>
  <div class="row"><button class="sec" id="bEdit">🛠 Bahn-Editor</button><span class="sub" id="cuInfo"></span></div>
@@ -66,9 +67,9 @@ label.ck{display:flex;gap:8px;align-items:flex-start;margin:6px 0;line-height:1.
 'use strict';
 var $=function(i){return document.getElementById(i)};
 var NP=Lobby.params(),ONLINE=!!(NP.host||NP.join),HOST=!ONLINE||NP.host,GUEST=!!NP.join;
-var opts={bots:0,lvl:'mittel',holes:9,collide:true,turn:true,sel:null},lc=null,peers={},started=false,mySlot=0,setupNames=[],setupInfo=null;
+var opts={bots:0,lvl:'mittel',holes:9,collide:true,turn:true,sel:null,rand:true},lc=null,peers={},started=false,mySlot=0,setupNames=[],setupInfo=null;
 try{var sv=JSON.parse(localStorage.getItem('mg_opts')||'null');if(sv)for(var k in sv)if(k in opts)opts[k]=sv[k]}catch(e){}
-if(opts.holes>=39&&opts.holes!==999)opts.holes=999;
+if(opts.holes>=44&&opts.holes!==999)opts.holes=999;
 var COL=['#e53935','#1e88e5','#fdd835','#43a047','#fb8c00','#8e24aa','#00acc1','#ec407a'];
 var BN=['Karl','Heidi','Otto','Erna','Fritz','Lotte','Willi','Gerda'];
 var players=[],S=null,idx=0,nHoles=9,seq=[],phase='idle',betweenAt=0,tot=[],hist=[],holeMsgAt=0;
@@ -81,6 +82,7 @@ var LV={leicht:'Zielt ungenau und wählt oft schlechte Schläge.',mittel:'Rechne
 function setupUI(){
   var h=humans().length;if(h+opts.bots>8)opts.bots=8-h;
   $('oTurn').checked=GUEST&&setupInfo?setupInfo.turn:opts.turn;$('oTurn').disabled=GUEST;$('oTurn').onchange=function(){opts.turn=$('oTurn').checked;saveOpts();if(HOST)bcastSetup()};
+  $('oRand').checked=opts.rand;$('oRand').disabled=GUEST;$('oRand').onchange=function(){opts.rand=$('oRand').checked;saveOpts()};
   $('oCol').checked=opts.collide;$('oCol').disabled=GUEST;$('oCol').onchange=function(){opts.collide=$('oCol').checked;saveOpts();if(HOST)bcastSetup()};
   $('nb').innerHTML='<span>Anzahl:</span>';for(var n=0;n<=7;n++)(function(n){var b=document.createElement('button');b.textContent=n;b.className=(GUEST?(setupInfo&&setupInfo.bots):opts.bots)===n?'on':'sec';b.disabled=GUEST||h+n>8;b.onclick=function(){opts.bots=n;saveOpts();setupUI();if(HOST)bcastSetup()};$('nb').appendChild(b)})(n);
   Array.prototype.forEach.call($('lvl').children,function(b){b.className=b.getAttribute('data-l')===(GUEST&&setupInfo?setupInfo.lvl:opts.lvl)?'on':'';b.disabled=GUEST;b.onclick=function(){opts.lvl=b.getAttribute('data-l');saveOpts();setupUI();if(HOST)bcastSetup()}});
@@ -139,7 +141,7 @@ function startSeries(){
   hs.forEach(function(n,i){players.push({name:n,slot:slots[i],bot:false,c:COL[players.length]})});
   var b=BN.slice().sort(function(){return Math.random()-.5});
   for(var i=0;i<opts.bots&&players.length<8;i++)players.push({name:b.pop()+' (PC)',slot:-1,bot:true,c:COL[players.length]});
-  seq=opts.holes===0?selList().slice():MG.C.map(function(c,i){return i}).slice(0,Math.min(opts.holes,MG.C.length));nHoles=seq.length;tot=players.map(function(){return 0});hist=players.map(function(){return []});
+  seq=opts.holes===0?selList().slice():MG.C.map(function(c,i){return i}).filter(function(i){return !MG.C[i].custom});if(opts.holes!==0&&opts.rand&&opts.holes!==999){/* zufällige Auswahl, aber grob vom Leichten zum Schweren gemischt */seq=seq.sort(function(){return Math.random()-.5}).slice(0,Math.min(opts.holes,seq.length))}else if(opts.holes!==0&&opts.holes!==999)seq=seq.slice(0,Math.min(opts.holes,seq.length));if(opts.rand)seq=seq.sort(function(){return Math.random()-.5});nHoles=seq.length;tot=players.map(function(){return 0});hist=players.map(function(){return []});
   started=true;if(lc)lc.json({t:'start'});
   startHole(0);
   if(!loopT){lastT=performance.now();loopT=setInterval(tick,16)}
@@ -268,6 +270,8 @@ function buildCache(){
   CACHE.wood=mkPat(48,48,function(g){g.fillStyle='#8a5a2e';g.fillRect(0,0,48,48);for(var i=0;i<14;i++){g.strokeStyle='rgba(60,30,10,'+(.12+Math.random()*.15)+')';g.beginPath();var y=Math.random()*48;g.moveTo(0,y);g.lineTo(48,y+(Math.random()-.5)*5);g.stroke()}});
 }
 function rr(x0,y0,x1,y1,r){cx.beginPath();cx.moveTo(x0+r,y0);cx.arcTo(x1,y0,x1,y1,r);cx.arcTo(x1,y1,x0,y1,r);cx.arcTo(x0,y1,x0,y0,r);cx.arcTo(x0,y0,x1,y0,r);cx.closePath()}
+function drawVoid(x0,y0,x1,y1){
+  cx.save();cx.fillStyle='#0d1712';cx.fillRect(x0-2,y0-2,x1-x0+4,y1-y0+4);cx.globalAlpha=.5;cx.fillStyle=cx.createPattern(CACHE.wood,'repeat');cx.fillRect(x0,y0,x1-x0,y1-y0);cx.globalAlpha=1;cx.fillStyle='rgba(0,0,0,.55)';cx.fillRect(x0,y0,x1-x0,y1-y0);cx.strokeStyle='#b07a42';cx.lineWidth=5;cx.strokeRect(x0,y0,x1-x0,y1-y0);cx.strokeStyle='rgba(255,230,170,.5)';cx.lineWidth=1.5;cx.strokeRect(x0+3,y0+3,x1-x0-6,y1-y0-6);cx.restore()}
 function drawWall(x0,y0,x1,y1){
   cx.fillStyle='rgba(0,0,0,.35)';rr(x0+3,y0+6,x1+3,y1+6,4);cx.fill();
   var g=cx.createLinearGradient(0,y0,0,y1);g.addColorStop(0,'#b07a42');g.addColorStop(1,'#7a4c24');
@@ -333,6 +337,7 @@ function drawCourse(c,t,dopen){
   /* Wände */
   cx.save();var bw=22;
   drawWall(r[0]-bw,r[1]-bw,r[2]+bw,r[1]);drawWall(r[0]-bw,r[3],r[2]+bw,r[3]+bw);drawWall(r[0]-bw,r[1],r[0],r[3]);drawWall(r[2],r[1],r[2]+bw,r[3]);cx.restore();
+  (c.voids||[]).forEach(function(w){drawVoid(w[0],w[1],w[2],w[3])});
   (c.walls||[]).forEach(function(w){drawWall(w[0],w[1],w[2],w[3])});
   /* Tore und Schalter */
   (c.doors||[]).forEach(function(d,i){
@@ -462,13 +467,13 @@ addEventListener('resize',resize);addEventListener('beforeunload',function(){if(
 
 /* ================= Bahn-Editor ================= */
 var ed=null,testMode=false,testSave={};
-var TOOLS=[['wall','Wand','🧱','Wand: Rechteck aufziehen'],['water','Wasser','🌊','Wasser: Rechteck aufziehen (Ball versinkt)'],['sand','Sand','🏖','Sand: bremst stark'],['ice','Eis','🧊','Eis: rutschig'],['mud','Schlamm','🟫','Schlamm: bremst extrem'],['belt','Förderband','⏩','Förderband: Rechteck aufziehen, Richtung oben wählen'],['slope','Gefälle','↘','Gefälle: schiebt sanft in die gewählte Richtung'],['wind','Wind','💨','Wind: Böen im Takt, Richtung oben wählen'],['ramp','Rampe','🚀','Rampe: Ball fliegt in Richtung der Rampe über alles hinweg'],['bump','Bumper','🔴','Bumper: klicken'],['bar','Mühle','🌀','Drehende Mühle: klicken (Mittelpunkt)'],['sl','Schieber','↔','Schieber: Linie ziehen, er pendelt quer dazu'],['tp','Portal','🌌','Portal: erst Eingang, dann Ausgang klicken'],['att','Magnet +','🧲','Anziehendes Feld: klicken'],['rep','Magnet −','🔶','Abstoßendes Feld: klicken'],['door','Tor+Schalter','🚪','Tor: Rechteck aufziehen, danach den Schalter anklicken'],['gate','Zeittor','⏱','Zeittor: Rechteck aufziehen'],['start','Start','🟢','Startpunkt: klicken'],['hole','Loch','⛳','Loch: klicken'],['del','Radierer','🗑','Radierer: auf ein Element klicken']];
+var TOOLS=[['wall','Wand','🧱','Wand: Rechteck aufziehen'],['void','Aussparung','⬛','Aussparung: Rechteck aufziehen – schneidet Stücke aus der Bahn (L-, U- oder Ringform)'],['rot','Drehen','🔄','Drehen: ein Element mit Richtung (Förderband, Gefälle, Wind, Rampe) anklicken – es dreht sich um 90°'],['water','Wasser','🌊','Wasser: Rechteck aufziehen (Ball versinkt)'],['sand','Sand','🏖','Sand: bremst stark'],['ice','Eis','🧊','Eis: rutschig'],['mud','Schlamm','🟫','Schlamm: bremst extrem'],['belt','Förderband','⏩','Förderband: Rechteck aufziehen, Richtung oben wählen'],['slope','Gefälle','↘','Gefälle: schiebt sanft in die gewählte Richtung'],['wind','Wind','💨','Wind: Böen im Takt, Richtung oben wählen'],['ramp','Rampe','🚀','Rampe: Ball fliegt in Richtung der Rampe über alles hinweg'],['bump','Bumper','🔴','Bumper: klicken'],['bar','Mühle','🌀','Drehende Mühle: klicken (Mittelpunkt)'],['sl','Schieber','↔','Schieber: Linie ziehen, er pendelt quer dazu'],['tp','Portal','🌌','Portal: erst Eingang, dann Ausgang klicken'],['att','Magnet +','🧲','Anziehendes Feld: klicken'],['rep','Magnet −','🔶','Abstoßendes Feld: klicken'],['door','Tor+Schalter','🚪','Tor: Rechteck aufziehen, danach den Schalter anklicken'],['gate','Zeittor','⏱','Zeittor: Rechteck aufziehen'],['start','Start','🟢','Startpunkt: klicken'],['hole','Loch','⛳','Loch: klicken'],['del','Radierer','🗑','Radierer: auf ein Element klicken']];
 var RECTT={wall:1,water:1,sand:1,ice:1,mud:1,belt:1,slope:1,wind:1,ramp:1,gate:1,door:1};
 var ZK={water:1,sand:1,ice:1,mud:1,belt:1,slope:1,wind:1,ramp:1};
 var DIRS=[[1,0,'→'],[0,1,'↓'],[-1,0,'←'],[0,-1,'↑']],SZ=[[100,250,1300,650],[100,150,1300,750],[60,100,1440,800],[60,60,1440,840]],DCOL=['#e53935','#1e88e5','#43a047','#fdd835','#8e24aa','#fb8c00'];
 function edMsg(t){$('edMsg').textContent=t}
-function edNew(){return {n:'Meine Bahn',par:4,rect:SZ[1].slice(),walls:[],zones:[],bump:[],bars:[],sl:[],tp:[],wells:[],doors:[],gates:[],start:[170,450],hole:[1230,450],id:''}}
-function edFrom(c){var d=MG.slim(c);['walls','zones','bump','bars','sl','tp','wells','doors','gates'].forEach(function(k){d[k]=d[k]||[]});delete d.fly;return d}
+function edNew(){return {n:'Meine Bahn',par:4,rect:SZ[1].slice(),walls:[],voids:[],zones:[],bump:[],bars:[],sl:[],tp:[],wells:[],doors:[],gates:[],start:[170,450],hole:[1230,450],id:''}}
+function edFrom(c){var d=MG.slim(c);['walls','voids','zones','bump','bars','sl','tp','wells','doors','gates'].forEach(function(k){d[k]=d[k]||[]});delete d.fly;return d}
 function cuSaveAll(){var a=MG.C.filter(function(c){return c.custom}).map(function(c){return MG.slim(c)});try{localStorage.setItem('mg_custom',JSON.stringify(a))}catch(e){}cuInfo()}
 function cuInfo(){var n=MG.C.filter(function(c){return c.custom}).length;$('cuInfo').textContent=n?n+' eigene Bahn'+(n>1?'en':'')+' gespeichert (in „Auswahl“ wählbar)':'Eigene Bahnen bauen und lokal speichern'}
 try{JSON.parse(localStorage.getItem('mg_custom')||'[]').forEach(function(d){MG.addCustom(d)})}catch(e){}
@@ -486,9 +491,13 @@ function edFields(){var d=ed.def;d.n=($('edName').value||'Meine Bahn').slice(0,3
 function edSnap(v){return Math.round(v/10)*10}
 function edPt(e){var w=toWorld(e.clientX,e.clientY),r=ed.def.rect;return [edSnap(Math.max(r[0],Math.min(r[2],w[0]))),edSnap(Math.max(r[1],Math.min(r[3],w[1])))]}
 function segD(p,a,b){var dx=b[0]-a[0],dy=b[1]-a[1],l=dx*dx+dy*dy,t=l?Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/l)):0;return Math.hypot(p[0]-a[0]-dx*t,p[1]-a[1]-dy*t)}
+function edRotate(w){
+  var c=ed.def,z=null;for(var i=c.zones.length-1;i>=0;i--){var q=c.zones[i];if(q.d&&w[0]>=q.r[0]&&w[0]<=q.r[2]&&w[1]>=q.r[1]&&w[1]<=q.r[3]){z=q;break}}
+  if(!z){edMsg('Hier ist nichts mit Richtung. Klicke auf ein Förderband, Gefälle, Wind oder eine Rampe.');return}
+  edPush();var k=0;DIRS.forEach(function(d,j){if(d[0]===z.d[0]&&d[1]===z.d[1])k=j});k=(k+1)%4;z.d=[DIRS[k][0],DIRS[k][1]];edMsg('Richtung jetzt '+DIRS[k][2])}
 function edErase(w){
   var c=ed.def;function inR(r){return w[0]>=r[0]&&w[0]<=r[2]&&w[1]>=r[1]&&w[1]<=r[3]}function near(p,d){return Math.hypot(p[0]-w[0],p[1]-w[1])<d}
-  var T=[['bump',function(b){return near(b,b[2]+8)}],['bars',function(b){return near(b.c,40)}],['sl',function(b){return segD(w,b.a,b.b)<16}],['tp',function(t){return near(t.a,22)||near(t.b,22)}],['wells',function(q){return near(q.c,26)}],['doors',function(d){return inR(d.r)||near(d.sw,26)}],['gates',function(g){return inR(g.r)}],['zones',function(z){return inR(z.r)}],['walls',inR]];
+  var T=[['bump',function(b){return near(b,b[2]+8)}],['bars',function(b){return near(b.c,40)}],['sl',function(b){return segD(w,b.a,b.b)<16}],['tp',function(t){return near(t.a,22)||near(t.b,22)}],['wells',function(q){return near(q.c,26)}],['doors',function(d){return inR(d.r)||near(d.sw,26)}],['gates',function(g){return inR(g.r)}],['zones',function(z){return inR(z.r)}],['walls',inR],['voids',inR]];
   for(var i=0;i<T.length;i++){var a=c[T[i][0]];for(var j=a.length-1;j>=0;j--)if(T[i][1](a[j])){edPush();a.splice(j,1);return}}
 }
 function edRect(tool,a,b){
@@ -498,6 +507,7 @@ function edRect(tool,a,b){
   if(tool==='door'){ed.pendDoor=r;edMsg('Jetzt den Schalter anklicken (Ball darüber öffnet das Tor).');return}
   edPush();
   if(tool==='wall')c.walls.push(r);
+  else if(tool==='void')c.voids.push(r);
   else if(tool==='gate')c.gates.push({r:r,per:5,duty:.5,ph:(c.gates.length*1.7)%5});
   else{var z={k:tool,r:r};if(tool==='belt'||tool==='slope'||tool==='wind'||tool==='ramp')z.d=ed.dir.slice();if(tool==='wind'){z.per=4;z.ph=(c.zones.filter(function(q){return q.k==='wind'}).length*2)%4}c.zones.push(z)}
 }
@@ -506,6 +516,7 @@ function edDown(w){
   if(ed.pendDoor){edPush();c.doors.push({r:ed.pendDoor,sw:w,c:DCOL[c.doors.length%DCOL.length]});ed.pendDoor=null;edMsg('Tor gesetzt.');return}
   if(RECTT[t]||t==='sl'){ed.p0=w;ed.cur=w;return}
   if(t==='del'){edErase(w);return}
+  if(t==='rot'){edRotate(w);return}
   if(t==='tp'){if(!ed.tpA){ed.tpA=w;edMsg('Jetzt den Ausgang des Portals klicken.')}else{edPush();c.tp.push({a:ed.tpA,b:w});ed.tpA=null;edMsg('Portal gesetzt.')}return}
   edPush();
   if(t==='bump')c.bump.push([w[0],w[1],26]);

@@ -22,6 +22,7 @@ h1{font-size:clamp(34px,7vw,60px);letter-spacing:.04em;color:#ffe9a6;text-shadow
 #res{position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:8;background:rgba(0,0,0,.55);padding:12px}
 #res.on{display:flex}#res .card2{background:#1b1d52;text-align:center;max-width:440px}
 .rbtns{margin-top:10px}
+#pz{position:fixed;right:8px;top:6px;z-index:9;display:none;padding:4px 12px}#pz.on{display:block}
 #lvx{z-index:99}.fxmute{left:104px!important;top:6px!important}
 </style></head><body>
 <div id="setup" class="scr on">
@@ -31,10 +32,11 @@ h1{font-size:clamp(34px,7vw,60px);letter-spacing:.04em;color:#ffe9a6;text-shadow
  <div class="card2"><h3>Schwierigkeit</h3>
   <div class="row" id="df"><button data-d="leicht">Leicht</button><button data-d="normal">Normal</button><button data-d="schwer">Schwer</button></div>
   <div class="sub" id="dfInfo" style="margin-top:6px"></div></div>
+ <div class="card2" id="lvCard"><h3>Labyrinth</h3><div class="row"><span>Start bei Labyrinth</span><select id="lvSel" style="font:inherit;padding:6px;border-radius:8px"></select></div><div class="row" style="margin-top:8px"><button id="bCont" style="display:none">Fortsetzen</button></div><div class="sub" id="lvInfo" style="margin-top:6px"></div></div>
  <div class="card2"><h3>So geht es</h3><div class="sub" style="line-height:1.45">Steuern mit den Pfeiltasten oder WASD, am Handy durch Wischen. Jeder Krümel gibt 10 Punkte. Ein <b>Zuckerstern</b> macht die Käfer kurz ängstlich: Dann kannst du sie fangen (200, 400, 800, 1600 Punkte), und sie laufen als Augen nach Hause. Hin und wieder huscht Obst durchs Labyrinth, das Extrapunkte bringt. Jeder Spieler hat 3 Leben und eigene Punkte, alle sammeln dieselben Krümel. Ist ein Labyrinth leer, kommt ein neues, etwas schnelleres. Die Tunnel am Rand führen auf die andere Seite. Alle 10.000 Punkte gibt es ein Extraleben.</div></div>
  <div class="row"><button id="bStart">Spiel starten</button><button class="sec" id="bBack">Zurück zur Spielhalle</button></div>
 </div>
-<canvas id="cv"></canvas>
+<canvas id="cv"></canvas><button id="pz" class="sec" title="Pause (P)">⏸ Pause</button>
 <div id="hud"></div>
 <div id="res"><div class="card2" id="resBox"></div></div>
 <script src="lobbyclient.js"></script>
@@ -47,14 +49,34 @@ var $=function(i){return document.getElementById(i)};
 var NP=Lobby.params(),ONLINE=!!(NP.host||NP.join),HOST=!ONLINE||NP.host,GUEST=!!NP.join;
 var opts={diff:'normal'},lc=null,peers={},started=false,mySlot=0,setupNames=[],setupDiff=null;
 try{var sv=JSON.parse(localStorage.getItem('kr_opts')||'null');if(sv&&sv.diff)opts.diff=sv.diff}catch(e){}
+var unl=1,saved=null,startLvl=1;
+try{unl=Math.max(1,parseInt(localStorage.getItem('kr_lvl')||'1',10)||1)}catch(e){}
+function readSave(){try{var d=JSON.parse(localStorage.getItem('kr_save')||'null');saved=d&&d.lvl>0&&d.p&&d.p.length?d:null}catch(e){saved=null}}
+readSave();
+function saveProg(){
+  if(!HOST||!G)return;
+  try{
+    if(G.lvl>unl){unl=G.lvl;localStorage.setItem('kr_lvl',String(unl))}
+    if(players.length===1&&!ONLINE){var p=G.players[0];localStorage.setItem('kr_save',JSON.stringify({lvl:G.lvl,diff:G.diff,p:[{score:p.score,lives:Math.max(1,p.lives),nl:p.nl}]}))}
+  }catch(e){}
+}
+function clearSave(){try{localStorage.removeItem('kr_save')}catch(e){}saved=null}
 var COL=['#ff9f43','#48b4ff','#7ee06b','#ff7bd0'],BC=['#ef5350','#ec407a','#26c6da','#ffa726'];
 var WALL=[['#4fc3f7','#0f2a55'],['#ff8a65','#40201a'],['#aed581','#1e3a22'],['#ce93d8','#33204a']];
-var G=null,players=[],me=-1,phase='idle',loopT=null,lastT=0,acc=0,snapAcc=0,evq=[],lvlSent=0,popups=[],prevSnap=null,curSnap=null,snapAt=0,GM=null,lastDir=-1;
+var GPZ=false,sm={p:[],b:[]},smT=0,G=null,players=[],me=-1,phase='idle',loopT=null,lastT=0,acc=0,snapAcc=0,evq=[],lvlSent=0,popups=[],prevSnap=null,curSnap=null,snapAt=0,GM=null,lastDir=-1;
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function show(id,on){$(id).classList[on?'add':'remove']('on')}
 function humans(){var a=[NP.name||'Du'];Object.keys(peers).sort().forEach(function(s){a.push(peers[s])});return a}
 var DI={leicht:'Drei Käfer am Anfang, etwas langsamer, Sterne wirken lange.',normal:'Vier Käfer, ausgewogen.',schwer:'Mehr und schnellere Käfer, Sterne wirken kurz.'};
-function setupUI(){
+function lvUI(){
+  var sel=$('lvSel'),o='',i;for(i=1;i<=unl;i++)o+='<option value="'+i+'"'+(i===startLvl?' selected':'')+'>Labyrinth '+i+'</option>';
+  sel.innerHTML=o;sel.onchange=function(){startLvl=+sel.value};sel.disabled=GUEST;
+  $('lvCard').style.display=GUEST?'none':'';
+  var bc=$('bCont');var ok=saved&&!ONLINE;bc.style.display=ok?'':'none';
+  if(ok){bc.textContent='Fortsetzen (Labyrinth '+saved.lvl+', '+saved.p[0].score+' Punkte)';bc.onclick=function(){FX.unlock();A();startSeries(true)}}
+  $('lvInfo').textContent=unl>1?'Freigespielt bis Labyrinth '+unl+'. Du kannst bei jedem freigespielten Labyrinth beginnen.':'Schaffst du ein Labyrinth, wird das nächste freigeschaltet.';
+}
+function setupUI(){lvUI();
   var d=GUEST&&setupDiff?setupDiff:opts.diff;
   Array.prototype.forEach.call($('df').children,function(b){b.className=b.getAttribute('data-d')===d?'on':'';b.disabled=GUEST;b.onclick=function(){opts.diff=b.getAttribute('data-d');try{localStorage.setItem('kr_opts',JSON.stringify(opts))}catch(e){}setupUI();if(HOST)bcastSetup()}});
   $('dfInfo').textContent=DI[d];
@@ -89,46 +111,66 @@ function connect(){
 }
 function setMe(){me=-1;players.forEach(function(p,i){if(p.slot===(HOST?0:mySlot))me=i})}
 /* ---------- Host ---------- */
-function startSeries(){
+function startSeries(cont){
   var hs=humans(),slots=[0].concat(Object.keys(peers).sort().map(Number));players=hs.map(function(n,i){return {name:n,slot:slots[i],c:COL[i]}});
-  G=KR.newGame(players.length,opts.diff,hs);started=true;if(lc)lc.json({t:'start'});setMe();lvlSent=0;popups=[];
+  if(cont&&saved){opts.diff=saved.diff||opts.diff}
+  G=KR.newGame(players.length,opts.diff,hs,cont&&saved?saved.lvl:startLvl,cont&&saved?saved.p:null);started=true;if(lc)lc.json({t:'start'});setMe();lvlSent=0;popups=[];
   enterGame();sendLevel();
   if(!loopT){lastT=performance.now();loopT=setInterval(tick,16)}
 }
-function sendLevel(){lvlSent=G.lvl;netSend({k:'lvl',lvl:G.lvl,players:players});popups=[]}
+function sendLevel(){lvlSent=G.lvl;saveProg();netSend({k:'lvl',lvl:G.lvl,players:players});popups=[]}
 function tick(){
   var now=performance.now(),dt=Math.min(.1,(now-lastT)/1000);lastT=now;if(!G||!started)return;
+  if(G.paused){snapAcc+=dt;if(snapAcc>=.2){snapAcc=0;sendSnap()}return}
   acc+=dt;var n=0;while(acc>=1/60&&n++<8){KR.step(G,1/60);acc-=1/60;if(G.lvl!==lvlSent)sendLevel()}
   if(G.ev.length)G.ev.forEach(function(e){playEv(e)});
-  snapAcc+=dt;if(snapAcc>=.05||G.over){snapAcc=0;sendSnap()}
+  snapAcc+=dt;if(snapAcc>=.033||G.over){snapAcc=0;sendSnap()}
   if(G.over&&phase!=='over'){phase='over';showOver()}
 }
 var MC={house:0,scatter:1,chase:2,fright:3,eyes:4,leaving:5};
 function sendSnap(){
   var r=function(v){return Math.round(v*100)/100};
-  var m={k:'v',s:G.state,st:Math.round(G.stT*10)/10,lvl:G.lvl,fr:Math.round(G.fright*10)/10,
+  var m={k:'v',pz:G.paused?1:0,s:G.state,st:Math.round(G.stT*10)/10,lvl:G.lvl,fr:Math.round(G.fright*10)/10,
     p:G.players.map(function(p){return [r(p.x),r(p.y),p.dir,p.lives,p.score,p.st==='alive'?0:p.st==='dead'?1:2,p.inv>0?1:0]}),
-    b:G.bees.map(function(b){return [r(b.x),r(b.y),b.dir,MC[b.mode],b.kind]}),
+    b:G.bees.map(function(b){return [r(b.x),r(b.y),b.dir,MC[KR.bmode(G,b)],b.kind]}),
     f:G.fruit?[r(G.fruit.x),r(G.fruit.y),G.fruit.kind]:0,ate:G.ate,ev:G.ev};
   G.ate=[];G.ev=[];netSend(m);
 }
 /* ---------- Gast ---------- */
-function guestLevel(lvl){
+function guestLevel(lvl){sm={p:[],b:[]};
   var mz=KR.genMaze(1000+lvl*37);GM={lvl:lvl,m:mz,dots:Uint8Array.from(mz.dots)};prevSnap=curSnap=null;
 }
 function onSnap(m){
   if(!GM)return;m.ate.forEach(function(id){GM.dots[id]=0});m.ev.forEach(playEv);
-  prevSnap=curSnap;curSnap=m;snapAt=performance.now();if(m.s==='over'&&phase!=='over'){phase='over';showOver()}
+  prevSnap=curSnap;curSnap=m;snapAt=performance.now();GPZ=!!m.pz;if(m.s==='over'&&phase!=='over'){phase='over';showOver()}
 }
 function view(){
   if(HOST&&G){return {m:G.m,dots:G.dots,lvl:G.lvl,state:G.state,stT:G.stT,fr:G.fright,
     p:G.players.map(function(p){return {x:p.x,y:p.y,dir:p.dir,lives:p.lives,score:p.score,st:p.st==='alive'?0:p.st==='dead'?1:2,inv:p.inv>0,deadT:p.deadT}}),
-    b:G.bees.map(function(b){return {x:b.x,y:b.y,dir:b.dir,mode:MC[b.mode],kind:b.kind}}),f:G.fruit}}
-  if(GM&&curSnap){var k=prevSnap?Math.min(1,(performance.now()-snapAt)/50):1;
-    function lerp(a,b){var d=b-a;if(Math.abs(d)>8)return b;return a+d*k}
-    return {m:GM.m,dots:GM.dots,lvl:curSnap.lvl,state:curSnap.s,stT:curSnap.st,fr:curSnap.fr,
-      p:curSnap.p.map(function(a,i){var q=prevSnap&&prevSnap.p[i]||a;return {x:lerp(q[0],a[0]),y:lerp(q[1],a[1]),dir:a[2],lives:a[3],score:a[4],st:a[5],inv:!!a[6],deadT:0}}),
-      b:curSnap.b.map(function(a,i){var q=prevSnap&&prevSnap.b[i]||a;return {x:lerp(q[0],a[0]),y:lerp(q[1],a[1]),dir:a[2],mode:a[3],kind:a[4]}}),
+    b:G.bees.map(function(b){return {x:b.x,y:b.y,dir:b.dir,mode:MC[KR.bmode(G,b)],kind:b.kind}}),f:G.fruit,pz:G.paused}}
+  if(GM&&curSnap){
+    var nowT=performance.now(),dtp=Math.min(.1,(nowT-(smT||nowT))/1000);smT=nowT;
+    var age=Math.min(.12,(nowT-snapAt)/1000),kk=1-Math.exp(-dtp*16),paused=GPZ;
+    var SPD=[0,0,0,0,0,0];
+    function ext(x,y,dir,dist){
+      if(dir<0||dist<=0)return [x,y];
+      var dx=KR.DX[dir],dy=KR.DY[dir],nx=x+dx*dist,ny=y+dy*dist;
+      var edge=dx?(dx>0?Math.ceil(x-1e-6):Math.floor(x+1e-6)):(dy>0?Math.ceil(y-1e-6):Math.floor(y+1e-6));
+      var cx0=Math.round(x),cy0=Math.round(y);
+      if(dx&&Math.abs(y-cy0)<1e-3){ if(!KR.pass(GM.m,edge+dx,cy0,false)&&((dx>0&&nx>edge)||(dx<0&&nx<edge)))return [edge,y] }
+      else if(dy&&Math.abs(x-cx0)<1e-3){ if(!KR.pass(GM.m,cx0,edge+dy,false)&&((dy>0&&ny>edge)||(dy<0&&ny<edge)))return [x,edge] }
+      return [nx,ny];
+    }
+    function follow(arr,i,tx,ty){
+      var s=arr[i];
+      if(!s||Math.abs(s.x-tx)>3||Math.abs(s.y-ty)>3||curSnap.s!=='play'&&curSnap.s!=='ready'){arr[i]={x:tx,y:ty};return arr[i]}
+      s.x+=(tx-s.x)*kk;s.y+=(ty-s.y)*kk;return s;
+    }
+    var sp=KR.speeds({diff:opts.diff,lvl:curSnap.lvl});
+    var live=curSnap.s==='play'&&!paused;
+    return {m:GM.m,dots:GM.dots,lvl:curSnap.lvl,state:curSnap.s,stT:curSnap.st,fr:curSnap.fr,pz:paused,
+      p:curSnap.p.map(function(a,i){var t=live&&a[5]===0?ext(a[0],a[1],a[2],sp.p*age):[a[0],a[1]],s=follow(sm.p,i,t[0],t[1]);return {x:s.x,y:s.y,dir:a[2],lives:a[3],score:a[4],st:a[5],inv:!!a[6],deadT:0}}),
+      b:curSnap.b.map(function(a,i){var bv=a[3]===3?sp.f:a[3]===4?sp.e:a[3]===5?4.5:sp.b,t=live&&a[3]!==0?ext(a[0],a[1],a[2],bv*age):[a[0],a[1]],s=follow(sm.b,i,t[0],t[1]);return {x:s.x,y:s.y,dir:a[2],mode:a[3],kind:a[4]}}),
       f:curSnap.f?{x:curSnap.f[0],y:curSnap.f[1],kind:curSnap.f[2]}:null}}
   return null;
 }
@@ -153,6 +195,13 @@ function sendDir(d){
   if(d<0||started===false)return;FX.unlock();A();if(ac&&ac.state==='suspended')ac.resume();
   if(HOST&&!GUEST){if(G&&me>=0)KR.setDir(G,me,d)}else if(lc&&d!==lastDir)lc.raw('i'+JSON.stringify({d:d}));lastDir=d;
 }
+function togglePause(){
+  if(!started||phase!=='play')return;
+  if(HOST){if(G&&!G.over){G.paused=!G.paused;sendSnap()}}
+}
+$('pz').onclick=function(){togglePause();$('pz').blur()};
+addEventListener('keydown',function(e){if((e.code==='KeyP'||e.code==='Escape')&&$('cv').classList.contains('on')){e.preventDefault();togglePause()}});
+document.addEventListener('visibilitychange',function(){if(document.hidden&&HOST&&G&&!ONLINE&&!G.over&&G.state==='play')G.paused=true});
 var KEYS={ArrowRight:0,KeyD:0,ArrowDown:1,KeyS:1,ArrowLeft:2,KeyA:2,ArrowUp:3,KeyW:3};
 addEventListener('keydown',function(e){if(e.code in KEYS&&$('cv').classList.contains('on')){e.preventDefault();sendDir(KEYS[e.code])}});
 var tx0=0,ty0=0,sw=false;
@@ -242,21 +291,22 @@ function frame(){
   popups=popups.filter(function(p){p.l-=.016;if(p.l<=0)return false;var q=P(p.x,p.y-(1.1-p.l)*1.2);cx.globalAlpha=Math.min(1,p.l*2);cx.font='800 '+Math.floor(T*.7)+'px system-ui';cx.textAlign='center';cx.fillStyle=p.c;cx.fillText(p.t,q[0],q[1]);cx.globalAlpha=1;return true});
   /* Hinweise */
   var msg=null;if(v.state==='ready')msg='Labyrinth '+v.lvl;else if(v.state==='clear')msg='Geschafft!';
-  var mp=me>=0?v.p[me]:null;if(mp&&mp.st===2&&v.state==='play')msg='Du bist raus – zuschauen';
+  if(v.pz)msg=HOST?'Pause – P oder Knopf zum Weiterspielen':'Pause (Gastgeber)';
+  var mp=me>=0?v.p[me]:null;if(!v.pz&&mp&&mp.st===2&&v.state==='play')msg='Du bist raus – zuschauen';
   if(msg){cx.font='800 '+Math.floor(T*1.3)+'px system-ui';cx.textAlign='center';cx.fillStyle='rgba(0,0,0,.6)';cx.fillText(msg,VW/2+2,OY+T*16.6+2);cx.fillStyle='#ffe9a6';cx.fillText(msg,VW/2,OY+T*16.6)}
   /* Anzeige oben */
   var h='';v.p.forEach(function(p,i){h+='<div class="pcard" style="border-color:'+COL[i]+'">'+esc(players[i].name.slice(0,10))+(i===me?' (du)':'')+' <b>'+p.score+'</b><small>'+(p.lives>0?'♥'.repeat(Math.min(p.lives,6)):'✕')+'</small></div>'});
   h='<div class="pcard" style="border-color:#888">Labyrinth '+v.lvl+'</div>'+h;
   if(h!==$('hud').getAttribute('data-h')){$('hud').innerHTML=h;$('hud').setAttribute('data-h',h)}
 }
-function enterGame(){show('setup',false);cv.classList.add('on');show('hud',true);show('res',false);started=true;phase='play';mkey='';resize()}
-function showOver(){
+function enterGame(){$('pz').classList[HOST?'add':'remove']('on');show('setup',false);cv.classList.add('on');show('hud',true);show('res',false);started=true;phase='play';mkey='';resize()}
+function showOver(){if(HOST)clearSave();
   var v=view();if(!v)return;var order=v.p.map(function(p,i){return i}).sort(function(a,b){return v.p[b].score-v.p[a].score});
   if(v.p.length>1)FX.victory({key:'kr'+v.p.map(function(p){return p.score}).join(',')+v.lvl,me:order[0]===me,title:order[0]===me?'Du hast gewonnen!':esc(players[order[0]].name)+' gewinnt!',sub:v.p[order[0]].score+' Punkte'});
   $('resBox').innerHTML='<h3 style="font-size:22px">Spiel vorbei</h3><div style="text-align:left;margin:8px auto;display:inline-block">'+order.map(function(i,k){return '<div style="'+(k===0?'font-size:20px;font-weight:700':'')+'">'+(k===0&&v.p.length>1?'🏆 ':(k+1)+'. ')+esc(players[i].name)+(i===me?' (du)':'')+' – <b>'+v.p[i].score+'</b></div>'}).join('')+'</div><div class="sub">Erreichtes Labyrinth: '+v.lvl+'</div><div class="row rbtns" style="justify-content:center">'+(HOST?'<button id="bAgain">Neues Spiel</button><button class="sec" id="bEnd">Zur Einstellung</button>':'<span class="sub">Der Gastgeber startet ein neues Spiel.</span>')+'</div>';
-  show('res',true);if($('bAgain'))$('bAgain').onclick=function(){phase='play';show('res',false);startSeries()};if($('bEnd'))$('bEnd').onclick=function(){if(lc){netSend({k:'end'});lc.json({t:'open'})}backToSetup()};
+  show('res',true);if($('bAgain'))$('bAgain').onclick=function(){phase='play';show('res',false);startSeries(false)};if($('bEnd'))$('bEnd').onclick=function(){if(lc){netSend({k:'end'});lc.json({t:'open'})}backToSetup()};
 }
-function backToSetup(){started=false;G=null;GM=null;prevSnap=curSnap=null;phase='idle';players=[];cv.classList.remove('on');show('hud',false);show('res',false);show('setup',true);setupUI()}
+function backToSetup(){$('pz').classList.remove('on');GPZ=false;started=false;G=null;GM=null;prevSnap=curSnap=null;phase='idle';players=[];cv.classList.remove('on');show('hud',false);show('res',false);show('setup',true);setupUI()}
 $('bBack').onclick=function(){if(lc)lc.close();location.href='./#'+(ONLINE?'multi':'single')};
 $('bStart').onclick=function(){FX.unlock();A();startSeries()};
 addEventListener('resize',resize);addEventListener('beforeunload',function(){if(lc)lc.close()});

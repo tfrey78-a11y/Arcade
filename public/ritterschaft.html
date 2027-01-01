@@ -1,0 +1,355 @@
+<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Zoff am Königshof – Intrigen und Duelle bei Hofe, 4 bis 8 Spieler</title>
+<meta name="description" content="Kostenloses Kartenspiel im Browser: König, Ritter, Gesetzlose und Söldner im Mittelalter. Viele Figuren, Karten und schaltbare Erweiterungen. 4 bis 8 Spieler, allein oder online.">
+<link rel="canonical" href="https://arcade-i7qw.onrender.com/ritterschaft.html">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Spielhalle"><meta property="og:title" content="Zoff am Königshof – Intrigen und Duelle bei Hofe"><meta property="og:description" content="Versteckte Rollen, 40 Figuren, viele Karten und Ereignisse – 4 bis 8 Spieler."><meta property="og:url" content="https://arcade-i7qw.onrender.com/ritterschaft.html"><meta property="og:image" content="https://arcade-i7qw.onrender.com/og-image.png">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;color:#f3e7cf;font-family:'Segoe UI',system-ui,Arial,sans-serif;-webkit-user-select:none;user-select:none}
+body{overflow:hidden;background:radial-gradient(ellipse at 50% 40%,#3b3326 0,#221b12 60%,#0e0a06 100%)}
+button{font:inherit;cursor:pointer;color:#fff;background:linear-gradient(#8a6a2a,#5a4012);border:1px solid #d9b96a;border-radius:9px;padding:7px 14px;font-weight:700;box-shadow:0 2px 6px #0006}
+button:hover{filter:brightness(1.15)}button.sec{background:linear-gradient(#4a3a28,#2a2016);border-color:#8a7350}button.on{background:linear-gradient(#f1d27a,#c8982c);color:#2a1606}button:disabled{opacity:.4;cursor:default}
+h1{font-family:Georgia,serif;font-size:clamp(32px,6vw,58px);color:#ffe3a0;text-shadow:0 3px 14px #000a;letter-spacing:.04em}
+.scr{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;gap:12px;padding:16px 10px;overflow-y:auto;text-align:center;z-index:5}.scr.on{display:flex}.scr>:first-child{margin-top:auto}.scr>:last-child{margin-bottom:auto}
+.card2{background:rgba(15,10,5,.6);border:1px solid #9c7b45;border-radius:12px;padding:12px 16px;max-width:620px;width:100%;text-align:left}.card2 h3{color:#ffe3a0;font-family:Georgia,serif;margin-bottom:6px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.sub{opacity:.78;font-size:14px}
+label.ck{display:flex;gap:8px;margin:6px 0;cursor:pointer;line-height:1.3}label.ck input{margin-top:3px;width:18px;height:18px;accent-color:#e8b923}
+#tbl{position:fixed;inset:0;display:none;flex-direction:column;z-index:2}#tbl.on{display:flex}
+#opps{display:flex;justify-content:center;gap:8px;padding:30px 6px 0;flex-wrap:wrap}
+.opp{background:rgba(10,7,3,.65);border:1px solid #7a6240;border-radius:10px;padding:5px 8px;min-width:128px;max-width:200px;text-align:center;font-size:13px;position:relative}
+.opp.act{border-color:#ffe07a;box-shadow:0 0 14px #ffd87a99}.opp.dead{opacity:.45}.opp.tg{border-color:#7dffb0;box-shadow:0 0 16px #7dffb0aa;cursor:pointer}.opp.tg:hover{background:rgba(40,80,50,.7)}
+.hp{letter-spacing:1px;font-size:14px}.hp b{color:#e0384f}.hp i{color:#5a4a44;font-style:normal}
+.mini{display:inline-block;font-size:11px;background:#2a2016;border:1px solid #8a7350;border-radius:5px;padding:0 4px;margin:1px;cursor:default}.mini.u{border-color:#6aa0d9}.mini.g{border-color:#6ad98a}.mini.w{border-color:#e8c25a}
+.chn{font-weight:700;color:#ffe3a0;cursor:help}
+#mid{flex:1;display:flex;align-items:center;justify-content:center;gap:18px;flex-wrap:wrap;position:relative;min-height:0}
+.kc{width:var(--w,86px);aspect-ratio:5/7;border-radius:8px;border:2px solid #8a7350;background:linear-gradient(160deg,#e9d8ad,#c9b07a);color:#2a1a08;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:3px;position:relative;transition:transform .15s,box-shadow .15s;box-shadow:0 3px 8px #0008;font-size:calc(var(--w,86px)*.115)}
+.kc.u{border-color:#4a86c9;background:linear-gradient(160deg,#dbe6ee,#a8bccf)}.kc.g{border-color:#3fa862;background:linear-gradient(160deg,#dcebd2,#a9c79c)}.kc.w{border-color:#d2a633;background:linear-gradient(160deg,#f1e2a8,#c9a84a)}
+.kc .nm{font-weight:800;text-align:center;line-height:1.05}.kc .ic{font-size:calc(var(--w,86px)*.42)}.kc .sr{align-self:flex-end;font-weight:800}.kc .sr.r{color:#b8202f}
+.kc.back{background:repeating-linear-gradient(45deg,#6a1a2c 0 6px,#4a0f1e 6px 12px);border-color:#d9b96a}
+.kc.ok{cursor:pointer}.kc.ok:hover,.kc.hv:hover{transform:translateY(-10px) scale(1.08);z-index:30;box-shadow:0 14px 24px #000c,0 0 16px #ffd87a88}
+.kc.dim{filter:grayscale(.7) brightness(.6)}.kc.sel{transform:translateY(-16px);box-shadow:0 0 18px #ffe07a}.kc.cand{box-shadow:0 0 16px #7dffb0;cursor:pointer}
+.ev{width:120px;min-height:80px;border-radius:10px;border:2px solid #b8862b;background:linear-gradient(#3a2a12,#1c1408);padding:6px;font-size:12px;text-align:center;cursor:help}.ev b{display:block;color:#ffe3a0;font-family:Georgia,serif;font-size:14px}
+#rbn{position:fixed;left:50%;top:9%;transform:translateX(-50%);max-width:88vw;background:linear-gradient(rgba(20,6,10,.92),rgba(40,12,20,.92));border:1px solid #d9a85a;border-radius:12px;padding:8px 18px;font-family:Georgia,serif;font-size:clamp(14px,2vw,20px);text-align:center;opacity:0;transition:opacity .25s;pointer-events:none;z-index:70;box-shadow:0 6px 22px #000a;color:#ffe9a6}
+#rbn.on{opacity:1}#rbn.bad{border-color:#ff5a5a;color:#ffc9c9}
+@keyframes koa{0%{transform:none}15%{transform:translateX(-9px) rotate(-2deg);box-shadow:0 0 40px #ff3a3a}30%{transform:translateX(9px) rotate(2deg)}45%{transform:translateX(-6px)}60%{transform:translateX(5px);box-shadow:0 0 50px #ff3a3a}100%{transform:none}}
+.opp.ko,#mb.ko{animation:koa 1.2s ease-in-out}
+#hint{text-align:center;min-height:22px;color:#ffe9a6;font-size:clamp(13px,1.7vw,17px);padding:2px 8px}
+#me{padding:0 8px 8px;display:flex;flex-direction:column;align-items:center;gap:4px}
+#mb{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:center}
+#hand{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;min-height:100px;--w:min(11vw,22vh,96px)}#mypl{display:flex;gap:6px;--w:62px;min-height:20px}
+#log{position:absolute;left:8px;bottom:6px;font-size:12px;opacity:.75;max-width:30vw;pointer-events:none;text-align:left}
+#tip{position:fixed;right:10px;top:50%;transform:translateY(-50%);width:230px;background:rgba(12,8,3,.92);border:1px solid #c79a55;border-radius:12px;padding:10px;z-index:12;display:none;text-align:center;--w:130px}#tip.on{display:block}#tip h4{font-family:Georgia,serif;color:#ffe3a0;margin:6px 0 3px}#tip p{font-size:13.5px;text-align:left;line-height:1.35}#tip .kc{margin:0 auto}
+@media(max-width:900px){#tip{display:none!important}}
+.ov{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(6,4,2,.75);z-index:40;padding:10px}.ov.on{display:flex}.ov .card2{max-width:760px;text-align:center}
+#pbar{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center}
+#storeC,#kitC{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;--w:96px;margin:10px 0}
+</style></head><body>
+<div id="setup" class="scr on">
+ <h1>Zoff am Königshof</h1>
+ <div class="sub" style="max-width:600px" id="sInfo">König, Ritter, Gesetzlose und Söldner – nur der König ist bekannt. Jeder kennt nur seine eigene Rolle und muss herausfinden, wer Freund und wer Feind ist. 4 bis 8 Spieler; freie Plätze übernimmt der Computer.</div>
+ <div class="card2"><h3>Am Tisch</h3><div id="ps"></div></div>
+ <div class="card2"><h3>Anzahl Spieler</h3><div class="row" id="np"></div><div class="sub" id="npi" style="margin-top:4px"></div></div>
+ <div class="card2"><h3>Stärke der Computergegner</h3><div class="row" id="lvl"><button data-l="leicht">Leicht</button><button data-l="mittel">Mittel</button><button data-l="schwer">Schwer</button></div></div>
+ <div class="card2"><h3>Erweiterungen</h3>
+  <label class="ck"><input type="checkbox" id="xd"><span><b>Burgstadt</b> – 15 neue Figuren, 40 neue Karten (Ausrüstung mit grünem Rand, Ablegekarten), bis 8 Spieler.</span></label>
+  <label class="ck"><input type="checkbox" id="xh"><span><b>Hohe Stunde</b> – Ereigniskarten, die die Regeln für eine Runde ändern (Segen, Fluch, Geisterstunde, Goldrausch …).</span></label>
+  <label class="ck"><input type="checkbox" id="xn"><span><b>Hohe Stunde, Zusatzkarten</b> – Handschellen und Neue Identität (sonst nur in Sonderausgaben).</span></label>
+  <label class="ck"><input type="checkbox" id="xf"><span><b>Schicksalskarten</b> – weitere Ereigniskarten (Querschläger, Blutsbrüder, Fangseil, Der Fluss …).</span></label>
+  <label class="ck"><input type="checkbox" id="xw"><span><b>Gauklerschau</b> – 8 verrückte Figuren und Ereignisse, die bei jedem Ochsenkarren/Schatzwagen wechseln.</span></label>
+  <label class="ck" style="opacity:.5"><input type="checkbox" disabled><span><b>Zugüberfall</b> (geplant) – Eisenbahn mit Bahnhöfen und Waggons.</span></label>
+  <label class="ck" style="opacity:.5"><input type="checkbox" disabled><span><b>Legenden</b> (geplant) – Legendenfiguren mit Ruhmespunkten und Heldentaten.</span></label>
+  <label class="ck" style="opacity:.5"><input type="checkbox" disabled><span>Goldsuche, Tal der Schatten, Bewaffnet und gefährlich – noch nicht umgesetzt.</span></label>
+  <div class="sub">Onkel Will ist als Sonderfigur dabei. Claus „der Heilige“ bleibt draußen.</div></div>
+ <div class="row"><button id="bStart">Spiel starten</button><button class="sec" id="bBack">Zurück zur Spielhalle</button></div>
+</div>
+<div id="rbn"></div><div id="tbl"><div id="opps"></div><div id="mid"><div id="log"></div></div><div id="hint"></div>
+ <div id="me"><div id="mb"></div><div id="pbar"></div><div id="mypl"></div><div id="hand"></div></div></div>
+<div id="tip"></div>
+<div id="sto" class="ov"><div class="card2"><h3 id="stoT"></h3><div id="storeC"></div></div></div>
+<div id="res" class="ov"><div class="card2" id="resBox"></div></div>
+<script src="lobbyclient.js"></script><script src="fx.js"></script><script src="rb-data.js"></script><script src="rb-core.js"></script><script src="rb-ai.js"></script>
+<script>
+(function(){
+'use strict';
+var $=function(i){return document.getElementById(i)},K=RB.K,EV=RB.EV,CH=RB.CH,C=RBC;
+var NP=Lobby.params(),ONLINE=!!(NP.host||NP.join),HOST=!ONLINE||NP.host,GUEST=!!NP.join;
+var G=null,opts={lvl:'mittel',N:5,dodge:true,hn:true,hnNew:false,fc:true,ww:true},lc=null,peers={},view=null,started=false,mySlot=0,seatSlot=[],setupNames=[],setupN=5,pend=null,busy=false,seenEv=0;
+try{var sv=JSON.parse(localStorage.getItem('rb_opts')||'null');if(sv)for(var k in sv)if(k in opts)opts[k]=sv[k]}catch(e){}
+var AIN=['Aldric','Berta','Cedric','Dorothea','Egbert','Frieda','Gunther','Hilda'];
+var ICON={bang:'🏹',missed:'🛡️',beer:'🍺',saloon:'🍖',panic:'🫳',catb:'✂️',stage:'🐂',wells:'💰',gatling:'🏹',indians:'🔥',duel:'⚔️',store:'🧺',jail:'⛓️',dynamite:'🧨',barrel:'🛢️',mustang:'🐎',scope:'🗼',volcanic:'🔪',schofield:'🪓',remington:'🎯',carbine:'🏹',winchester:'🏰',bible:'📖',binocular:'🔭',brawl:'🍻',buffalo:'🔱',canteen:'🫗',cancan:'💃',conestoga:'🛒',derringer:'🥾',dodge:'🤸',hideout:'🌿',howitzer:'💣',ironplate:'🛡️',knife:'🗡️',pepperbox:'🏹',pony:'📯',punch:'👊',ragtime:'🎻',sombrero:'⛑️',springfield:'🎯',tequila:'🧪',tenhat:'🪖',whisky:'🥃'};
+var SU=['♠','♣','♥','♦'],RN={11:'B',12:'D',13:'K',14:'A'};
+var ROLE={K:'König',R:'Ritter',G:'Gesetzloser',S:'Söldner'};
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function show(id,on){$(id).classList[on?'add':'remove']('on')}
+function saveOpts(){try{localStorage.setItem('rb_opts',JSON.stringify(opts))}catch(e){}}
+function cdef(id){return C.chDef(id)}
+/* ---------- Kartenanzeige ---------- */
+function kcard(u,cls,extra){
+  var c=view.cd[u],d=K[c.k],su=SU[c.s],r=RN[c.r]||c.r;
+  return '<div class="kc '+d.t+' '+(cls||'')+'" data-u="'+u+'" '+(extra||'')+'><div class="nm">'+d.n+'</div><div class="ic">'+(ICON[c.k]||'🃏')+'</div><div class="sr '+(c.s>=2?'r':'')+'">'+r+su+'</div></div>'}
+function tipCard(u){
+  var c=view.cd[u],d=K[c.k];$('tip').innerHTML='<div class="kc '+d.t+'" style="--w:130px">'+'<div class="nm">'+d.n+'</div><div class="ic">'+(ICON[c.k]||'🃏')+'</div><div class="sr">'+(RN[c.r]||c.r)+SU[c.s]+'</div></div><h4>'+d.n+'</h4><p>'+esc(d.d)+'</p><p style="opacity:.7;margin-top:4px">'+({b:'Braune Karte: wirkt sofort.',u:'Blaue Karte: bleibt liegen.',g:'Grüne Karte: liegt aus, ab der nächsten Runde nutzbar (ablegen).',w:'Waffe: ändert deine Reichweite.'}[d.t])+'</p>';show('tip',true)}
+function tipText(h,t){$('tip').innerHTML='<h4>'+esc(h)+'</h4><p>'+esc(t)+'</p>';show('tip',true)}
+document.addEventListener('mouseover',function(e){
+  var x=e.target.closest&&e.target.closest('[data-u],[data-ch],[data-ev]');if(!x||!view){return}
+  if(x.hasAttribute('data-u'))tipCard(+x.getAttribute('data-u'));
+  else if(x.hasAttribute('data-ch')){var d=cdef(x.getAttribute('data-ch'));tipText(d[1]+' ('+d[2]+' Leben)',d[4])}
+  else{var k=x.getAttribute('data-ev'),e2=EV.hn[k]||EV.fc[k]||EV.ww[k];tipText(e2.n,e2.d)}});
+document.addEventListener('mouseout',function(e){if(!e.relatedTarget||!e.relatedTarget.closest||!e.relatedTarget.closest('[data-u],[data-ch],[data-ev]'))show('tip',false)});
+/* ---------- Setup ---------- */
+function humans(){var a=[NP.name||'Du'];Object.keys(peers).sort().forEach(function(s){a.push(peers[s])});return a}
+function maxN(){return opts.dodge?8:7}
+function netSend(o){if(lc)lc.raw('s'+JSON.stringify(o))}
+function bcastSetup(){netSend({k:'setup',names:humans(),N:Math.min(maxN(),Math.max(4,opts.N,humans().length)),opts:opts})}
+function setupUI(){
+  var h=humans().length,N=Math.min(maxN(),Math.max(4,opts.N,h)),nn=GUEST?setupN:N;
+  ['xd:dodge','xh:hn','xn:hnNew','xf:fc','xw:ww'].forEach(function(s){var p=s.split(':');$(p[0]).checked=!!opts[p[1]];$(p[0]).disabled=GUEST;$(p[0]).onchange=function(){opts[p[1]]=$(p[0]).checked;if(p[1]==='hnNew'&&opts.hnNew)opts.hn=true;saveOpts();setupUI();if(HOST)bcastSetup()}});
+  $('xn').disabled=GUEST||!opts.hn;
+  Array.prototype.forEach.call($('lvl').children,function(b){b.className=b.getAttribute('data-l')===opts.lvl?'on':'sec';b.disabled=GUEST;b.onclick=function(){opts.lvl=b.getAttribute('data-l');saveOpts();setupUI();if(HOST)bcastSetup()}});
+  $('np').innerHTML='';for(var n=4;n<=8;n++)(function(n){var b=document.createElement('button');b.textContent=n;b.className=nn===n?'on':'sec';b.disabled=GUEST||n<h||n>maxN();b.onclick=function(){opts.N=n;saveOpts();setupUI();if(HOST)bcastSetup()};$('np').appendChild(b)})(n);
+  $('npi').textContent=maxN()<8?'Für 8 Spieler wird „Burgstadt“ benötigt (zweiter Söldner).':'';
+  if(GUEST)$('bStart').style.display='none';
+  var names=GUEST?setupNames:humans(),out='';names.forEach(function(n){out+='<div>🧑 '+esc(n)+'</div>'});for(var i=names.length;i<nn;i++)out+='<div style="opacity:.55">🤖 Computer</div>';$('ps').innerHTML=out;
+  if(ONLINE&&HOST)$('sInfo').textContent='Dein Spiel steht in der Spielhalle. Freie Plätze übernimmt der Computer.';
+  if(GUEST)$('sInfo').textContent='Verbunden. Der Gastgeber stellt das Spiel ein und startet gleich.';
+}
+/* ---------- Netz ---------- */
+function connect(){
+  lc=Lobby.connect({game:'ritterschaft',name:NP.name,host:NP.host,join:NP.join,
+    onStatus:function(k,m){if(k==='joined')mySlot=m.slot||1},onReady:function(){setupUI()},
+    onPeer:function(name,slot){peers[slot]=name;setupUI();bcastSetup()},
+    onLeft:function(w,slot){if(HOST){delete peers[slot];if(G){var s=seatSlot.indexOf(slot);if(s>=0&&G.seat[s]==='H'){G.seat[s]='A';G.names[s]+=' (PC)';seatSlot[s]=-1}}setupUI();bcastSetup();if(started)pump()}else{alert('Der Gastgeber hat das Spiel verlassen.');location.href='./#multi'}},
+    onPromoted:function(slot,snap){try{var sn=JSON.parse(snap);G=sn.G;G.rng=C.rng(Date.now()&0x7fffffff);seatSlot=sn.seatSlot;var old=seatSlot.indexOf(0),nu=seatSlot.indexOf(slot);seatSlot[nu]=0;if(old>=0){seatSlot[old]=-1;G.seat[old]='A';G.names[old]+=' (PC)'}HOST=true;GUEST=false;mySlot=0;started=true;busy=false;peers={};seatSlot.forEach(function(sl,i){if(sl>0)peers[sl]=G.names[i]});FX.toast('Du führst das Spiel jetzt weiter.');broadcast();pump()}catch(e){alert('Der Gastgeber hat das Spiel verlassen.');location.href='./#multi'}},
+    onHostChange:function(n){FX.toast('Neuer Gastgeber: '+n)},
+    onData:function(s){
+      if(HOST){if(s.charCodeAt(0)!==105)return;var k=s.indexOf(':'),sl=+s.slice(1,k),a;try{a=JSON.parse(s.slice(k+1))}catch(e){return}humanAct(sl,a);return}
+      if(s.charCodeAt(0)!==115)return;var m;try{m=JSON.parse(s.slice(1))}catch(e){return}
+      if(m.k==='setup'){opts=m.opts;setupNames=m.names;setupN=m.N;setupUI()}
+      else if(m.k==='v'){var vv=m.all[mySlot];if(!vv)return;view=vv;enter();render()}
+      else if(m.k==='end')toSetup()},
+    onClose:function(t){alert(t||'Verbindung getrennt.');location.href='./#multi'}});
+}
+function startSeries(){
+  var hs=humans(),slots=[0].concat(Object.keys(peers).sort().map(Number)),N=Math.min(maxN(),Math.max(4,opts.N,hs.length));
+  var seats=[],names=[],a=AIN.slice().sort(function(){return Math.random()-.5});seatSlot=[];
+  hs.forEach(function(n,i){seats.push('H');names.push(n);seatSlot.push(slots[i])});
+  while(seats.length<N){seats.push('A');names.push(a.pop()+' (PC)');seatSlot.push(-1)}
+  var idx=seats.map(function(_,i){return i}).sort(function(){return Math.random()-.5});
+  var ex={dodge:opts.dodge,hn:opts.hn,fc:opts.fc,ww:opts.ww,hnNew:opts.hnNew&&opts.hn};
+  G=C.newGame({ex:ex,lvl:opts.lvl},idx.map(function(i){return seats[i]}),idx.map(function(i){return names[i]}));
+  seatSlot=idx.map(function(i){return seatSlot[i]});
+  started=true;seenEv=0;if(lc)lc.json({t:'start'});enter();pump();
+}
+function broadcast(){
+  var vs={};seatSlot.forEach(function(sl,i){if(sl>=0)vs[sl]=C.viewFor(G,i)});
+  view=vs[0];render();if(lc){netSend({k:'v',all:vs});if(started&&G)lc.json({t:'snap',d:{G:G,seatSlot:seatSlot}})}
+}
+function humanAct(slot,a){if(!G||G.over)return;var seat=seatSlot.indexOf(slot);if(seat<0||!G.pr||G.pr.who!==seat&&a.a!=='ab')return;var r=C.act(G,seat,a);if(r.err){if(slot===0)FX.toast(r.err);else netSend({k:'err',slot:slot,m:r.err})}pump()}
+function pump(){
+  if(!G||!started)return;
+  broadcast();
+  if(G.over||busy)return;
+  var p=G.pr&&G.pr.who;if(p===undefined||p===null)return;
+  if(G.seat[p]==='A'){busy=true;setTimeout(function(){busy=false;if(!G||G.over||!G.pr||G.pr.who!==p)return;var a=C.aiAct(G,p),r=C.act(G,p,a);
+    if(r.err){var t=G.pr.t,fb={play:{a:'end'},shot:{a:'take'},ind:{a:'take'},duel:{a:'take'},roul:{a:'take'},dying:{a:'die'}}[t]||{a:'end'};
+      if(t==='store')fb={a:'pick',c:G.st[G.st.length-1].cs[0]};if(t==='disc')fb={a:'disc',cs:G.hand[p].slice(0,G.pr.n)};if(t==='kit')fb={a:'put',c:G.pr.cs[0]};
+      if(t==='dopt')fb={a:'dopt',m:null};if(t==='pey')fb={a:'stop'};if(t==='ranch')fb={a:'ranch',cs:[]};if(t==='bro')fb={a:'bro',t:-1};if(t==='cuff')fb={a:'cuff',s:0};if(t==='newid')fb={a:'newid',y:false};if(t==='liq')fb={a:'liq',y:false};
+      C.act(G,p,fb)}
+    pump()},G.pr.t==='play'?2800:1900)}
+}
+function send(a){if(HOST&&!GUEST){if(!G||!G.pr)return;var r=C.act(G,seatSlot.indexOf(0),a);if(r.err)FX.toast(r.err);pump()}else if(lc)lc.raw('i'+JSON.stringify(a))}
+function enter(){show('setup',false);show('tbl',true);started=true}
+function toSetup(){G=null;started=false;view=null;pend=null;show('tbl',false);show('res',false);show('sto',false);show('setup',true);setupUI()}
+/* ---------- Anzeige ---------- */
+function nm(i){return view.names[i]}
+function hearts(i){var h='';for(var k=0;k<view.max[i];k++)h+=k<view.life[i]?'<b>♥</b>':'<i>♡</i>';return '<span class="hp">'+h+'</span>'}
+function inRange(a,b){return a!==b&&view.alive[b]&&!view.ghost[b]}
+function myDist(b){ /* nur Anzeige: näherungsweise Entfernung */
+  var al=[];for(var i=0;i<view.n;i++)if(view.alive[i])al.push(i);var ia=al.indexOf(view.you),ib=al.indexOf(b),n=al.length,d=Math.abs(ia-ib);d=Math.min(d,n-d);return d}
+function chName(i){var d=cdef(view.ch[i]);var x=view.x[i].map(function(c){return cdef(c)[1]});return d[1]+(x.length?' + '+x.join(', '):'')}
+function evHtml(k,w){if(!k)return '';var e=EV.hn[k]||EV.fc[k]||EV.ww[k];return '<div class="ev" data-ev="'+k+'"><b>'+e.n+'</b>'+esc(e.d.length>70?e.d.slice(0,68)+'…':e.d)+'</div>'}
+function logText(e){var n=function(i){return view.names[i]};
+  switch(e.t){case 'turn':return n(e.p)+' ist am Zug.';case 'hit':return n(e.p)+' verliert 1 Leben.';case 'heal':return n(e.p)+' erhält Leben.';case 'out':return n(e.p)+' scheidet aus ('+ROLE[e.role]+').';
+   case 'dodge':return n(e.p)+' weicht aus.';case 'barrel':return n(e.p)+' probiert das Bollwerk: '+(e.ok?'Erfolg':'Fehlschlag')+'.';case 'event':return 'Ereignis: '+((EV.hn[e.k]||EV.fc[e.k]||EV.ww[e.k]).n);
+   case 'boom':return 'Das Pulverfass explodiert bei '+n(e.p)+'!';case 'jailed':return n(e.p)+' sitzt im Kerker.';case 'free':return n(e.p)+' ist frei.';case 'steal':return n(e.p)+' nimmt eine Karte von '+n(e.tg)+'.';
+   case 'play':return n(e.p)+' spielt '+K[view.cd[e.c].k].n+(e.tg>=0?' auf '+n(e.tg):'')+'.';case 'equip':return n(e.p)+' legt '+K[view.cd[e.c].k].n+' aus.';case 'immune':return n(e.p)+' ist immun.';case 'save':return n(e.p)+' überlebt knapp.';case 'swap':return n(e.p)+' tauscht den Platz mit '+n(e.to)+'.'}
+  return null}
+var rbq=[],rfl=[],rko=[],rbb=false;
+function rbRun(){
+  if(rbb||!rbq.length)return;rbb=true;var q=rbq.shift(),b=$('rbn');b.textContent=q.t;b.className='on'+(q.bad?' bad':'');
+  setTimeout(function(){b.className='';setTimeout(function(){rbb=false;rbRun()},180)},rbq.length>3?1300:2300);
+}
+function rbFly(){
+  var fl=rfl,ko=rko;rfl=[];rko=[];
+  fl.forEach(function(f,i){
+    var v=view;if(!v.cd[f.u])return;
+    var src=f.p===v.you?$('hand'):document.querySelector('.opp[data-p="'+f.p+'"]');
+    var dst=document.querySelector('#mid .kc:not(.back)');if(!src||!dst)return;
+    var sr=src.getBoundingClientRect(),dr=dst.getBoundingClientRect();
+    var fc=document.createElement('div');fc.style.cssText='position:fixed;left:0;top:0;z-index:65;pointer-events:none;filter:drop-shadow(0 10px 14px #000a)';
+    fc.innerHTML=kcard(f.u,'','style="--w:96px"');document.body.appendChild(fc);
+    var sx=sr.left+sr.width/2-48,sy=sr.top+sr.height/2-70,ex=dr.left+dr.width/2-48,ey=dr.top+dr.height/2-70,my=Math.min(sy,ey)-60;
+    var an=fc.animate([
+     {transform:'translate('+sx+'px,'+sy+'px) scale(.7) rotate(-8deg)',opacity:0},
+     {transform:'translate('+sx+'px,'+sy+'px) scale(1.1) rotate(-4deg)',opacity:1,offset:.2},
+     {transform:'translate('+((sx+ex)/2)+'px,'+my+'px) scale(1.35) rotate(5deg)',opacity:1,offset:.55},
+     {transform:'translate('+ex+'px,'+ey+'px) scale(.9) rotate(0deg)',opacity:1}
+    ],{duration:1500,delay:i*1700,easing:'cubic-bezier(.35,.1,.25,1)',fill:'both'});
+    an.onfinish=function(){fc.remove();FX.play('card')};
+  });
+  ko.forEach(function(p,i){setTimeout(function(){var o=p===view.you?$('mb'):document.querySelector('.opp[data-p="'+p+'"]');if(o){o.classList.add('ko');setTimeout(function(){o.classList.remove('ko')},1300)}},300+i*1200)});
+}
+function render(){
+  var v=view;if(!v)return;
+  var me=v.you,h='',i;
+  for(i=0;i<v.n;i++){if(i===me)continue;
+    var tg=pend&&pend.tsel&&pend.tsel(i);
+    var pls=v.pl[i].map(function(c){var d=K[v.cd[c.u].k];return '<span class="mini '+d.t+'" data-u="'+c.u+'">'+(ICON[v.cd[c.u].k]||'')+d.n+'</span>'}).join('');
+    h+='<div class="opp'+(v.turn===i?' act':'')+(v.alive[i]?'':' dead')+(tg?' tg':'')+'" data-p="'+i+'"><div><b>'+esc(v.names[i])+'</b> '+(v.role[i]==='K'?'👑':(v.role[i]?'· '+ROLE[v.role[i]]:''))+'</div><div class="chn" data-ch="'+v.ch[i]+'">'+esc(chName(i))+'</div>'+hearts(i)+'<div>🂠 '+(typeof v.hand[i]==='number'?v.hand[i]:v.hand[i].length)+(v.alive[i]&&me>=0?' · Abst. '+myDist(i):'')+'</div><div>'+pls+'</div></div>'}
+  $('opps').innerHTML=h;
+  Array.prototype.forEach.call($('opps').querySelectorAll('.opp.tg'),function(el){el.onclick=function(){pickT(+el.getAttribute('data-p'))}});
+  var mid='<div id="log"></div>';
+  mid+='<div style="text-align:center"><div class="kc back" style="--w:70px"></div><div style="font-size:12px">Stapel '+v.deckN+'</div></div>';
+  mid+='<div style="text-align:center">'+(v.top>=0?kcard(v.top,'hv','style="--w:84px"'):'<div class="kc" style="--w:84px;opacity:.3"></div>')+'<div style="font-size:12px">Ablage</div></div>';
+  mid+=evHtml(v.evc)+evHtml(v.wwc);
+  $('mid').innerHTML=mid;
+  var lg=[];v.ev.slice(-6).forEach(function(e){var t=logText(e);if(t)lg.push(t)});$('log').innerHTML=lg.slice(-5).map(esc).join('<br>');
+  /* eigener Bereich */
+  if(me>=0){
+    var cd=cdef(v.ch[me]),rl=v.role[me];
+    $('mb').innerHTML='<div class="chn" data-ch="'+v.ch[me]+'" style="font-size:15px">'+esc(chName(me))+'</div>'+hearts(me)+'<div>Rolle: <b>'+(rl?ROLE[rl]:'?')+'</b></div><div class="sub">'+esc(cd[4])+'</div>'+abBtns();
+    $('mypl').innerHTML=v.pl[me].map(function(c){return kcard(c.u,'hv'+(v.pr&&v.pr.who===me&&v.pr.t==='play'&&K[v.cd[c.u].k].t==='g'&&v.turnNo>c.at?' ok':''))}).join('');
+    Array.prototype.forEach.call($('mypl').children,function(el){el.onclick=function(){useGreen(+el.getAttribute('data-u'))}});
+    var hand=v.hand[me];if(typeof hand==='number')hand=[];
+    var myT=v.pr&&v.pr.who===me,t=myT?v.pr.t:null,cand=v.cand||[];
+    $('hand').innerHTML=hand.map(function(u){var cls='hv ok';if(pend&&pend.u===u)cls+=' sel';if(cand.indexOf(u)>=0)cls+=' cand';if(pend&&pend.pick&&pend.picked&&pend.picked.indexOf(u)>=0)cls+=' sel';return kcard(u,cls)}).join('');
+    Array.prototype.forEach.call($('hand').children,function(el){el.onclick=function(){handClick(+el.getAttribute('data-u'))}});
+  }else{$('mb').innerHTML='Zuschauer';$('hand').innerHTML='';$('mypl').innerHTML=''}
+  promptUI();
+  if(v.over)resUI();else show('res',false);
+  /* Ereignisbanner */
+  var last=v.ev.length?v.ev[v.ev.length-1].id:0;
+  if(last>seenEv){
+    var first=seenEv===null||seenEv===undefined||seenEv===0&&false;
+    v.ev.forEach(function(e){if(e.id>seenEv){
+      if(e.t==='hit'||e.t==='out')FX.play('card');
+      var t=logText(e);
+      if(t&&e.t!=='turn'&&e.t!=='start'&&e.t!=='draw')rbq.push({t:t,bad:e.t==='hit'||e.t==='out'||e.t==='boom'});
+      if(e.t==='play'||e.t==='equip')rfl.push({u:e.c,p:e.p,i:rbq.length});
+      if(e.t==='hit'||e.t==='out')rko.push(e.p);
+    }});
+    seenEv=last;rbRun();rbFly();
+  }
+}
+function abBtns(){
+  var v=view,me=v.you,out='';if(me<0||!v.alive[me])return '';
+  var mk=function(id,txt,fn){return '<button class="sec" data-ab="'+id+'">'+txt+'</button>'};
+  var ids=[v.ch[me]].concat(v.x[me]);if(v.evc==='hangover')ids=[];
+  ids.forEach(function(c){if(c==='tuck')out+=mk('tuck','2 Karten → 1 Leben');if(c==='bedivere')out+=mk('bedivere','1 Leben → 2 Karten');if(c==='gwaine')out+=mk('gwaine','2 Karten → Schuss');if(c==='palamedes')out+=mk('pal','Blaue Karte → 2 ziehen');if(c==='will')out+=mk('will','Karte → Marktplatz');if(c==='gisborne')out+=mk('gis','Tauschhandel');if(c==='lancelot')out+=mk('lance','Effekt wiederholen')});
+  if(v.wwc==='rose')out+=mk('rose','Platztausch');
+  setTimeout(function(){Array.prototype.forEach.call(document.querySelectorAll('[data-ab]'),function(b){b.onclick=function(){abClick(b.getAttribute('data-ab'))}})},0);
+  return out}
+function abClick(id){
+  var v=view;
+  if(id==='bedivere'){send({a:'ab',k:'bedivere'});return}
+  var need={tuck:{n:2},gwaine:{n:2,t:true},pal:{pl:true},will:{n:1},gis:{n:1,t:true},lance:{n:1},rose:{n:1,t:true}}[id];
+  pend={ab:id,need:need,picked:[],pick:true,tsel:need.t?function(i){return view.alive[i]&&i!==view.you}:null};
+  FX.toast(id==='pal'?'Blaue Karte vor dir anklicken.':'Karte(n) in der Hand anklicken'+(need.t?', dann ein Ziel.':'.'));render()}
+function handClick(u){
+  var v=view,me=v.you;if(!v.pr||v.pr.who!==me)return;var t=v.pr.t;
+  if(pend&&pend.ab){var pk=pend.picked,ix=pk.indexOf(u);if(ix>=0)pk.splice(ix,1);else pk.push(u);
+    var nd=pend.need;if(nd.n&&pk.length===nd.n){if(nd.t){pend.tsel=function(i){return v.alive[i]&&i!==me};FX.toast('Ziel wählen.')}else finishAb()}render();return}
+  if(t==='play'){
+    var k=v.cd[u].k,d=K[k];
+    if(pend&&pend.u&&pend.needX&&u!==pend.u){pend.x=u;pend.needX=false;nextStep();return}
+    if(pend&&pend.u===u){pend=null;render();return}
+    pend={u:u,k:k};
+    var tmode={bang:'rng',springfield:'any',tequila:'any',panic:'d1',ragtime:'any',catb:'any',duel:'oth',jail:'jail'}[k];
+    if(v.evc==='showdown'||(C&&false))tmode=tmode||'rng';
+    if(k!=='bang'&&(v.evc==='showdown')&&!tmode)tmode='rng';
+    var hasX=(k==='brawl'||k==='ragtime'||k==='springfield'||k==='tequila'||k==='whisky');
+    if(k==='missed'&&!(v.evc==='showdown'))tmode=null;
+    if(['catb','panic','ragtime'].indexOf(k)<0&&k==='missed'&&v.ch[me]==='morgan')tmode='rng';
+    pend.tm=tmode;pend.needX=hasX;
+    if(k==='tequila'||k==='springfield'||k==='ragtime'||k==='brawl'||k==='whisky'){FX.toast('Zusätzliche Karte zum Abwerfen in der Hand anklicken.')}
+    nextStep();return}
+  if(t==='shot'||t==='ind'||t==='duel'||t==='roul'||t==='dying'){if((v.cand||[]).indexOf(u)>=0)send({a:t==='dying'?'beer':'resp',c:u});return}
+  if(t==='disc'||t==='ranch'){pend=pend&&pend.pick?pend:{pick:true,picked:[]};var p2=pend.picked,i2=p2.indexOf(u);if(i2>=0)p2.splice(i2,1);else if(t==='ranch'||p2.length<v.pr.n)p2.push(u);render();return}
+}
+function tselFor(tm){var v=view,me=v.you;
+  return function(i){if(i===me)return tm==='any'&&pend.k==='tequila';if(!v.alive[i]||v.ghost[i])return false;
+    if(tm==='any'||tm==='oth')return true;if(tm==='d1')return myDist(i)<=1+0||true;if(tm==='jail')return v.role[i]!=='K';return true}}
+function nextStep(){
+  var v=view;if(!pend)return;
+  if(pend.needX){render();return}
+  if(pend.tm){pend.tsel=tselFor(pend.tm);if(pend.k==='tequila'&&pend.x!==undefined)pend.tsel=function(i){return view.alive[i]};render();return}
+  var a={a:'play',c:pend.u};if(pend.x!==undefined)a.x=pend.x;pend=null;send(a)}
+function pickT(t){
+  if(!pend)return;
+  if(pend.ab){var a={a:'ab',k:pend.ab,t:t};var pk=pend.picked;if(pk.length===1)a.c=pk[0];if(pk.length===2)a.cs=pk.slice();pend=null;send(a);return}
+  if(pend.u!==undefined){var a2={a:'play',c:pend.u,t:t};if(pend.x!==undefined)a2.x=pend.x;
+    if(pend.k==='panic'||pend.k==='catb'||pend.k==='ragtime'){var pl=view.pl[t];if(pl.length){pend.pt=t;pend.ask=true;render();return}}
+    pend=null;send(a2)}}
+function useGreen(u){var v=view;if(!v.pr||v.pr.who!==v.you)return;var t=v.pr.t,k=v.cd[u].k;
+  if(t==='shot'||t==='ind'||t==='duel'||t==='roul'){if((v.cand||[]).indexOf(u)>=0)send({a:'resp',c:u});return}
+  if(t!=='play')return;var cn=v.pl[v.you].filter(function(c){return c.u===u})[0];if(!cn||v.turnNo<=cn.at){FX.toast('Erst ab der nächsten Runde nutzbar.');return}
+  if(pend&&pend.ab==='pal'){send({a:'ab',k:'pal',c:u});pend=null;return}
+  var tm={buffalo:'any',derringer:'d1',knife:'d1',punch:'d1',pepperbox:'rng',cancan:'any',conestoga:'any'}[k];
+  if(!tm){send({a:'use',c:u});return}
+  pend={u:u,k:k,use:true,tm:tm};pend.tsel=function(i){return i!==v.you&&v.alive[i]};FX.toast('Ziel wählen.');render()}
+function finishAb(){var a={a:'ab',k:pend.ab},pk=pend.picked;if(pk.length===1)a.c=pk[0];if(pk.length===2)a.cs=pk.slice();pend=null;send(a)}
+/* ---------- Eingabeaufforderungen ---------- */
+function promptUI(){
+  var v=view,me=v.you,pb=$('pbar'),hint='',h='';pb.innerHTML='';show('sto',false);
+  var pr=v.pr;
+  if(!pr){$('hint').textContent='';return}
+  var mine=pr.who===me;
+  function btn(t,f,c){var b=document.createElement('button');b.textContent=t;if(c)b.className=c;b.onclick=f;pb.appendChild(b)}
+  if(!mine){hint=esc(nm(pr.who))+' '+({play:'ist am Zug',shot:'muss reagieren',ind:'muss reagieren',duel:'im Zweikampf',store:'wählt am Marktplatz',dying:'kämpft ums Überleben'}[pr.t]||'überlegt')+' …';$('hint').innerHTML=hint;return}
+  switch(pr.t){
+   case 'play':
+    if(pend&&pend.ask){var tt=pend.pt;hint='Was soll genommen werden?';btn('Zufällige Handkarte',function(){var a={a:'play',c:pend.u,t:tt};if(pend.x!==undefined)a.x=pend.x;pend=null;send(a)});
+      view.pl[tt].forEach(function(c){btn('Ausliegend: '+K[v.cd[c.u].k].n,function(){var a={a:'play',c:pend.u,t:tt,x:c.u};pend=null;send(a)},'sec')});btn('Abbrechen',function(){pend=null;render()},'sec');break}
+    hint=pend?(pend.needX?'Zweite Karte zum Abwerfen wählen.':pend.tsel?'Ziel anklicken (grün).':pend.ab?'Fähigkeit: Karten/Ziel wählen.':'Weiter …'):'Du bist am Zug: Karte anklicken, Zug beenden wenn fertig.';
+    btn('Zug beenden',function(){pend=null;send({a:'end'})});if(pend)btn('Abbrechen',function(){pend=null;render()},'sec');break;
+   case 'shot':hint=(pr.src>=0?esc(nm(pr.src))+' schießt auf dich':'Ein Schuss trifft dich')+(pr.need>1?' (zwei Ausweichen nötig)':'')+'! Antworte mit leuchtender Karte.';
+    if(v.barAvail>0)btn('Bollwerk versuchen',function(){send({a:'barrel'})});btn('Treffer hinnehmen',function(){send({a:'take'})},'sec');break;
+   case 'ind':hint='Raubzug! Pfeilkarte abwerfen oder 1 Leben verlieren.';btn('Leben verlieren',function(){send({a:'take'})},'sec');break;
+   case 'duel':hint='Zweikampf gegen '+esc(nm(pr.other))+': Pfeilkarte abwerfen oder 1 Leben verlieren.';btn('Aufgeben (−1 Leben)',function(){send({a:'take'})},'sec');break;
+   case 'roul':hint='Russisches Würfelspiel: Ausweichen abwerfen oder 2 Leben verlieren.';btn('Leben verlieren',function(){send({a:'take'})},'sec');break;
+   case 'dying':hint='Du stirbst! Met spielen (leuchtende Karte)?';btn('Aufgeben',function(){send({a:'die'})},'sec');break;
+   case 'store':hint='Marktplatz: wähle eine Karte.';var cs=v.storeCs||[];$('storeC').innerHTML=cs.map(function(u){return kcard(u,'hv ok')}).join('');$('stoT').textContent='Marktplatz – wähle eine Karte';show('sto',true);
+     Array.prototype.forEach.call($('storeC').children,function(el){el.onclick=function(){send({a:'pick',c:+el.getAttribute('data-u')})}});break;
+   case 'kit':hint='Wähle die Karte, die zurück auf den Stapel soll.';$('storeC').innerHTML=pr.cs.map(function(u){return kcard(u,'hv ok')}).join('');$('stoT').textContent='Lege eine Karte zurück auf den Stapel';show('sto',true);
+     Array.prototype.forEach.call($('storeC').children,function(el){el.onclick=function(){send({a:'put',c:+el.getAttribute('data-u')})}});break;
+   case 'disc':hint='Handlimit: wirf '+pr.n+' Karte(n) ab.';var pk=(pend&&pend.picked)||[];btn('Abwerfen ('+pk.length+'/'+pr.n+')',function(){if(pk.length!==pr.n)return FX.toast('Genau '+pr.n+' Karte(n) wählen.');pend=null;send({a:'disc',cs:pk.slice()})});break;
+   case 'ranch':hint='Gut: beliebig viele Handkarten tauschen.';var pk2=(pend&&pend.picked)||[];btn('Tauschen ('+pk2.length+')',function(){pend=null;send({a:'ranch',cs:pk2.slice()})});btn('Nichts tauschen',function(){pend=null;send({a:'ranch',cs:[]})},'sec');break;
+   case 'dopt':hint='Ziehen: wie üblich oder mit Figurenfähigkeit?';btn('Normal ziehen',function(){send({a:'dopt',m:null})});
+     if(C.hasCh&&false){}
+     if(v.ch[me]==='porthos'||v.x[me].indexOf('porthos')>=0)btn('Erste Karte vom Ablagestapel',function(){send({a:'dopt',m:{k:'disc'}})},'sec');
+     if(v.ch[me]==='gawain'||v.x[me].indexOf('gawain')>=0)for(var i=0;i<v.n;i++)(function(i){if(i!==me&&v.alive[i]&&(typeof v.hand[i]==='number'?v.hand[i]:v.hand[i].length)>0)btn('Von '+nm(i)+' (Hand)',function(){send({a:'dopt',m:{k:'hand',t:i}})},'sec')})(i);
+     if(v.ch[me]==='gareth'||v.x[me].indexOf('gareth')>=0)for(var j=0;j<v.n;j++)(function(j){if(j!==me&&v.alive[j])v.pl[j].forEach(function(c){btn('Ausliegend bei '+nm(j)+': '+K[v.cd[c.u].k].n,function(){send({a:'dopt',m:{k:'play',t:j,c:c.u}})},'sec')})})(j);break;
+   case 'pey':hint='Rauschkraut: rot oder schwarz? '+(pr.n?'(Treffer: '+pr.n+')':'');btn('Rot ♥♦',function(){send({a:'guess',col:'r'})});btn('Schwarz ♠♣',function(){send({a:'guess',col:'b'})});if(pr.n>0)btn('Aufhören',function(){send({a:'stop'})},'sec');break;
+   case 'bro':hint='Blutsbrüder: 1 Leben an jemanden abgeben?';for(var q=0;q<v.n;q++)(function(q){if(q!==me&&v.alive[q]&&v.life[q]<v.max[q])btn('An '+nm(q),function(){send({a:'bro',t:q})})})(q);btn('Nein',function(){send({a:'bro',t:-1})},'sec');break;
+   case 'cuff':hint='Handschellen: Farbe für diese Runde wählen.';SU.forEach(function(s,ix){btn(s,function(){send({a:'cuff',s:ix})})});break;
+   case 'newid':hint='Neue Identität: zur zweiten Figur wechseln? ('+esc(cdef(v.second[me])[1])+')';btn('Wechseln',function(){send({a:'newid',y:true})});btn('Behalten',function(){send({a:'newid',y:false})},'sec');break;
+   case 'liq':hint='Schnaps: statt zu ziehen 1 Leben erhalten?';btn('Ja',function(){send({a:'liq',y:true})});btn('Nein',function(){send({a:'liq',y:false})},'sec');break;
+  }
+  $('hint').innerHTML=hint}
+function resUI(){
+  var v=view,w=v.res.win,me=w.indexOf(v.you)>=0;
+  var rows='';for(var i=0;i<v.n;i++)rows+='<div>'+esc(v.names[i])+(i===v.you?' (du)':'')+' – <b>'+ROLE[v.role[i]]+'</b> – '+esc(cdef(v.ch[i])[1])+(w.indexOf(i)>=0?' ★':'')+'</div>';
+  FX.victory({key:'rb'+v.turnNo+v.res.why,me:me,title:me?'Dein Lager siegt!':'Dein Lager hat verloren',sub:v.res.why});
+  $('resBox').innerHTML='<h3>Spielende</h3><div style="font-size:18px;font-weight:700">'+esc(v.res.why)+'</div><div style="text-align:left;display:inline-block;margin:8px">'+rows+'</div><div class="row" style="justify-content:center">'+(HOST?'<button id="bEnd">Neues Spiel</button>':'<span class="sub">Der Gastgeber startet ein neues Spiel.</span>')+'</div>';
+  show('res',true);if($('bEnd'))$('bEnd').onclick=function(){if(lc){netSend({k:'end'});lc.json({t:'open'})}toSetup()}}
+addEventListener('keydown',function(e){if(e.code==='Escape'&&pend){pend=null;render();e.stopImmediatePropagation()}},true);
+$('bBack').onclick=function(){if(lc)lc.close();location.href='./#'+(ONLINE?'multi':'single')};
+$('bStart').onclick=function(){FX.unlock();startSeries()};
+addEventListener('beforeunload',function(){if(lc)lc.close()});
+FX.muteBtn();setupUI();if(ONLINE)connect();
+window.__rb={get G(){return G},get view(){return view},send:send};
+})();
+</script>
+<a id="lvx" href="./#multi" style="position:fixed;left:8px;top:6px;z-index:99;font:13px system-ui,sans-serif;color:#fff;background:rgba(0,0,0,.45);padding:4px 10px;border-radius:8px;text-decoration:none;opacity:.7">✕ Verlassen</a>
+<script>document.getElementById('lvx').addEventListener('click',function(e){e.preventDefault();if(confirm('Zoff am Königshof verlassen?'))location.href='./#'+(location.search.indexOf('host')>=0||location.search.indexOf('join')>=0?'multi':'single')});addEventListener('keydown',function(e){if(e.code==='Escape'&&!e.repeat&&!document.querySelector('#res.on,#sto.on'))document.getElementById('lvx').click()})</script>
+<script src="site.js"></script>
+</body></html>

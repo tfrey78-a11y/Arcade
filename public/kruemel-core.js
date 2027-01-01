@@ -85,10 +85,11 @@ function advance(m,e,dist,choose){
 /* ---------- Spiel ---------- */
 var DIFF={leicht:{b:3,sp:.9,fr:9,tl:1.0},normal:{b:4,sp:1,fr:7,tl:1.0},schwer:{b:5,sp:1.08,fr:5,tl:.8}};
 var FRUITS=['🍒','🍓','🍊','🍎','🍇','🍉','🍍','🔔'],FPTS=[100,200,300,500,700,1000,2000,5000];
-function newGame(np,diff,names){
+function newGame(np,diff,names,startLvl,saved){
   var G={n:np,diff:diff||'normal',names:names||[],lvl:0,players:[],bees:[],ev:[],ate:[],state:'ready',stT:0,t:0,over:false,fruit:null};
-  for(var i=0;i<np;i++)G.players.push({x:13,y:23,dir:-1,want:-1,lives:3,score:0,st:'alive',inv:0,deadT:0,nl:10000});
-  startLevel(G,1);return G;
+  for(var i=0;i<np;i++)G.players.push({x:13,y:23,dir:-1,want:-1,lives:3,score:0,st:'alive',inv:0,deadT:0,nl:10000,eats:0});
+  if(saved&&saved[0]){var s0=saved[0];G.players[0].score=s0.score||0;G.players[0].lives=Math.max(1,s0.lives||3);G.players[0].nl=s0.nl||10000}
+  startLevel(G,Math.max(1,startLvl||1));return G;
 }
 function startLevel(G,lvl){
   var D=DIFF[G.diff]||DIFF.normal;
@@ -161,7 +162,7 @@ function fruitChoose(G,f,x,y){
 }
 function step(G,dt){
   G.t+=dt;var sp=speeds(G),m=G.m;
-  if(G.state==='over')return;
+  if(G.state==='over'||G.paused)return;
   if(G.state==='ready'){G.stT-=dt;if(G.stT<=0)G.state='play';return}
   if(G.state==='clear'){G.stT-=dt;if(G.stT<=0)startLevel(G,G.lvl+1);return}
   /* Betriebsart wechseln */
@@ -198,13 +199,15 @@ function step(G,dt){
     if(G.fruit&&Math.abs(p.x-G.fruit.x)<.6&&Math.abs(p.y-G.fruit.y)<.6){var pts=FPTS[G.fruit.kind];p.score+=pts;G.ev.push([5,Math.round(G.fruit.x),Math.round(G.fruit.y),i,pts]);G.fruit=null}
     G.bees.forEach(function(b){
       if(p.st!=='alive')return;var dx=Math.abs(b.x-p.x),dy=Math.abs(b.y-p.y);if(dx>13||dx*dx+dy*dy>.55)return;
-      if(b.mode==='fright'){b.mode='eyes';var pts2=200*Math.pow(2,Math.min(G.chain,3));G.chain++;p.score+=pts2;G.ev.push([3,Math.round(b.x),Math.round(b.y),i,pts2])}
+      var scared=b.mode==='fright'||(b.mode==='leaving'&&G.fright>0);
+      if(scared){b.mode='eyes';var pts2=200*Math.pow(2,Math.min(G.chain,3));G.chain++;p.score+=pts2;G.ev.push([3,Math.round(b.x),Math.round(b.y),i,pts2]);p.eats=(p.eats||0)+1;if(p.eats%3===0){p.lives++;G.ev.push([7,Math.round(b.x),Math.round(b.y),i])}}
       else if((b.mode==='scatter'||b.mode==='chase'||b.mode==='leaving')&&p.inv<=0){p.st='dead';p.deadT=0;p.lives--;p.dir=-1;G.ev.push([4,Math.round(p.x),Math.round(p.y),i])}
     });
   });
   if(G.left<=0){G.state='clear';G.stT=2.6;G.ev.push([6,0,0,0]);G.fruit=null;G.fright=0}
   else if(G.players.every(function(p){return p.st==='out'||(p.st==='dead'&&p.lives<=0)})){G.state='over';G.over=true}
 }
-root.KR={COLS:COLS,ROWS:ROWS,DX:DX,DY:DY,genMaze:genMaze,pass:pass,newGame:newGame,step:step,setDir:setDir,startLevel:startLevel,speeds:speeds,FRUITS:FRUITS,advance:advance,DIFF:DIFF};
+function bmode(G,b){return b.mode==='leaving'&&G.fright>0?'fright':b.mode}
+root.KR={bmode:bmode,COLS:COLS,ROWS:ROWS,DX:DX,DY:DY,genMaze:genMaze,pass:pass,newGame:newGame,step:step,setDir:setDir,startLevel:startLevel,speeds:speeds,FRUITS:FRUITS,advance:advance,DIFF:DIFF};
 })(typeof module!=='undefined'?module.exports:(typeof window!=='undefined'?window:this));
 if(typeof module!=='undefined'&&module.exports.KR)module.exports=module.exports.KR;

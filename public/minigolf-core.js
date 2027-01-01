@@ -2,7 +2,7 @@
 (function(root){
 'use strict';
 var R=8,HR=13,W=1500,H=900,MAXV=1250,VCAP=1700,SINKV=520;
-var ZF={grass:[38,.13],sand:[250,1.0],ice:[7,.03],mud:[420,2.2]};
+var ZF={grass:[32,.11],sand:[250,1.0],ice:[7,.03],mud:[420,2.2]};
 function rc(x0,y0,x1,y1){return [[x0,y0],[x1,y0],[x1,y1],[x0,y1]]}
 var C=[
 {n:'Anstoß',par:2,rect:[100,300,1300,600],walls:[[650,300,690,430],[900,470,940,600]],start:[170,450],hole:[1230,450]},
@@ -43,17 +43,23 @@ var C=[
 {n:'Karussell',par:7,rect:[100,100,1300,800],bars:[{c:[700,450],len:260,w:.9,th:9},{c:[380,450],len:110,w:-1.8,th:7},{c:[1020,450],len:110,w:1.8,th:7}],bump:[[700,170,24],[700,730,24]],start:[170,450],hole:[1230,450]},
 {n:'Antigravitation',par:6,rect:[100,100,1300,800],wells:[{c:[400,300],r:160,g:-1000},{c:[400,600],r:160,g:-1000},{c:[700,450],r:210,g:-1200},{c:[1000,300],r:160,g:-1000},{c:[1000,600],r:160,g:-1000},{c:[1230,450],r:140,g:450}],start:[170,450],hole:[1230,450]},
 {n:'Wintersturm',par:7,rect:[60,100,1440,800],zones:[{k:'ice',r:[60,100,1440,800]},{k:'wind',r:[400,100,600,800],d:[0,1],per:3,ph:0},{k:'water',r:[400,720,600,800]},{k:'wind',r:[900,100,1100,800],d:[0,-1],per:3,ph:1.5},{k:'water',r:[900,100,1100,180]}],bump:[[750,450,30],[1250,300,26],[1250,600,26]],start:[130,450],hole:[1370,450]},
-{n:'Das große Finale',par:12,rect:[60,60,1440,840],walls:[[60,290,1200,320],[300,580,1440,610],[600,320,630,400],[600,500,630,580]],doors:[{r:[60,580,300,610],sw:[1340,200],c:'#fdd835'}],gates:[{r:[600,400,630,500],per:4,duty:.5,ph:0}],zones:[{k:'water',r:[480,60,700,290]},{k:'ramp',r:[330,135,400,215],d:[1,0]},{k:'belt',r:[850,60,1000,290],d:[0,1]},{k:'wind',r:[900,320,1100,580],d:[0,1],per:4,ph:0},{k:'mud',r:[400,610,600,840]},{k:'water',r:[900,610,1000,720]}],fly:[{a:[365,175],b:[900,175]}],wells:[{c:[350,450],r:150,g:-800}],bars:[{c:[1100,725],len:85,w:-1.6,th:7}],sl:[{a:[760,610],b:[760,740],mv:[90,0],per:4.5,ph:0,th:8}],bump:[[1100,175,26],[1300,725,26]],start:[130,175],hole:[1380,725]}
+{n:'Das große Finale',par:12,rect:[60,60,1440,840],walls:[[60,290,1200,320],[300,580,1440,610],[600,320,630,400],[600,500,630,580]],doors:[{r:[60,580,300,610],sw:[1340,200],c:'#fdd835'}],gates:[{r:[600,400,630,500],per:4,duty:.5,ph:0}],zones:[{k:'water',r:[480,60,700,290]},{k:'ramp',r:[330,135,400,215],d:[1,0]},{k:'belt',r:[850,60,1000,290],d:[0,1]},{k:'wind',r:[900,320,1100,580],d:[0,1],per:4,ph:0},{k:'mud',r:[400,610,600,840]},{k:'water',r:[900,610,1000,720]}],fly:[{a:[365,175],b:[900,175]}],wells:[{c:[350,450],r:150,g:-800}],bars:[{c:[1100,725],len:85,w:-1.6,th:7}],sl:[{a:[760,610],b:[760,740],mv:[90,0],per:4.5,ph:0,th:8}],bump:[[1100,175,26],[1300,725,26]],start:[130,175],hole:[1380,725]},
+{n:'L-Kurve',par:4,rect:[60,100,1440,800],voids:[[560,100,1440,430]],bump:[[300,600,26]],zones:[{k:'sand',c:[300,300,70]},{k:'water',r:[800,600,940,800]}],bars:[{c:[1150,615],len:100,w:1.3,th:7}],start:[150,200],hole:[1360,615]},
+{n:'Zickzack-Pfad',par:5,rect:[60,100,1440,800],voids:[[60,290,1100,350],[400,550,1440,610]],bump:[[700,190,24],[250,450,24],[1100,450,24]],zones:[{k:'sand',c:[800,700,60]},{k:'water',r:[600,380,700,520]}],start:[130,190],hole:[1370,710]},
+{n:'Rundkurs',par:5,rect:[60,100,1440,800],voids:[[400,300,1100,600]],bump:[[750,200,26],[750,700,26]],zones:[{k:'ice',r:[60,300,400,600]},{k:'sand',c:[1270,450,70]}],bars:[{c:[250,200],len:95,w:1.4,th:7}],start:[150,200],hole:[1300,700]},
+{n:'Kreuzweg',par:6,rect:[60,100,1440,800],voids:[[60,100,500,330],[1000,100,1440,330],[60,570,500,800],[1000,570,1440,800]],bars:[{c:[750,450],len:120,w:1.5,th:7}],bump:[[620,230,24],[880,230,24],[620,680,24],[880,680,24]],zones:[{k:'water',r:[150,360,260,540]},{k:'sand',c:[1250,450,60]}],start:[130,450],hole:[750,170]},
+{n:'Die Treppe',par:6,rect:[60,100,1440,800],voids:[[60,100,1000,300],[60,300,600,500]],zones:[{k:'water',r:[700,600,830,800]},{k:'ice',r:[1000,100,1440,300]},{k:'boost',r:[650,360,780,440],d:[1,0]}],bump:[[1150,400,26],[400,650,26]],bars:[{c:[1250,200],len:80,w:1.3,th:7}],start:[130,720],hole:[1380,180]}
 ];
 (function(){
   var ord=['Anstoß','Zwei Ecken','Sandbank','Rampe','Förderband','Windmühle','Teichlandschaft','Hangabtrieb','Bumper-Allee','Sprungschanze','Eispalast','Magnetfeld','Kanonensee','Pendel-Tore','Gebläse','Beamer-Land','Schlüsselloch','Schlammloch','Turbo-Schlucht','Serpentine','Zeittore','Antigravitation','Karussell','Labyrinth','Doppelmühle','Eis und Wasser','Wintersturm','Doppeltür','Flipper-Express','Portal-Labyrinth','Eisfestung','Beam-Kammer','Wasserwelt','Mühlenkomplex','Flipperhalle','Die große Schlange','Der Gipfel','Der Meister','Das große Finale'];
   var by={};C.forEach(function(c){by[c.n]=c});var o=[];ord.forEach(function(n){if(by[n]){o.push(by[n]);delete by[n]}});for(var k in by)o.push(by[k]);
   C.length=0;o.forEach(function(c){C.push(c)});
 })();
+function wallsOf(c){return c._w||(c._w=(c.walls||[]).concat(c.voids||[]))}
 function segsOf(c){
   if(c._s)return c._s;var s=[];
   function poly(p){for(var i=0;i<p.length;i++){var a=p[i],b=p[(i+1)%p.length];s.push([a[0],a[1],b[0],b[1]])}}
-  poly(rc.apply(0,c.rect));(c.walls||[]).forEach(function(w){poly(rc.apply(0,w))});(c.polys||[]).forEach(poly);
+  poly(rc.apply(0,c.rect));wallsOf(c).forEach(function(w){poly(rc.apply(0,w))});(c.polys||[]).forEach(poly);
   c._s=s;return s;
 }
 function segDist(px,py,s){
@@ -116,7 +122,7 @@ function ballStep(c,t,b,dt){
   var rs=c.rect;
   if(b.x<rs[0]+R){b.x=rs[0]+R;if(b.vx<0)b.vx*=-.8}if(b.x>rs[2]-R){b.x=rs[2]-R;if(b.vx>0)b.vx*=-.8}
   if(b.y<rs[1]+R){b.y=rs[1]+R;if(b.vy<0)b.vy*=-.8}if(b.y>rs[3]-R){b.y=rs[3]-R;if(b.vy>0)b.vy*=-.8}
-  var wl=c.walls;
+  var wl=wallsOf(c);
   if(wl)for(i=0;i<wl.length;i++)unstick(b,wl[i]);
   if(c.doors)for(i=0;i<c.doors.length;i++)if(!c.dopen[i])unstick(b,c.doors[i].r);
   var segs=segsOf(c);
@@ -231,7 +237,7 @@ function sanitize(d){
   var o={n:String(d.n||'Eigene Bahn').replace(/[<>&"]/g,'').slice(0,30),par:Math.round(num(d.par,1,30,4)),custom:1,id:String(d.id||'').replace(/[^\w-]/g,'').slice(0,40)};
   var r=r4(d.rect);if(!r||r[0]<20||r[1]<20||r[2]>W-20||r[3]>H-20||r[2]-r[0]<300||r[3]-r[1]<200)return null;o.rect=r;
   o.start=p2(d.start);o.hole=p2(d.hole);if(!o.start||!o.hole)return null;
-  o.walls=lst(d.walls,r4);
+  o.walls=lst(d.walls,r4);o.voids=lst(d.voids,r4);
   var KD={belt:1,slope:1,wind:1,ramp:1,boost:1},KZ={water:1,sand:1,ice:1,mud:1,belt:1,slope:1,wind:1,ramp:1,boost:1};
   o.zones=lst(d.zones,function(z){if(!z||!KZ[z.k])return null;var rr=r4(z.r);if(!rr)return null;var q={k:z.k,r:rr};if(KD[z.k])q.d=dir(z.d);if(z.k==='wind'){q.per=num(z.per,1,12,4);q.ph=num(z.ph,0,12,0)}if(z.a!==undefined&&(z.k==='belt'||z.k==='slope'||z.k==='wind'))q.a=num(z.a,50,1500,500);return q});
   o.bump=lst(d.bump,function(u){var p=p2(u);return p?[p[0],p[1],Math.round(num(u[2],10,70,26))]:null});
@@ -242,7 +248,7 @@ function sanitize(d){
   o.doors=lst(d.doors,function(g){var rr=r4(g&&g.r),sw=p2(g&&g.sw);if(!rr||!sw)return null;return {r:rr,sw:sw,c:/^#[0-9a-f]{6}$/i.test(g.c)?g.c:'#e53935'}},6);
   o.gates=lst(d.gates,function(g){var rr=r4(g&&g.r);return rr?{r:rr,per:num(g.per,1,15,5),duty:num(g.duty,.1,.9,.5),ph:num(g.ph,0,15,0)}:null},12);
   o.fly=[];o.zones.forEach(function(z){if(z.k==='ramp'){var cx0=(z.r[0]+z.r[2])/2,cy0=(z.r[1]+z.r[3])/2;o.fly.push({a:[Math.round(cx0),Math.round(cy0)],b:[Math.round(Math.max(o.rect[0]+30,Math.min(o.rect[2]-30,cx0+z.d[0]*650))),Math.round(Math.max(o.rect[1]+30,Math.min(o.rect[3]-30,cy0+z.d[1]*650)))]})}});
-  ['walls','zones','bump','bars','sl','tp','wells','doors','gates','fly'].forEach(function(k){if(!o[k].length)delete o[k]});
+  ['walls','voids','zones','bump','bars','sl','tp','wells','doors','gates','fly'].forEach(function(k){if(!o[k].length)delete o[k]});
   return o;
 }
 function addCustom(d){var o=sanitize(d);if(!o)return -1;if(!o.id)o.id='c'+Date.now().toString(36);for(var i=0;i<C.length;i++)if(C[i].custom&&C[i].id===o.id){C[i]=o;return i}C.push(o);return C.length-1}
@@ -312,6 +318,6 @@ function aiShot(S,i,lvl){
   if(!best)return {ang:0,pow:.5};
   return {ang:best.a+(Math.random()-.5)*2*cf.ang,pow:Math.max(.05,Math.min(1,best.p*(1+(Math.random()-.5)*2*cf.pw)))};
 }
-root.MG={C:C,R:R,HR:HR,W:W,H:H,MAXV:MAXV,newHole:newHole,newHoleC:newHoleC,sanitize:sanitize,addCustom:addCustom,removeCustom:removeCustom,slim:slim,step:step,shoot:shoot,aiShot:aiShot,segsOf:segsOf,moverSegs:moverSegs,windOn:windOn,gateClosed:gateClosed,zoneAt:zoneAt,fieldAt:fieldAt,ballStep:ballStep,segDist:segDist};
+root.MG={C:C,R:R,HR:HR,W:W,H:H,MAXV:MAXV,newHole:newHole,newHoleC:newHoleC,sanitize:sanitize,addCustom:addCustom,removeCustom:removeCustom,slim:slim,step:step,shoot:shoot,aiShot:aiShot,segsOf:segsOf,wallsOf:wallsOf,moverSegs:moverSegs,windOn:windOn,gateClosed:gateClosed,zoneAt:zoneAt,fieldAt:fieldAt,ballStep:ballStep,segDist:segDist};
 })(typeof module!=='undefined'?module.exports:(typeof window!=='undefined'?window:this));
 if(typeof module!=='undefined'&&module.exports.MG)module.exports=module.exports.MG;

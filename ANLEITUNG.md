@@ -136,3 +136,15 @@ Neu: `public/kruemel.html`, `public/kruemel-core.js`. Geändert: `server.js`, `p
 - Karten werden als SVG per Code gezeichnet (`ART[1..8]`, `cardSVG`); Hover-Zonen `.zv/.za/.zt` (Wert/Bild/Text), 3D-Neigung und Glanz per Mausposition, Infofenster rechts (`#tip`).
 - Regeln (Mechanik des bekannten Spiels, Namen/Bilder eigen): 16 Karten 1×5, 2–5 je ×2, 6–8 je ×1; Gunstbeweise bis 7/5/4 (2/3/4 Spieler).
 - In server.js: GAMES, MAXP, MIGRATE, PAGES, Sitemap, Statistik.
+
+## Zoff am Königshof (Datei ritterschaft.html) (mittelalterliche Umsetzung eines Rollen-Kartenspiels, 4–8 Spieler)
+- `rb-data.js` (Karten, Figuren, Ereignisse), `rb-core.js` (Regeln, Zustandsautomat mit Rahmenstapel `G.st` und Eingabeaufforderung `G.pr`), `rb-ai.js` (Computergegner), `ritterschaft.html` (Oberfläche). Testskript-Idee: Zufallspartien mit `aiAct` bis `G.over`.
+- Erweiterungen per Schalter (`ex.dodge/hn/fc/ww/hnNew`). Nicht umgesetzt: 3 Spieler, Gold Rush, Valley of Shadows, Armed & Dangerous, Ereignis „Einmischung“ (dorothy); Figuren Viviane/Oberon vereinfacht.
+- Kartenanzahlen/-farben der Erweiterungen sind teils aus dem Gedächtnis und nicht amtlich; Anpassung in `rb-data.js` (`DECK`).
+
+## Änderungen 01.01.2027
+- Minigolf: Rasen-Reibung leicht gesenkt; neue Bahnen 40–44 mit freien Formen (Aussparungen `voids`); Editor-Werkzeuge „Aussparung" und „Drehen" (ändert die Richtung vorhandener Gefälle/Rampen/Wind/Bänder; „Richtung" gilt nur für NEUE Elemente); Setup-Option „Zufällige Reihenfolge".
+- Hofintrige: Geschützte Spieler sind wählbar, die Wirkung verpufft; langsameres Tempo, fliegende Karten.
+- Zoff am Königshof (ehem. Ritterschaft): Umbenannt, langsameres Tempo, Meldungsbanner, fliegende Karten.
+- Krümeljagd: Extra-Leben für jeden 3. gefressenen Käfer; Labyrinthe freispielen (Startauswahl) und Fortsetzen-Speicherstand (Einzelspiel, localStorage `kr_lvl`/`kr_save`); Pause (P/Esc/Knopf; online nur Gastgeber); Gast-Ansicht geglättet (30 Snapshots/s, Vorausberechnung); Käfer, die nach dem Fressen die Höhle verlassen, bleiben blau und harmlos, solange die Angstzeit läuft.
+- Zoff am Königshof: Die nicht belegbare „Einmischung"-Ereigniskarte wurde entfernt. „Zugüberfall" (Great Train Robbery) und „Legenden" (Legends) stehen als ausgegraut/geplant im Setup; es fehlen verlässliche Kartentexte.

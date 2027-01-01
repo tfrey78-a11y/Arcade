@@ -40,7 +40,7 @@ function beginTurn(G){
 function aliveN(G){var k=0;for(var i=0;i<G.n;i++)if(G.alive[i])k++;return k}
 function targets(G,s,c){
   var t=[],i;
-  for(i=0;i<G.n;i++)if(i!==s&&G.alive[i]&&!G.prot[i])t.push(i);
+  for(i=0;i<G.n;i++)if(i!==s&&G.alive[i])t.push(i);
   if(c===5)t.push(s);
   return t;
 }
@@ -71,9 +71,12 @@ function act(G,s,a){
   var h=G.hands[s];h.splice(h.indexOf(c),1);G.disc[s].push(c);
   var keep=h[0],known=0;
   push(G,{t:'play',s:s,c:c,tg:t,g:g});
+  var shielded=(t>=0&&t!==s&&G.prot[t]);
+  if(shielded){push(G,{t:'shield',s:s,tg:t,c:c});t=-1}
   /* Wissensstand der Mitspieler: gespielte bekannte Karte? */
   for(var i=0;i<G.n;i++){if(G.kn[i][s]&&G.kn[i][s]===c&&G.kn[i][s]!==keep)G.kn[i][s]=0}
-  if(c===1){
+  if(shielded){/* Wirkung verpufft */}
+  else if(c===1){
     if(t>=0){if(G.hands[t][0]===g){out(G,t,'guess',s)}else push(G,{t:'miss',s:s,tg:t,g:g})}
     else push(G,{t:'fizzle',s:s})
   }else if(c===2){
@@ -143,7 +146,7 @@ function aiAct(G,s,lvl){
     tlist.forEach(function(t){
       var glist=op.g?[2,3,4,5,6,7,8]:[0];
       glist.forEach(function(g){
-        var sc=0,known=t>=0&&smart?G.kn[s][t]:(t>=0?G.kn[s][t]:0);
+        var sc=0,pen=(t>=0&&t!==s&&G.prot[t]),known=t>=0&&smart?G.kn[s][t]:(t>=0?G.kn[s][t]:0);
         if(lvl==='leicht')known=0;
         switch(op.c){
           case 1:
@@ -168,6 +171,7 @@ function aiAct(G,s,lvl){
           case 8:sc=-1000;break;
         }
         if(!smart&&lvl!=='leicht'){/* mittel: kein Kartenzählen beim Raten */}
+        if(pen)sc=-200+sc*.1;
         sc+=keep*3.2;
         sc+=(r()-.5)*noise;
         if(sc>bestS){bestS=sc;best={a:'play',c:op.c,t:t,g:g}}
