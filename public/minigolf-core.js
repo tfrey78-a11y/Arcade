@@ -1,7 +1,7 @@
 /* Minigolf: Bahnen, Physik und Computergegner. Welt 960 x 600. */
 (function(root){
 'use strict';
-var R=8,HR=13,W=1500,H=900,MAXV=960,SINKV=520;
+var R=8,HR=13,W=1500,H=900,MAXV=1250,VCAP=1700,SINKV=520;
 var ZF={grass:[38,.13],sand:[250,1.0],ice:[7,.03],mud:[420,2.2]};
 function rc(x0,y0,x1,y1){return [[x0,y0],[x1,y0],[x1,y1],[x0,y1]]}
 var C=[
@@ -109,7 +109,7 @@ function ballStep(c,t,b,dt){
     if(z&&z.k==='boost'){b.vx+=z.d[0]*1100*dt;b.vy+=z.d[1]*1100*dt}
     sp=Math.hypot(b.vx,b.vy);
     if(sp>0){var dec=(zf[0]+zf[1]*sp)*dt;if(dec>=sp){b.vx=b.vy=0;sp=0}else{var f=(sp-dec)/sp;b.vx*=f;b.vy*=f;sp-=dec}}
-    if(sp>1250){b.vx*=1250/sp;b.vy*=1250/sp;sp=1250}
+    if(sp>VCAP){b.vx*=VCAP/sp;b.vy*=VCAP/sp;sp=VCAP}
     b.x+=b.vx*dt;b.y+=b.vy*dt;
   }
   /* Sicherheitsnetz: Ball steckt in einer Wand oder ausserhalb der Bahn -> herausholen */
@@ -178,8 +178,9 @@ function ballStep(c,t,b,dt){
   if(hd<HR&&sp<SINKV){b.st=2;b.done=1;b.sc=Math.max(1,b.str);b.x=c.hole[0];b.y=c.hole[1];b.vx=b.vy=0;b.ev|=4;return}
   if(b.st===1&&sp<9&&!(z&&z.k==='boost')&&!(ax||ay)){b.vx=b.vy=0;b.st=0}
 }
-function newHole(idx,n,collide){
-  segsOf(C[idx]);var c=Object.create(C[idx]);c.dopen=(C[idx].doors||[]).map(function(){return false});var balls=[];
+function newHole(idx,n,collide){return newHoleC(C[idx],n,collide)}
+function newHoleC(base,n,collide){
+  var idx=C.indexOf(base);segsOf(base);var c=Object.create(base);c.dopen=(base.doors||[]).map(function(){return false});var balls=[];
   for(var i=0;i<n;i++){
     var col=i%2,row=Math.floor(i/2)-(Math.ceil(n/2)-1)/2;
     balls.push({x:c.start[0]-col*19,y:c.start[1]+row*19,vx:0,vy:0,st:0,str:0,done:0,sc:0,lx:0,ly:0,ev:0,tcd:0,wt:0,air:0,rcd:0});
@@ -216,6 +217,37 @@ function shoot(S,i,ang,pow){
   pow=Math.max(.04,Math.min(1,pow));
   b.lx=b.x;b.ly=b.y;b.str++;b.vx=Math.cos(ang)*pow*MAXV;b.vy=Math.sin(ang)*pow*MAXV;b.st=1;b.ev|=64;return true;
 }
+
+/* ---- Eigene Bahnen: Pruefen und Einbinden ---- */
+function num(x,lo,hi,def){x=+x;return isFinite(x)?Math.max(lo,Math.min(hi,x)):def}
+function r4(r){if(!Array.isArray(r)||r.length<4)return null;var a=[num(r[0],0,W,0),num(r[1],0,H,0),num(r[2],0,W,0),num(r[3],0,H,0)],t;
+  if(a[0]>a[2]){t=a[0];a[0]=a[2];a[2]=t}if(a[1]>a[3]){t=a[1];a[1]=a[3];a[3]=t}
+  if(a[2]-a[0]<6||a[3]-a[1]<6)return null;return a.map(Math.round)}
+function p2(p){return Array.isArray(p)&&p.length>=2?[Math.round(num(p[0],0,W,0)),Math.round(num(p[1],0,H,0))]:null}
+function dir(d){var x=d&&+d[0],y=d&&+d[1];if(!isFinite(x)||!isFinite(y)||(!x&&!y))return [1,0];var l=Math.hypot(x,y);return [Math.round(x/l*100)/100,Math.round(y/l*100)/100]}
+function lst(a,f,max){var o=[];if(Array.isArray(a))for(var i=0;i<a.length&&o.length<(max||60);i++){var v=f(a[i]);if(v)o.push(v)}return o}
+function sanitize(d){
+  if(!d||typeof d!=='object')return null;
+  var o={n:String(d.n||'Eigene Bahn').replace(/[<>&"]/g,'').slice(0,30),par:Math.round(num(d.par,1,30,4)),custom:1,id:String(d.id||'').replace(/[^\w-]/g,'').slice(0,40)};
+  var r=r4(d.rect);if(!r||r[0]<20||r[1]<20||r[2]>W-20||r[3]>H-20||r[2]-r[0]<300||r[3]-r[1]<200)return null;o.rect=r;
+  o.start=p2(d.start);o.hole=p2(d.hole);if(!o.start||!o.hole)return null;
+  o.walls=lst(d.walls,r4);
+  var KD={belt:1,slope:1,wind:1,ramp:1,boost:1},KZ={water:1,sand:1,ice:1,mud:1,belt:1,slope:1,wind:1,ramp:1,boost:1};
+  o.zones=lst(d.zones,function(z){if(!z||!KZ[z.k])return null;var rr=r4(z.r);if(!rr)return null;var q={k:z.k,r:rr};if(KD[z.k])q.d=dir(z.d);if(z.k==='wind'){q.per=num(z.per,1,12,4);q.ph=num(z.ph,0,12,0)}if(z.a!==undefined&&(z.k==='belt'||z.k==='slope'||z.k==='wind'))q.a=num(z.a,50,1500,500);return q});
+  o.bump=lst(d.bump,function(u){var p=p2(u);return p?[p[0],p[1],Math.round(num(u[2],10,70,26))]:null});
+  o.bars=lst(d.bars,function(b){var c=p2(b&&b.c);return c?{c:c,len:num(b.len,30,320,110),w:num(b.w,-3,3,1.4),th:num(b.th,4,12,7),ph:num(b.ph,0,7,0)}:null},20);
+  o.sl=lst(d.sl,function(b){var a=p2(b&&b.a),c=p2(b&&b.b);if(!a||!c)return null;var mv=Array.isArray(b.mv)?[num(b.mv[0],-500,500,0),num(b.mv[1],-500,500,0)]:[0,0];return {a:a,b:c,mv:mv,per:num(b.per,1,12,4.5),ph:num(b.ph,0,7,0),th:num(b.th,4,12,8)}},20);
+  o.tp=lst(d.tp,function(t){var a=p2(t&&t.a),c=p2(t&&t.b);if(!a||!c)return null;var q={a:a,b:c};if(Array.isArray(t.v))q.v=[num(t.v[0],-1500,1500,0),num(t.v[1],-1500,1500,0)];return q},6);
+  o.wells=lst(d.wells,function(w){var c=p2(w&&w.c);return c?{c:c,r:num(w.r,60,420,190),g:num(w.g,-2000,2000,900)}:null},12);
+  o.doors=lst(d.doors,function(g){var rr=r4(g&&g.r),sw=p2(g&&g.sw);if(!rr||!sw)return null;return {r:rr,sw:sw,c:/^#[0-9a-f]{6}$/i.test(g.c)?g.c:'#e53935'}},6);
+  o.gates=lst(d.gates,function(g){var rr=r4(g&&g.r);return rr?{r:rr,per:num(g.per,1,15,5),duty:num(g.duty,.1,.9,.5),ph:num(g.ph,0,15,0)}:null},12);
+  o.fly=[];o.zones.forEach(function(z){if(z.k==='ramp'){var cx0=(z.r[0]+z.r[2])/2,cy0=(z.r[1]+z.r[3])/2;o.fly.push({a:[Math.round(cx0),Math.round(cy0)],b:[Math.round(Math.max(o.rect[0]+30,Math.min(o.rect[2]-30,cx0+z.d[0]*650))),Math.round(Math.max(o.rect[1]+30,Math.min(o.rect[3]-30,cy0+z.d[1]*650)))]})}});
+  ['walls','zones','bump','bars','sl','tp','wells','doors','gates','fly'].forEach(function(k){if(!o[k].length)delete o[k]});
+  return o;
+}
+function addCustom(d){var o=sanitize(d);if(!o)return -1;if(!o.id)o.id='c'+Date.now().toString(36);for(var i=0;i<C.length;i++)if(C[i].custom&&C[i].id===o.id){C[i]=o;return i}C.push(o);return C.length-1}
+function removeCustom(id){for(var i=C.length-1;i>=0;i--)if(C[i].custom&&C[i].id===id)C.splice(i,1)}
+function slim(c){return JSON.parse(JSON.stringify(c,function(k,v){return k&&k.charAt(0)==='_'?undefined:v}))}
 /* ---- Entfernungsfeld und KI ---- */
 var GS=10;
 function field(c){return fieldFor(c,'h',c.hole[0],c.hole[1])}
@@ -280,6 +312,6 @@ function aiShot(S,i,lvl){
   if(!best)return {ang:0,pow:.5};
   return {ang:best.a+(Math.random()-.5)*2*cf.ang,pow:Math.max(.05,Math.min(1,best.p*(1+(Math.random()-.5)*2*cf.pw)))};
 }
-root.MG={C:C,R:R,HR:HR,W:W,H:H,MAXV:MAXV,newHole:newHole,step:step,shoot:shoot,aiShot:aiShot,segsOf:segsOf,moverSegs:moverSegs,windOn:windOn,gateClosed:gateClosed,zoneAt:zoneAt,fieldAt:fieldAt,ballStep:ballStep,segDist:segDist};
+root.MG={C:C,R:R,HR:HR,W:W,H:H,MAXV:MAXV,newHole:newHole,newHoleC:newHoleC,sanitize:sanitize,addCustom:addCustom,removeCustom:removeCustom,slim:slim,step:step,shoot:shoot,aiShot:aiShot,segsOf:segsOf,moverSegs:moverSegs,windOn:windOn,gateClosed:gateClosed,zoneAt:zoneAt,fieldAt:fieldAt,ballStep:ballStep,segDist:segDist};
 })(typeof module!=='undefined'?module.exports:(typeof window!=='undefined'?window:this));
 if(typeof module!=='undefined'&&module.exports.MG)module.exports=module.exports.MG;

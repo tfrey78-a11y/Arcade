@@ -28,9 +28,16 @@ label.ck{display:flex;gap:8px;align-items:flex-start;margin:6px 0;line-height:1.
 #res.on{display:flex}#res .card2{background:#15462c;text-align:center;max-width:96vw;max-height:94vh;overflow:auto}
 #res table{border-collapse:collapse;margin:8px auto;font-size:14px}#res td,#res th{padding:2px 8px;border-bottom:1px solid #2c6a45}
 .rbtns{position:sticky;bottom:-14px;background:#15462c;padding:10px 8px;margin:8px -18px -14px}
+#ed{position:fixed;left:0;right:0;top:0;z-index:7;display:none;background:rgba(10,30,22,.92);padding:6px 8px 8px 230px;font-size:13px}
+#ed.on{display:block}#ed button,#ed select,#ed input{font:inherit;font-size:13px;padding:4px 8px;margin:2px;border-radius:7px}
+#ed button{background:#2c6a45;color:#fff;border:1px solid #4a9a68;cursor:pointer}#ed button.act{background:#ffd24d;color:#222;border-color:#fff}
+#ed button.sec{background:#243;border-color:#465}#ed input[type=text]{width:150px}#ed input[type=number]{width:54px}
+#edMsg{margin:3px 4px;opacity:.9}
+@media(max-width:900px){#ed{padding-left:8px;padding-top:34px}}
 #lvx{z-index:99}.fxmute{left:104px!important;top:6px!important}
 @media(max-width:700px){#sb{top:auto;bottom:24px;font-size:12px}}
 </style></head><body>
+<div id="ed"><div id="edTools"></div><div><button id="edDir" class="sec">Richtung →</button> Name <input type="text" id="edName" maxlength="30"> Par <input type="number" id="edPar" min="1" max="30"> Größe <select id="edSize"><option value="0">Klein</option><option value="1">Mittel</option><option value="2">Groß</option><option value="3">Riesig</option></select> <button class="sec" id="edUndo">↶ Rückgängig</button> <button id="edTest">▶ Testen</button> <button id="edCheck" class="sec">🤖 Prüfen</button> <button id="edSave">💾 Speichern</button> <select id="edLib"></select> <button class="sec" id="edDel">🗑 Löschen</button> <button class="sec" id="edExp">📤 Export</button> <button class="sec" id="edImp">📥 Import</button> <button class="sec" id="edClose">✕ Schließen</button></div><div id="edMsg"></div></div>
 <div id="setup" class="scr on">
  <h1>Minigolf</h1>
  <div class="sub" id="sInfo">18 Bahnen, immer schwerer. Alle spielen gleichzeitig, die Bälle stoßen sich an. Bis zu 8 Spieler.</div>
@@ -44,6 +51,7 @@ label.ck{display:flex;gap:8px;align-items:flex-start;margin:6px 0;line-height:1.
   <label class="ck"><input type="checkbox" id="oTurn"><span><b>Reihum spielen:</b> Einer nach dem anderen (wie früher). Ohne Haken schlagen alle gleichzeitig – der wilde Crazy-Modus.</span></label>
   <label class="ck"><input type="checkbox" id="oCol"><span><b>Bälle stoßen sich an:</b> Du kannst andere aus guter Position wegschieben (und sie dich).</span></label>
   <div class="sub" style="margin-top:6px">Zielen mit der Maus (gestrichelte Linie), Maustaste gedrückt halten baut Kraft auf (Linie hinter dem Ball), Loslassen schlägt. Esc oder Rechtsklick bricht ab. Wasser kostet einen Strafschlag. Reihum: Wer dran ist, hat 75 Sekunden. Im Crazy-Modus (alle gleichzeitig) haben die anderen 60 Sekunden, sobald der Erste im Loch ist.</div></div>
+ <div class="row"><button class="sec" id="bEdit">🛠 Bahn-Editor</button><span class="sub" id="cuInfo"></span></div>
  <div class="row"><button id="bStart">Spiel starten</button><button class="sec" id="bBack">Zurück zur Spielhalle</button></div>
 </div>
 <canvas id="cv"></canvas>
@@ -60,6 +68,7 @@ var $=function(i){return document.getElementById(i)};
 var NP=Lobby.params(),ONLINE=!!(NP.host||NP.join),HOST=!ONLINE||NP.host,GUEST=!!NP.join;
 var opts={bots:0,lvl:'mittel',holes:9,collide:true,turn:true,sel:null},lc=null,peers={},started=false,mySlot=0,setupNames=[],setupInfo=null;
 try{var sv=JSON.parse(localStorage.getItem('mg_opts')||'null');if(sv)for(var k in sv)if(k in opts)opts[k]=sv[k]}catch(e){}
+if(opts.holes>=39&&opts.holes!==999)opts.holes=999;
 var COL=['#e53935','#1e88e5','#fdd835','#43a047','#fb8c00','#8e24aa','#00acc1','#ec407a'];
 var BN=['Karl','Heidi','Otto','Erna','Fritz','Lotte','Willi','Gerda'];
 var players=[],S=null,idx=0,nHoles=9,seq=[],phase='idle',betweenAt=0,tot=[],hist=[],holeMsgAt=0;
@@ -76,7 +85,7 @@ function setupUI(){
   $('nb').innerHTML='<span>Anzahl:</span>';for(var n=0;n<=7;n++)(function(n){var b=document.createElement('button');b.textContent=n;b.className=(GUEST?(setupInfo&&setupInfo.bots):opts.bots)===n?'on':'sec';b.disabled=GUEST||h+n>8;b.onclick=function(){opts.bots=n;saveOpts();setupUI();if(HOST)bcastSetup()};$('nb').appendChild(b)})(n);
   Array.prototype.forEach.call($('lvl').children,function(b){b.className=b.getAttribute('data-l')===(GUEST&&setupInfo?setupInfo.lvl:opts.lvl)?'on':'';b.disabled=GUEST;b.onclick=function(){opts.lvl=b.getAttribute('data-l');saveOpts();setupUI();if(HOST)bcastSetup()}});
   $('lvlInfo').textContent=LV[GUEST&&setupInfo?setupInfo.lvl:opts.lvl];
-  $('nh').innerHTML='';[6,9,12,18,39,0].forEach(function(n){var b=document.createElement('button');b.textContent=n||'Auswahl';b.className=(GUEST&&setupInfo?setupInfo.holes:opts.holes)===n?'on':'sec';b.disabled=GUEST;b.onclick=function(){opts.holes=n;saveOpts();setupUI();if(HOST)bcastSetup()};$('nh').appendChild(b)});
+  $('nh').innerHTML='';[6,9,12,18,999,0].forEach(function(n){var b=document.createElement('button');b.textContent=n===999?'Alle':n||'Auswahl';b.className=(GUEST&&setupInfo?setupInfo.holes:opts.holes)===n?'on':'sec';b.disabled=GUEST;b.onclick=function(){opts.holes=n;saveOpts();setupUI();if(HOST)bcastSetup()};$('nh').appendChild(b)});
   pickUI();
   var names=GUEST?setupNames:humans(),out='',nb=GUEST&&setupInfo?setupInfo.bots:opts.bots;
   names.forEach(function(n,i){out+='<div><i style="display:inline-block;width:12px;height:12px;border-radius:50%;background:'+COL[i]+';margin-right:6px"></i>'+esc(n)+'</div>'});
@@ -89,7 +98,7 @@ function selList(){var a=(opts.sel&&opts.sel.length?opts.sel:[0,1,2,3,4,5,6,7,8]
 function pickUI(){
   var el=$('pick'),on=opts.holes===0&&!GUEST;el.style.display=on?'block':'none';if(!on)return;
   var sel=selList(),h='<div class="row" style="margin:6px 0"><button class="sec" data-q="all">Alle</button><button class="sec" data-q="none">Keine</button><button class="sec" data-q="easy">Nur leichte</button><button class="sec" data-q="hard">Nur schwere</button><span class="sub" id="pickN"></span></div><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:4px;max-height:260px;overflow:auto;text-align:left">';
-  MG.C.forEach(function(c,i){var r=c.rect,big=(r[2]-r[0])*(r[3]-r[1])>600000||c.par>=8;h+='<label style="display:flex;gap:6px;align-items:center;font-size:14px;cursor:pointer"><input type="checkbox" data-i="'+i+'"'+(sel.indexOf(i)>=0?' checked':'')+'><span>'+(i+1)+'. '+esc(c.n)+' <small style="opacity:.65">Par '+c.par+(c.doors?' · Tor':'')+'</small></span></label>'});
+  MG.C.forEach(function(c,i){var r=c.rect,big=(r[2]-r[0])*(r[3]-r[1])>600000||c.par>=8;h+='<label style="display:flex;gap:6px;align-items:center;font-size:14px;cursor:pointer"><input type="checkbox" data-i="'+i+'"'+(sel.indexOf(i)>=0?' checked':'')+'><span>'+(i+1)+'. '+(c.custom?'★ ':'')+esc(c.n)+' <small style="opacity:.65">Par '+c.par+(c.doors?' · Tor':'')+'</small></span></label>'});
   el.innerHTML=h+'</div>';
   function upd(){var a=[];Array.prototype.forEach.call(el.querySelectorAll('input'),function(x){if(x.checked)a.push(+x.getAttribute('data-i'))});opts.sel=a;saveOpts();$('pickN').textContent=a.length+' Bahnen gewählt'}
   Array.prototype.forEach.call(el.querySelectorAll('input'),function(x){x.onchange=upd});
@@ -112,7 +121,7 @@ function connect(){
         if(a.a==='shot'&&S&&phase==='play'){var pi=-1;players.forEach(function(p,i){if(p.slot===sl)pi=i});if(pi>=0&&isFinite(a.ang)&&isFinite(a.pow))doShot(pi,a.ang,a.pow)}return}
       if(s.charCodeAt(0)!==115)return;var m;try{m=JSON.parse(s.slice(1))}catch(e){return}
       if(m.k==='setup'){setupNames=m.names;setupInfo=m;setupUI()}
-      else if(m.k==='hole'){opts.turn=m.turn;players=m.players;idx=m.idx;nHoles=m.n;tot=m.tot;phase='play';setMe();seq[idx]=m.cid;M={c:MG.C[m.cid],t:0,b:[],at:performance.now(),dopen:[]};enterGame();holeMsgAt=performance.now();show('res',false);sinkAt={};parts=[];buildCache()}
+      else if(m.k==='hole'){opts.turn=m.turn;players=m.players;idx=m.idx;nHoles=m.n;tot=m.tot;phase='play';setMe();seq[idx]=m.cid;M={c:(m.cdef&&MG.sanitize(m.cdef))||MG.C[m.cid]||MG.C[0],t:0,b:[],at:performance.now(),dopen:[]};enterGame();holeMsgAt=performance.now();show('res',false);sinkAt={};parts=[];buildCache()}
       else if(m.k==='pl'){players=m.players}
       else if(m.k==='v'){onSnap(m)}
       else if(m.k==='between'){phase='between';tot=m.tot;hist=m.hist;showBetween(false)}
@@ -140,7 +149,7 @@ function startHole(i){
   turn=0;if(i>0){var bs=1e9;players.forEach(function(p,k){if(hist[k][i-1]<bs){bs=hist[k][i-1];turn=k}})}
   tShot=false;turnEnd=S.t+75;
   setMe();enterGame();holeMsgAt=performance.now();show('res',false);sinkAt={};parts=[];buildCache();
-  netSend({k:'hole',idx:i,cid:seq[i],n:nHoles,players:players,tot:tot,turn:!!opts.turn});
+  netSend({k:'hole',idx:i,cid:seq[i],cdef:MG.C[seq[i]].custom?MG.slim(MG.C[seq[i]]):undefined,n:nHoles,players:players,tot:tot,turn:!!opts.turn});
 }
 function tick(){
   var now=performance.now(),dt=Math.min(.1,(now-lastT)/1000);lastT=now;
@@ -229,7 +238,7 @@ function spark(x,y,col,n){for(var i=0;i<n;i++){var a=Math.random()*6.28,s=40+Mat
 var cv=$('cv'),cx=cv.getContext('2d'),dpr=1,VW=0,VH=0,sc=1,ox=0,oy=0;
 function resize(){dpr=Math.min(2,window.devicePixelRatio||1);VW=innerWidth;VH=innerHeight;cv.width=VW*dpr;cv.height=VH*dpr;layout()}
 function layout(){
-  var c=(S&&S.c)||(M&&M.c);if(!c)return;var r=c.rect,pad=34,w=r[2]-r[0]+pad*2,h=r[3]-r[1]+pad*2,topH=58,botH=26;
+  var c=(ed&&phase==='edit'&&ed.def)||(S&&S.c)||(M&&M.c);if(!c)return;var r=c.rect,pad=34,w=r[2]-r[0]+pad*2,h=r[3]-r[1]+pad*2,topH=phase==='edit'?$('ed').offsetHeight+6:58,botH=26;
   sc=Math.min(VW/w,(VH-topH-botH)/h);ox=(VW-(r[2]-r[0])*sc)/2-r[0]*sc;oy=topH+((VH-topH-botH)-(r[3]-r[1])*sc)/2-r[1]*sc;
 }
 function toWorld(px,py){return [(px-ox)/sc,(py-oy)/sc]}
@@ -393,6 +402,7 @@ function frame(){
   var m=model(),now=performance.now();
   cx.setTransform(dpr,0,0,dpr,0,0);
   var bg=cx.createRadialGradient(VW/2,VH/2,50,VW/2,VH/2,Math.max(VW,VH)*.7);bg.addColorStop(0,'#2a6d86');bg.addColorStop(1,'#0e2a3a');cx.fillStyle=bg;cx.fillRect(0,0,VW,VH);
+  if(phase==='edit'){edFrame(now);return}
   if(!m){return}
   layout();cx.setTransform(dpr*sc,0,0,dpr*sc,dpr*ox,dpr*oy);
   drawCourse(m.c,m.t,m.dopen||[]);
@@ -435,7 +445,7 @@ function tableHTML(final){
   return h+'</table>';
 }
 function showBetween(host){
-  var c=MG.C[seq[idx]];$('resBox').innerHTML='<h3>Bahn '+(idx+1)+' geschafft – '+c.n+'</h3>'+tableHTML(false)+'<div class="sub">'+(idx+1<nHoles?'Gleich geht es weiter …':'Gleich kommt das Endergebnis …')+'</div>';show('res',true);
+  var c=(S&&S.c)||(M&&M.c)||MG.C[seq[idx]];$('resBox').innerHTML='<h3>Bahn '+(idx+1)+' geschafft – '+c.n+'</h3>'+tableHTML(false)+'<div class="sub">'+(idx+1<nHoles?'Gleich geht es weiter …':'Gleich kommt das Endergebnis …')+'</div>';show('res',true);
   if(me>=0)tone(660,990,.25,'triangle',.18);
 }
 function showOver(){
@@ -444,10 +454,112 @@ function showOver(){
   show('res',true);if($('bAgain'))$('bAgain').onclick=function(){show('res',false);startSeries()};if($('bEnd'))$('bEnd').onclick=function(){if(lc){netSend({k:'end'});lc.json({t:'open'})}backToSetup()};
   FX.victory({key:'mg'+tot.join(',')+nHoles,me:order[0]===me,title:order[0]===me?'Du hast gewonnen!':esc(players[order[0]].name.replace(' (PC)',''))+' gewinnt!',sub:tot[order[0]]+' Schläge in '+nHoles+' Bahnen'});
 }
-function backToSetup(){started=false;S=null;M=null;phase='idle';players=[];cv.classList.remove('on');show('hud',false);show('sb',false);show('help',false);show('res',false);show('setup',true);setupUI()}
+function backToSetup(){if(testMode){testMode=false;for(var k in testSave)opts[k]=testSave[k];started=false;S=null;M=null;players=[];show('hud',false);show('sb',false);show('help',false);show('res',false);edOpen(ed.def);return}
+  started=false;S=null;M=null;phase='idle';players=[];cv.classList.remove('on');show('hud',false);show('sb',false);show('help',false);show('res',false);show('setup',true);setupUI()}
 $('bBack').onclick=function(){if(lc)lc.close();location.href='./#'+(ONLINE?'multi':'single')};
 $('bStart').onclick=function(){FX.unlock();A();startSeries()};
 addEventListener('resize',resize);addEventListener('beforeunload',function(){if(lc)lc.close()});
+
+/* ================= Bahn-Editor ================= */
+var ed=null,testMode=false,testSave={};
+var TOOLS=[['wall','Wand','🧱','Wand: Rechteck aufziehen'],['water','Wasser','🌊','Wasser: Rechteck aufziehen (Ball versinkt)'],['sand','Sand','🏖','Sand: bremst stark'],['ice','Eis','🧊','Eis: rutschig'],['mud','Schlamm','🟫','Schlamm: bremst extrem'],['belt','Förderband','⏩','Förderband: Rechteck aufziehen, Richtung oben wählen'],['slope','Gefälle','↘','Gefälle: schiebt sanft in die gewählte Richtung'],['wind','Wind','💨','Wind: Böen im Takt, Richtung oben wählen'],['ramp','Rampe','🚀','Rampe: Ball fliegt in Richtung der Rampe über alles hinweg'],['bump','Bumper','🔴','Bumper: klicken'],['bar','Mühle','🌀','Drehende Mühle: klicken (Mittelpunkt)'],['sl','Schieber','↔','Schieber: Linie ziehen, er pendelt quer dazu'],['tp','Portal','🌌','Portal: erst Eingang, dann Ausgang klicken'],['att','Magnet +','🧲','Anziehendes Feld: klicken'],['rep','Magnet −','🔶','Abstoßendes Feld: klicken'],['door','Tor+Schalter','🚪','Tor: Rechteck aufziehen, danach den Schalter anklicken'],['gate','Zeittor','⏱','Zeittor: Rechteck aufziehen'],['start','Start','🟢','Startpunkt: klicken'],['hole','Loch','⛳','Loch: klicken'],['del','Radierer','🗑','Radierer: auf ein Element klicken']];
+var RECTT={wall:1,water:1,sand:1,ice:1,mud:1,belt:1,slope:1,wind:1,ramp:1,gate:1,door:1};
+var ZK={water:1,sand:1,ice:1,mud:1,belt:1,slope:1,wind:1,ramp:1};
+var DIRS=[[1,0,'→'],[0,1,'↓'],[-1,0,'←'],[0,-1,'↑']],SZ=[[100,250,1300,650],[100,150,1300,750],[60,100,1440,800],[60,60,1440,840]],DCOL=['#e53935','#1e88e5','#43a047','#fdd835','#8e24aa','#fb8c00'];
+function edMsg(t){$('edMsg').textContent=t}
+function edNew(){return {n:'Meine Bahn',par:4,rect:SZ[1].slice(),walls:[],zones:[],bump:[],bars:[],sl:[],tp:[],wells:[],doors:[],gates:[],start:[170,450],hole:[1230,450],id:''}}
+function edFrom(c){var d=MG.slim(c);['walls','zones','bump','bars','sl','tp','wells','doors','gates'].forEach(function(k){d[k]=d[k]||[]});delete d.fly;return d}
+function cuSaveAll(){var a=MG.C.filter(function(c){return c.custom}).map(function(c){return MG.slim(c)});try{localStorage.setItem('mg_custom',JSON.stringify(a))}catch(e){}cuInfo()}
+function cuInfo(){var n=MG.C.filter(function(c){return c.custom}).length;$('cuInfo').textContent=n?n+' eigene Bahn'+(n>1?'en':'')+' gespeichert (in „Auswahl“ wählbar)':'Eigene Bahnen bauen und lokal speichern'}
+try{JSON.parse(localStorage.getItem('mg_custom')||'[]').forEach(function(d){MG.addCustom(d)})}catch(e){}
+function edLib(){var sel=$('edLib'),h='<option value="">— Neue Bahn —</option>';MG.C.forEach(function(c){if(c.custom)h+='<option value="'+esc(c.id)+'"'+(ed&&ed.def.id===c.id?' selected':'')+'>'+esc(c.n)+'</option>'});sel.innerHTML=h}
+function edOpen(def){
+  ed={def:def,tool:ed&&ed.tool||'wall',dirI:ed&&ed.dirI||0,p0:null,cur:null,undo:[],tpA:null,pendDoor:null,dirty:false};
+  phase='edit';started=false;buildCache();show('setup',false);show('ed',true);cv.classList.add('on');
+  $('edName').value=def.n;$('edPar').value=def.par;var si=0;SZ.forEach(function(r,i){if(r.join()===def.rect.join())si=i});$('edSize').value=si;
+  var tb=$('edTools');if(!tb.children.length)TOOLS.forEach(function(t){var b=document.createElement('button');b.setAttribute('data-t',t[0]);b.textContent=t[2]+' '+t[1];b.onclick=function(){ed.tool=t[0];ed.p0=null;ed.tpA=null;ed.pendDoor=null;edTB()};tb.appendChild(b)});
+  edTB();edLib();resize();
+}
+function edTB(){Array.prototype.forEach.call($('edTools').children,function(b){b.className=b.getAttribute('data-t')===ed.tool?'act':''});var d=DIRS[ed.dirI];ed.dir=[d[0],d[1]];$('edDir').textContent='Richtung '+d[2];var T=TOOLS.filter(function(t){return t[0]===ed.tool})[0];edMsg(T?T[3]:'')}
+function edPush(){ed.undo.push(JSON.stringify(ed.def));if(ed.undo.length>80)ed.undo.shift();ed.dirty=true}
+function edFields(){var d=ed.def;d.n=($('edName').value||'Meine Bahn').slice(0,30);d.par=Math.max(1,Math.min(30,+$('edPar').value||4))}
+function edSnap(v){return Math.round(v/10)*10}
+function edPt(e){var w=toWorld(e.clientX,e.clientY),r=ed.def.rect;return [edSnap(Math.max(r[0],Math.min(r[2],w[0]))),edSnap(Math.max(r[1],Math.min(r[3],w[1])))]}
+function segD(p,a,b){var dx=b[0]-a[0],dy=b[1]-a[1],l=dx*dx+dy*dy,t=l?Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/l)):0;return Math.hypot(p[0]-a[0]-dx*t,p[1]-a[1]-dy*t)}
+function edErase(w){
+  var c=ed.def;function inR(r){return w[0]>=r[0]&&w[0]<=r[2]&&w[1]>=r[1]&&w[1]<=r[3]}function near(p,d){return Math.hypot(p[0]-w[0],p[1]-w[1])<d}
+  var T=[['bump',function(b){return near(b,b[2]+8)}],['bars',function(b){return near(b.c,40)}],['sl',function(b){return segD(w,b.a,b.b)<16}],['tp',function(t){return near(t.a,22)||near(t.b,22)}],['wells',function(q){return near(q.c,26)}],['doors',function(d){return inR(d.r)||near(d.sw,26)}],['gates',function(g){return inR(g.r)}],['zones',function(z){return inR(z.r)}],['walls',inR]];
+  for(var i=0;i<T.length;i++){var a=c[T[i][0]];for(var j=a.length-1;j>=0;j--)if(T[i][1](a[j])){edPush();a.splice(j,1);return}}
+}
+function edRect(tool,a,b){
+  var r=[Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[0],b[0]),Math.max(a[1],b[1])],c=ed.def;
+  if(tool==='wall'){if(r[2]-r[0]<20)r[2]=r[0]+20;if(r[3]-r[1]<20)r[3]=r[1]+20;if(r[2]-r[0]<=20&&r[3]-r[1]<=20&&a[0]===b[0]&&a[1]===b[1])return}
+  else if(r[2]-r[0]<20||r[3]-r[1]<20){edMsg('Zu klein – ziehe ein größeres Rechteck.');return}
+  if(tool==='door'){ed.pendDoor=r;edMsg('Jetzt den Schalter anklicken (Ball darüber öffnet das Tor).');return}
+  edPush();
+  if(tool==='wall')c.walls.push(r);
+  else if(tool==='gate')c.gates.push({r:r,per:5,duty:.5,ph:(c.gates.length*1.7)%5});
+  else{var z={k:tool,r:r};if(tool==='belt'||tool==='slope'||tool==='wind'||tool==='ramp')z.d=ed.dir.slice();if(tool==='wind'){z.per=4;z.ph=(c.zones.filter(function(q){return q.k==='wind'}).length*2)%4}c.zones.push(z)}
+}
+function edDown(w){
+  var c=ed.def,t=ed.tool;
+  if(ed.pendDoor){edPush();c.doors.push({r:ed.pendDoor,sw:w,c:DCOL[c.doors.length%DCOL.length]});ed.pendDoor=null;edMsg('Tor gesetzt.');return}
+  if(RECTT[t]||t==='sl'){ed.p0=w;ed.cur=w;return}
+  if(t==='del'){edErase(w);return}
+  if(t==='tp'){if(!ed.tpA){ed.tpA=w;edMsg('Jetzt den Ausgang des Portals klicken.')}else{edPush();c.tp.push({a:ed.tpA,b:w});ed.tpA=null;edMsg('Portal gesetzt.')}return}
+  edPush();
+  if(t==='bump')c.bump.push([w[0],w[1],26]);
+  else if(t==='bar')c.bars.push({c:w,len:110,w:(c.bars.length%2?-1.4:1.4),th:7});
+  else if(t==='att')c.wells.push({c:w,r:190,g:900});
+  else if(t==='rep')c.wells.push({c:w,r:190,g:-900});
+  else if(t==='start')c.start=w;
+  else if(t==='hole')c.hole=w;
+}
+function edUp(w){
+  if(!ed.p0)return;var a=ed.p0;ed.p0=null;var c=ed.def;
+  if(ed.tool==='sl'){var dx=w[0]-a[0],dy=w[1]-a[1],l=Math.hypot(dx,dy);if(l<30){edMsg('Zu kurz – ziehe eine Linie.');return}edPush();c.sl.push({a:a,b:w,mv:[Math.round(-dy/l*110),Math.round(dx/l*110)],per:4.5,ph:(c.sl.length*1.3)%4.5,th:8});return}
+  edRect(ed.tool,a,w);
+}
+cv.addEventListener('pointerdown',function(e){if(phase!=='edit'||e.button!==0)return;try{cv.setPointerCapture(e.pointerId)}catch(x){}edDown(edPt(e))});
+cv.addEventListener('pointermove',function(e){if(phase==='edit'&&ed)ed.cur=edPt(e)});
+cv.addEventListener('pointerup',function(e){if(phase==='edit'&&ed&&e.button===0)edUp(edPt(e))});
+cv.addEventListener('contextmenu',function(e){if(phase==='edit'){e.preventDefault();ed.p0=null;ed.tpA=null;ed.pendDoor=null}});
+addEventListener('keydown',function(e){if(phase!=='edit'||!ed)return;if(e.key==='Escape'){ed.p0=null;ed.tpA=null;ed.pendDoor=null}if((e.ctrlKey||e.metaKey)&&e.key==='z'){e.preventDefault();edUndo()}});
+function edUndo(){if(!ed||!ed.undo.length)return;ed.def=JSON.parse(ed.undo.pop());ed.p0=null;ed.tpA=null;ed.pendDoor=null}
+function edFrame(now){
+  var c=ed.def,t=now/1000;layout();cx.setTransform(dpr*sc,0,0,dpr*sc,dpr*ox,dpr*oy);
+  drawCourse(c,t,[]);
+  var r=c.rect,i;cx.strokeStyle='rgba(255,255,255,.07)';cx.lineWidth=1;cx.beginPath();for(i=Math.ceil(r[0]/50)*50;i<r[2];i+=50){cx.moveTo(i,r[1]);cx.lineTo(i,r[3])}for(i=Math.ceil(r[1]/50)*50;i<r[3];i+=50){cx.moveTo(r[0],i);cx.lineTo(r[2],i)}cx.stroke();
+  drawFlag(c,t);
+  cx.fillStyle='#fff';cx.beginPath();cx.arc(c.start[0],c.start[1],8,0,6.2832);cx.fill();cx.strokeStyle='#43a047';cx.lineWidth=3;cx.beginPath();cx.arc(c.start[0],c.start[1],13,0,6.2832);cx.stroke();
+  cx.save();cx.strokeStyle='#ffd24d';cx.lineWidth=3;cx.setLineDash([9,6]);
+  if(ed.p0&&ed.cur){if(ed.tool==='sl'){cx.beginPath();cx.moveTo(ed.p0[0],ed.p0[1]);cx.lineTo(ed.cur[0],ed.cur[1]);cx.stroke()}else cx.strokeRect(Math.min(ed.p0[0],ed.cur[0]),Math.min(ed.p0[1],ed.cur[1]),Math.abs(ed.cur[0]-ed.p0[0]),Math.abs(ed.cur[1]-ed.p0[1]))}
+  if(ed.pendDoor){var q=ed.pendDoor;cx.strokeRect(q[0],q[1],q[2]-q[0],q[3]-q[1])}
+  if(ed.tpA){cx.beginPath();cx.arc(ed.tpA[0],ed.tpA[1],18,0,6.2832);cx.stroke()}
+  cx.setLineDash([]);if(ed.cur&&!ed.p0){cx.strokeStyle='rgba(255,255,255,.7)';cx.lineWidth=2;cx.beginPath();cx.moveTo(ed.cur[0]-12,ed.cur[1]);cx.lineTo(ed.cur[0]+12,ed.cur[1]);cx.moveTo(ed.cur[0],ed.cur[1]-12);cx.lineTo(ed.cur[0],ed.cur[1]+12);cx.stroke()}
+  cx.restore();
+}
+function edSave(){
+  edFields();var d=ed.def;if(!MG.sanitize(d)){edMsg('Bahn ungültig: Größe, Start und Loch müssen passen.');return -1}
+  if(!d.id)d.id='c'+Date.now().toString(36);var i=MG.addCustom(d);cuSaveAll();edLib();ed.dirty=false;edMsg('Gespeichert – die Bahn erscheint jetzt in „Auswahl“.');return i
+}
+$('bEdit').onclick=function(){FX.unlock();A();if(ONLINE&&Object.keys(peers).length){return alert('Der Editor geht nur, solange keine Mitspieler verbunden sind.')}edOpen(edNew())};
+$('edDir').onclick=function(){ed.dirI=(ed.dirI+1)%4;edTB()};
+$('edUndo').onclick=edUndo;
+$('edName').oninput=$('edPar').oninput=function(){if(ed){edFields();ed.dirty=true}};
+$('edSize').onchange=function(){edPush();ed.def.rect=SZ[+$('edSize').value].slice();var r=ed.def.rect;[ed.def.start,ed.def.hole].forEach(function(p){p[0]=Math.max(r[0]+20,Math.min(r[2]-20,p[0]));p[1]=Math.max(r[1]+20,Math.min(r[3]-20,p[1]))})};
+$('edSave').onclick=function(){edSave()};
+$('edCheck').onclick=function(){var i=edSave();if(i<0)return;edMsg('Der Computer probiert die Bahn aus …');setTimeout(function(){var S2=MG.newHole(i,1,true),b=S2.balls[0],g=0;while(!b.done&&g++<150000&&b.str<40){if(b.st===0){var sh=MG.aiShot(S2,0,'schwer');MG.shoot(S2,0,sh.ang,sh.pow)}MG.step(S2,1/120)}edMsg(b.done?'✔ Lösbar: Der Computer schafft es in '+b.str+' Schlägen.':'⚠ Der Computer schafft es nicht in 40 Schlägen – vielleicht unlösbar oder sehr schwer.')},40)};
+$('edTest').onclick=function(){
+  var i=edSave();if(i<0)return;if(ONLINE&&Object.keys(peers).length)return;
+  testSave={bots:opts.bots,holes:opts.holes,sel:opts.sel};testMode=true;opts.bots=0;opts.holes=0;opts.sel=[i];show('ed',false);FX.unlock();A();startSeries();
+};
+$('edLib').onchange=function(){var id=this.value;if(!id){edOpen(edNew());return}var c=MG.C.filter(function(q){return q.custom&&q.id===id})[0];if(c)edOpen(edFrom(c))};
+$('edDel').onclick=function(){var id=ed.def.id;if(!id||!confirm('Diese gespeicherte Bahn wirklich löschen?'))return;MG.removeCustom(id);cuSaveAll();edOpen(edNew())};
+$('edExp').onclick=function(){edFields();var o=MG.sanitize(ed.def);if(!o)return edMsg('Bahn ungültig.');delete o.id;prompt('Bahn-Code – kopieren und weitergeben:',JSON.stringify(MG.slim(o)))};
+$('edImp').onclick=function(){var t=prompt('Bahn-Code einfügen:');if(!t)return;try{var o=MG.sanitize(JSON.parse(t));if(!o)throw 0;o.id='';edOpen(edFrom(o));ed.dirty=true;edMsg('Importiert – mit „Speichern“ behalten.')}catch(e){edMsg('Das war kein gültiger Bahn-Code.')}};
+$('edClose').onclick=function(){if(ed&&ed.dirty&&confirm('Änderungen speichern?')){if(edSave()<0)return}phase='idle';ed=null;show('ed',false);cv.classList.remove('on');show('setup',true);setupUI()};
+cuInfo();
 FX.muteBtn();setupUI();if(ONLINE)connect();requestAnimationFrame(frame);
 window.__mg={go:function(i){startHole(i)},get S(){return S},get players(){return players},get phase(){return phase},get me(){return me},model:model,shoot:function(a,p){if(HOST&&!GUEST)doShot(me,a,p);else lc.raw('i'+JSON.stringify({a:'shot',ang:a,pow:p}))}};
 })();

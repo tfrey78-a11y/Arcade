@@ -129,3 +129,10 @@ Neu: `public/kruemel.html`, `public/kruemel-core.js`. Geändert: `server.js`, `p
 - `FX.victory({key,me,title,sub})` in fx.js spielt Konfetti und Feuerwerk.
 - Kristallfront: `HPMUL`/`BHPMUL` in rts-core.js steuern die Haltbarkeit (Gefechtstempo).
 - Neue Minigolf-Elemente (minigolf-core.js, Bahnen als Daten): Zonen `belt`/`slope`/`wind`/`mud`/`ramp` (`d` = Richtung, `a` = Kraft, Wind mit `per`/`ph`), `wells:[{c,r,g}]` (g>0 zieht an, g<0 stößt ab), `gates:[{r,per,duty,ph}]` (Zeittore), `tp` mit `v` (Kanone), `fly` (nur für die KI: Sprungziel). Reibung: `ZF` ganz oben, Einlochgeschwindigkeit `SINKV`.
+- Minigolf-Editor: Button „Bahn-Editor“ im Setup. Bahnen liegen im Browser (localStorage `mg_custom`), lassen sich exportieren/importieren und erscheinen in „Auswahl“. `MG.sanitize` in minigolf-core.js prüft jede fremde Bahn. Schlagstärke: `MAXV`.
+
+## Hofintrige (Karten, 2–4 Spieler)
+- `hofintrige.html` + `hofintrige-core.js` (reine Logik, KI leicht/mittel/schwer, `HI.*`). Architektur wie Rommé (Host autoritativ, Views verbergen Hände, Snapshot für Host-Wechsel; `G.rng` wird beim Wechsel neu erzeugt).
+- Karten werden als SVG per Code gezeichnet (`ART[1..8]`, `cardSVG`); Hover-Zonen `.zv/.za/.zt` (Wert/Bild/Text), 3D-Neigung und Glanz per Mausposition, Infofenster rechts (`#tip`).
+- Regeln (Mechanik des bekannten Spiels, Namen/Bilder eigen): 16 Karten 1×5, 2–5 je ×2, 6–8 je ×1; Gunstbeweise bis 7/5/4 (2/3/4 Spieler).
+- In server.js: GAMES, MAXP, MIGRATE, PAGES, Sitemap, Statistik.
