@@ -151,7 +151,7 @@ Neu: `public/kruemel.html`, `public/kruemel-core.js`. Geändert: `server.js`, `p
 ## Dreiklang (Muster-Kartenspiel, 1–6 Spieler)
 Neu: `public/dreiklang.html`, `public/dreiklang-core.js`. Geändert: `server.js`, `public/index.html`.
 - 81 Karten mit 4 Merkmalen; drei Karten, bei denen jedes Merkmal überall gleich oder überall verschieden ist, bilden einen Dreiklang (Regeln sind frei, der Spielname ist eigen).
-- Klopfen (Leertaste), dann 3 Karten wählen (8 s Zeit). Richtig +1, falsch oder zu langsam −1 und 2,5 s Sperre. Kein Dreiklang: „3 Karten nachlegen". Nach 30 s ohne Fund werden automatisch drei Karten nachgelegt.
+- Klopfen (Leertaste), dann 3 Karten wählen (8 s Zeit). Richtig +1, falsch oder zu langsam −1 und 5 s Sperre (sie läuft erst, nachdem der Fehlgriff angezeigt und gewertet wurde). Kein Dreiklang: „3 Karten nachlegen". Nach 30 s ohne Fund werden automatisch drei Karten nachgelegt.
 - Computergegner (leicht/mittel/schwer), bis 6 Spieler insgesamt, online mit Gastgeber. Kein Gastgeberwechsel: Verlässt der Gastgeber das Spiel, endet es.
 - Zoff am Königshof: Bei der Rauferei wählt jeder Spieler selbst, welche Karte (Hand oder Auslage) er ablegt; Viviane wählt die zu kopierende Figur selbst (Computer zufällig).
 
@@ -166,3 +166,14 @@ Neu: `public/asphalt.html`, `asphalt-core.js`, `asphalt-ai.js`. Geändert: `serv
 - Einzelspieler-Kampagne mit 10 festen Karten, die nacheinander freigespielt werden (Fortschritt im Browser, `as_camp`). Schwierigkeit: leicht (Bots verpassen manchmal Bauzüge, setzen den Stromausfall zufällig), normal, hart (Bots spielen klüger: Stromausfall gegen den Führenden, keine 7-Karten-Falle; keine Regel- oder Kursvorteile).
 - Siegpunkte im freien Spiel einstellbar (10 bis 20).
 - Bots versetzen Fähren (selten) und nutzen den Piraten.
+
+### Asphalt & Strom: Netzausbau (Etappe 1 der Erweiterung)
+- Schalter im Setup. Eigene Variante, keine offizielle Regelübernahme.
+- Kraftwerke liefern auf Öl-, Stahl- und Daten-Feldern 1 Rohstoff + 1 Ware (⛽ Treibstoff, ⚙️ Maschinen, 📜 Lizenzen) statt 2 Rohstoffe. Waren zählen für das 7er-Limit, Klauen, Handel und Bank.
+- Ausbau in drei Bereichen (Verkehr ⛽, Technik ⚙️, Netz 📜), Stufe n kostet n Waren, braucht ein Kraftwerk. Ab Stufe 4: Großstation (+2) auf einem Kraftwerk; höhere Stufe nimmt sie dem Besitzer weg.
+- Siegpunkte 13 (Seefahrt 14). Noch offen: Ritter und Barbaren (Etappe 2), Fortschrittskarten (Etappe 3).
+
+### Asphalt & Strom: Netzausbau Etappe 2 (Wachen und Bedrohung)
+- Ereigniswürfel (nur Netzausbau): bei 3 von 6 Seiten wächst die Bedrohung um 1; bei 7 folgt der Angriff. Die anderen 3 Seiten sind für die Fortschrittskarten (Etappe 3) reserviert und tun noch nichts.
+- Angriff: Stärke = Zahl aller Kraftwerke (inkl. Großstationen). Abwehr = Summe der Stufen aller aktiven Wachen. Abwehr >= Stärke: abgewehrt, wer allein am meisten beiträgt, bekommt +1 Punkt (🎖). Sonst verlieren die Spieler mit dem geringsten Beitrag (nur mit einem Kraftwerk ohne Großstation) ihr schwächstes Kraftwerk (wird zur Station). Danach werden alle Wachen deaktiviert, die Bedrohung beginnt bei 0.
+- Wachen: bauen 🔩🛢️ (Platz an eigenem Highway-Netz, max. 2 einfache), verstärken 🔩🛢️ (Stufe I–III, je Stufe max. 2, Stufe III braucht Technik 3), aktivieren 💾. Eine Wache blockiert den Bauplatz.

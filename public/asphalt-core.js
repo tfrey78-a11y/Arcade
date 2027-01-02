@@ -1,8 +1,8 @@
 /* Asphalt & Strom – Regelkern (Aufbau-Handelsspiel auf Sechsecken, hostautoritativ). Eigene Namen, freie Regelmechanik. */
 (function(root){
 'use strict';
-var RES=['o','s','st','b','d'];
-var RN={o:'Öl',s:'Strom',st:'Stahl',b:'Beton',d:'Daten'},RI={o:'🛢️',s:'⚡',st:'🔩',b:'🧱',d:'💾'};
+var RES=['o','s','st','b','d'],COM=['k1','k2','k3'],ALL=RES.concat(COM),COMOF={o:'k1',st:'k2',d:'k3'};
+var RN={o:'Öl',s:'Strom',st:'Stahl',b:'Beton',d:'Daten',k1:'Treibstoff',k2:'Maschinen',k3:'Lizenzen'},RI={o:'🛢️',s:'⚡',st:'🔩',b:'🧱',d:'💾',k1:'⛽',k2:'⚙️',k3:'📜'};
 var COST={ship:{st:1,d:1},hw:{st:1,b:1},stn:{st:1,b:1,s:1,d:1},plant:{s:2,o:3},dev:{s:1,d:1,o:1}};
 var DEVN={kn:'Inspektion',vp:'Forschung',rb:'Schnellbau',yp:'Patent',mo:'Marktmacht'};
 function rng(a){return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
@@ -105,27 +105,27 @@ function mkSeaBoard(np,r){
   return {hx:hx,vt:vt,ed:ed,adj:adj,ports:ports,rob:des,pir:seas[Math.floor(r()*seas.length)],sea:true};
 }
 /* ---------- Spielstart ---------- */
-function newGame(seats,names,seed,sea){
+function newGame(seats,names,seed,sea,ck){
   var np=seats.length,r=rng(seed||(Date.now()&0xfffffff)),ext=np>4,B=sea?mkSeaBoard(np,r):mkBoard(ext,r),i;
   var deck=[];for(i=0;i<14;i++)deck.push('kn');for(i=0;i<5;i++)deck.push('vp');['rb','rb','yp','yp','mo','mo'].forEach(function(x){deck.push(x)});shuf(deck,r);
   var G={n:np,ext:ext,seats:seats,names:names,rng:r,hx:B.hx,vt:B.vt,ed:B.ed,adj:B.adj,ports:B.ports,rob:B.rob,
-    road:B.ed.map(function(){return -1}),kind:B.ed.map(function(){return 0}),shipAt:B.ed.map(function(){return 0}),sea:!!B.sea,pir:B.pir,target:B.sea?12:10,goldQ:[],moved:false,bld:B.vt.map(function(){return null}),bank:{o:19,s:19,st:19,b:19,d:19},
+    road:B.ed.map(function(){return -1}),kind:B.ed.map(function(){return 0}),shipAt:B.ed.map(function(){return 0}),sea:!!B.sea,pir:B.pir,target:B.sea?(ck?14:12):(ck?13:10),ck:!!ck,kv:B.vt.map(function(){return null}),threat:0,metro:[-1,-1,-1],metV:[-1,-1,-1],metQ:null,goldQ:[],moved:false,bld:B.vt.map(function(){return null}),bank:{o:19,s:19,st:19,b:19,d:19,k1:12,k2:12,k3:12},
     pl:[],deck:deck,cur:0,ph:'setup',turnNo:0,dice:[0,0],setup:{i:0,need:'stn',last:-1},order:[],offer:null,disc:{},lr:-1,la:-1,lrLen:0,
     devPlayed:false,rbLeft:0,retPh:'main',steal:null,sbp:null,ev:[],evId:0,over:false,winner:-1,log:[]};
-  for(i=0;i<np;i++)G.pl.push({res:{o:0,s:0,st:0,b:0,d:0},dev:[],kn:0,hw:15,stn:5,plant:4,road:0,ships:B.sea?15:0,bonus:0,isl:{}});
+  for(i=0;i<np;i++)G.pl.push({def:0,trk:[0,0,0],res:{o:0,s:0,st:0,b:0,d:0,k1:0,k2:0,k3:0},dev:[],kn:0,hw:15,stn:5,plant:4,road:0,ships:B.sea?15:0,bonus:0,isl:{}});
   for(i=0;i<np;i++)G.order.push(i);for(i=np-1;i>=0;i--)G.order.push(i);
   G.cur=G.order[0];
   return G;
 }
 function push(G,e){e.id=++G.evId;G.ev.push(e);if(G.ev.length>40)G.ev.shift()}
-function nres(G,p){var t=0;RES.forEach(function(k){t+=G.pl[p].res[k]});return t}
-function has(G,p,c){for(var k in c)if(G.pl[p].res[k]<c[k])return false;return true}
+function nres(G,p){var t=0;ALL.forEach(function(k){t+=G.pl[p].res[k]});return t}
+function has(G,p,c){for(var k in c)if((G.pl[p].res[k]||0)<c[k])return false;return true}
 function pay(G,p,c){for(var k in c){G.pl[p].res[k]-=c[k];G.bank[k]+=c[k]}}
 function gain(G,p,k,n){G.pl[p].res[k]+=n;G.bank[k]-=n}
 /* ---------- Bauplätze ---------- */
 function vOcc(G,v){return G.bld[v]}
 function canStn(G,p,v,setup){
-  if(G.bld[v])return false;var vt=G.vt[v];if(!vt.land)return false;if(G.sea&&G.ph==='setup'&&vt.isl!==0)return false;
+  if(G.bld[v]||(G.kv&&G.kv[v]))return false;var vt=G.vt[v];if(!vt.land)return false;if(G.sea&&G.ph==='setup'&&vt.isl!==0)return false;
   for(var i=0;i<vt.a.length;i++)if(G.bld[vt.a[i]])return false;
   if(setup)return true;
   for(var j=0;j<vt.e.length;j++)if(G.road[vt.e[j]]===p)return true;
@@ -190,7 +190,7 @@ function updAwards(G){
 }
 function vpPub(G,p){
   var v=0;for(var i=0;i<G.vt.length;i++){var b=G.bld[i];if(b&&b[0]===p)v+=b[1]===1?2:1}
-  if(G.lr===p)v+=2;if(G.la===p)v+=2;return v+G.pl[p].bonus;
+  if(G.lr===p)v+=2;if(G.la===p)v+=2;if(G.ck)for(var mm=0;mm<3;mm++)if(G.metro[mm]===p)v+=2;return v+G.pl[p].bonus+(G.pl[p].def||0);
 }
 function vpAll(G,p){return vpPub(G,p)+G.pl[p].dev.filter(function(d){return d.t==='vp'}).length}
 function checkWin(G){
@@ -207,27 +207,53 @@ function produce(G,sum){
   var gains={},need={};
   G.hx.forEach(function(h,hi){
     if(h.n!==sum||G.rob===hi||h.t==='w')return;
-    h.v.forEach(function(v){var b=G.bld[v];if(!b)return;var amt=b[1]===1?2:1;need[b[0]]=need[b[0]]||{};need[b[0]][h.t]=(need[b[0]][h.t]||0)+amt})});
+    h.v.forEach(function(v){var b=G.bld[v];if(!b)return;var cm=G.ck&&b[1]===1&&COMOF[h.t],amt=b[1]===1?(cm?1:2):1;need[b[0]]=need[b[0]]||{};need[b[0]][h.t]=(need[b[0]][h.t]||0)+amt;if(cm)need[b[0]][cm]=(need[b[0]][cm]||0)+1})});
   var gq={};
   G.hx.forEach(function(h,hi){
     if(h.n!==sum||G.rob===hi||h.t!=='g')return;
     h.v.forEach(function(v){var b=G.bld[v];if(!b)return;gq[b[0]]=(gq[b[0]]||0)+(b[1]===1?2:1)})});
   G.goldQ=[];for(var gp in gq)G.goldQ.push({p:+gp,n:gq[gp]});
-  RES.forEach(function(k){
+  ALL.forEach(function(k){
     var who=[],tot=0;for(var p in need)if(need[p][k]){who.push(+p);tot+=need[p][k]}
     if(!who.length)return;
     if(tot<=G.bank[k]||who.length===1){who.forEach(function(p){var n=Math.min(need[p][k],G.bank[k]);if(n>0){gain(G,p,k,n);gains[p]=gains[p]||{};gains[p][k]=n}})}
   });
   return gains;
 }
+var KC={kbuild:{st:1,o:1},kup:{st:1,o:1},kact:{d:1}};
+function legalKnight(G,p){var o=[];for(var v=0;v<G.vt.length;v++){if(G.bld[v]||G.kv[v])continue;if(G.sea&&!G.vt[v].land)continue;
+  if(G.vt[v].e.some(function(e){return G.road[e]===p&&G.kind[e]!==1}))o.push(v)}return o}
+function kcount(G,p,l){var n=0;G.kv.forEach(function(k){if(k&&k[0]===p&&k[1]===l)n++});return n}
+function vpips(G,v){var s=0;G.vt[v].h.forEach(function(h){s+=PIPS[G.hx[h].n]||0});return s}
+function threatStep(G,ev){
+  if(!G.ck||ev<0||ev>2)return;
+  G.threat++;push(G,{t:'thr',n:G.threat});
+  if(G.threat<7)return;
+  var str=0,act=G.pl.map(function(){return 0}),def=0;
+  G.bld.forEach(function(b){if(b&&b[1]===1)str++});
+  G.kv.forEach(function(k){if(k&&k[2]){act[k[0]]+=k[1];def+=k[1]}});
+  if(def>=str){
+    var mx=Math.max.apply(null,act),w=[];act.forEach(function(x,i){if(x===mx&&mx>0)w.push(i)});
+    if(w.length===1)G.pl[w[0]].def++;
+    push(G,{t:'defw',str:str,def:def,w:w.length===1?w[0]:-1});
+  }else{
+    var cand=[];G.pl.forEach(function(P,i){var has=false;G.bld.forEach(function(b,v){if(b&&b[0]===i&&b[1]===1&&G.metV.indexOf(v)<0)has=true});if(has)cand.push(i)});
+    var mn=Math.min.apply(null,cand.map(function(i){return act[i]})),lost=[];
+    cand.forEach(function(i){if(act[i]!==mn)return;
+      var bv=-1,bp=1e9;G.bld.forEach(function(b,v){if(b&&b[0]===i&&b[1]===1&&G.metV.indexOf(v)<0){var s=vpips(G,v);if(s<bp){bp=s;bv=v}}});
+      if(bv>=0&&G.pl[i].stn>0){G.bld[bv]=[i,0];G.pl[i].plant++;G.pl[i].stn--;lost.push({p:i,v:bv})}});
+    push(G,{t:'lose',str:str,def:def,lost:lost});
+  }
+  G.kv.forEach(function(k){if(k)k[2]=0});G.threat=0;
+}
 function doRoll(G,p){
   var a=1+Math.floor(G.rng()*6),b=1+Math.floor(G.rng()*6),s=a+b;G.dice=[a,b];
-  var e={t:'roll',p:p,d:[a,b],hx:[],gain:{}};
+  var ev6=G.ck?Math.floor(G.rng()*6):-1,e={t:'roll',p:p,d:[a,b],hx:[],gain:{},ev:ev6};
   if(s===7){
     push(G,e);G.disc={};for(var i=0;i<G.n;i++){var n=nres(G,i);if(n>7)G.disc[i]=Math.floor(n/2)}
-    G.retPh='main';G.ph=Object.keys(G.disc).length?'discard':'robber';return;
+    G.retPh='main';G.ph=Object.keys(G.disc).length?'discard':'robber';threatStep(G,ev6);return;
   }
-  e.gain=produce(G,s);G.hx.forEach(function(h,hi){if(h.n===s)e.hx.push(hi)});push(G,e);G.ph=G.goldQ.length?'gold':'main';
+  e.gain=produce(G,s);G.hx.forEach(function(h,hi){if(h.n===s)e.hx.push(hi)});push(G,e);G.ph=G.goldQ.length?'gold':'main';threatStep(G,ev6);
 }
 /* ---------- Aktionen ---------- */
 function nextVictims(G,h,p){
@@ -235,7 +261,7 @@ function nextVictims(G,h,p){
 }
 function shipVictims(G,h,p){var o=[];G.ed.forEach(function(E,e){if(E.h.indexOf(h)>=0&&G.road[e]>=0&&G.kind[e]===1){var q=G.road[e];if(q!==p&&nres(G,q)>0&&o.indexOf(q)<0)o.push(q)}});return o}
 function stealFrom(G,p,q){
-  var bag=[];RES.forEach(function(k){for(var i=0;i<G.pl[q].res[k];i++)bag.push(k)});
+  var bag=[];ALL.forEach(function(k){for(var i=0;i<G.pl[q].res[k];i++)bag.push(k)});
   if(!bag.length)return;var k=bag[Math.floor(G.rng()*bag.length)];G.pl[q].res[k]--;G.pl[p].res[k]++;push(G,{t:'steal',p:p,q:q,k:k});
 }
 function afterRobber(G){G.ph=G.retPh||'main';G.steal=null}
@@ -273,7 +299,7 @@ function act(G,p,a){
   if(ph==='discard'){
     if(a.a!=='discard')return err('Erst Karten abwerfen');
     var need=G.disc[p];if(!need)return err('Du musst nichts abwerfen');
-    var tot=0,c=a.res||{};for(k in c){if(RES.indexOf(k)<0||c[k]<0||c[k]>P.res[k])return err('Ungültig');tot+=c[k]}
+    var tot=0,c=a.res||{};for(k in c){if(ALL.indexOf(k)<0||c[k]<0||c[k]>P.res[k])return err('Ungültig');tot+=c[k]}
     if(tot!==need)return err('Genau '+need+' Karten abwerfen');
     for(k in c){P.res[k]-=c[k];G.bank[k]+=c[k]}
     delete G.disc[p];push(G,{t:'disc',p:p,n:need});
@@ -289,6 +315,11 @@ function act(G,p,a){
     rs.forEach(function(x){bk2[x]=(bk2[x]||0)+1});for(k in bk2)if(G.bank[k]<bk2[k])return err('Bank hat nicht genug '+RN[k]);
     rs.forEach(function(x){gain(G,p,x,1)});push(G,{t:'gold',p:p,r:rs});G.goldQ.splice(gi,1);
     if(!G.goldQ.length)G.ph='main';return {ok:1}
+  }
+  if(ph==='metro'){
+    if(a.a!=='metro'||p!==G.metQ.p)return err('Wähle ein Kraftwerk für die Großstation');
+    var mb=G.bld[a.v];if(!mb||mb[0]!==p||mb[1]!==1||G.metV.indexOf(a.v)>=0)return err('Dort nicht möglich');
+    var mt=G.metQ.t;G.metro[mt]=p;G.metV[mt]=a.v;push(G,{t:'metro',p:p,k:mt});G.ph='main';G.metQ=null;checkWin(G);return {ok:1}
   }
   if(ph==='robber'){
     if(p!==G.cur||a.a!=='rob')return err('Stromausfall verlegen');
@@ -341,12 +372,12 @@ function act(G,p,a){
   }
   /* Hauptphase */
   if(ph==='main'){
-    if(a.a==='offer'||a.a==='cancel'||a.a==='accept'||a.a==='bank'||a.a==='dev'||a.a==='end'||a.a==='hw'||a.a==='stn'||a.a==='plant'||a.a==='buydev'||a.a==='ship'||a.a==='mship'){
+    if(a.a==='offer'||a.a==='cancel'||a.a==='accept'||a.a==='bank'||a.a==='dev'||a.a==='end'||a.a==='hw'||a.a==='stn'||a.a==='plant'||a.a==='buydev'||a.a==='ship'||a.a==='mship'||a.a==='upg'||a.a==='kbuild'||a.a==='kup'||a.a==='kact'){
       if(p!==G.cur)return err('Nicht dein Zug');
     }
     if(a.a==='offer'){
       var gv=a.give||{},wn=a.want||{},g1=0,w1=0;
-      for(k in gv){if(RES.indexOf(k)<0||gv[k]<0)return err('Ungültig');g1+=gv[k]}for(k in wn){if(RES.indexOf(k)<0||wn[k]<0)return err('Ungültig');w1+=wn[k]}
+      for(k in gv){if(ALL.indexOf(k)<0||gv[k]<0)return err('Ungültig');g1+=gv[k]}for(k in wn){if(ALL.indexOf(k)<0||wn[k]<0)return err('Ungültig');w1+=wn[k]}
       if(!g1||!w1)return err('Gib und verlange mindestens eine Karte');
       for(k in gv)if(gv[k]&&wn[k])return err('Nicht denselben Rohstoff tauschen');
       if(!has(G,p,gv))return err('Du hast nicht genug');
@@ -360,9 +391,28 @@ function act(G,p,a){
       push(G,{t:'trade',p:p,q:q2,give:o.give,want:o.want});G.offer=null;return {ok:1}
     }
     if(a.a==='bank'){
-      if(RES.indexOf(a.give)<0||RES.indexOf(a.get)<0||a.give===a.get)return err('Ungültig');
+      if(ALL.indexOf(a.give)<0||ALL.indexOf(a.get)<0||a.give===a.get)return err('Ungültig');
       var rt=rate(G,p,a.give);if(P.res[a.give]<rt)return err('Du brauchst '+rt+' '+RN[a.give]);if(G.bank[a.get]<1)return err('Bank hat keinen '+RN[a.get]);
       P.res[a.give]-=rt;G.bank[a.give]+=rt;gain(G,p,a.get,1);push(G,{t:'bank',p:p,give:a.give,rt:rt,get:a.get});return {ok:1}
+    }
+    if(a.a==='upg'){
+      if(!G.ck)return err('Nur im Netzausbau');var t=a.t;if(t!==0&&t!==1&&t!==2)return err('Ungültig');
+      var L=P.trk[t];if(L>=5)return err('Schon auf der höchsten Stufe');
+      var hasPl=false;for(var vv=0;vv<G.vt.length;vv++){var bb=G.bld[vv];if(bb&&bb[0]===p&&bb[1]===1)hasPl=true}
+      if(!hasPl)return err('Du brauchst ein Kraftwerk');
+      var ck=COM[t],cost=L+1;if(P.res[ck]<cost)return err('Du brauchst '+cost+' '+RN[ck]);
+      P.res[ck]-=cost;G.bank[ck]+=cost;P.trk[t]=L+1;push(G,{t:'upg',p:p,k:t,l:L+1});
+      if(L+1>=4){var ow=G.metro[t];if(ow<0||(ow!==p&&P.trk[t]>G.pl[ow].trk[t])){G.ph='metro';G.metQ={p:p,t:t}}}
+      return {ok:1}
+    }
+    if(a.a==='kbuild'||a.a==='kup'||a.a==='kact'){
+      if(!G.ck)return err('Nur im Netzausbau');var kc=KC[a.a],kn=G.kv[a.v];
+      if(!has(G,p,kc))return err('Dir fehlen Rohstoffe');
+      if(a.a==='kbuild'){if(legalKnight(G,p).indexOf(a.v)<0)return err('Dort nicht möglich');if(kcount(G,p,1)>=2)return err('Höchstens 2 einfache Wachen');G.kv[a.v]=[p,1,0]}
+      else{if(!kn||kn[0]!==p)return err('Keine eigene Wache');
+        if(a.a==='kup'){var nl=kn[1]+1;if(nl>3)return err('Schon die höchste Stufe');if(kcount(G,p,nl)>=2)return err('Höchstens 2 Wachen dieser Stufe');if(nl===3&&P.trk[1]<3)return err('Stufe 3 braucht Technik 3');kcount(G,p,kn[1]);kn[1]=nl}
+        else{if(kn[2])return err('Schon aktiv');kn[2]=1}}
+      pay(G,p,kc);push(G,{t:a.a,p:p,v:a.v});return {ok:1}
     }
     if(a.a==='dev')return playDev(G,p,a);
     if(a.a==='end'){
@@ -426,6 +476,7 @@ function todo(G){
   if(G.ph==='discard')return Object.keys(G.disc).map(Number);
   if(G.ph==='gold')return G.goldQ.map(function(g){return g.p});
   if(G.ph==='sbp')return [G.sbp.list[G.sbp.i]];
+  if(G.ph==='metro')return [G.metQ.p];
   var o=[];
   if(G.offer&&G.ph==='main')G.seats.forEach(function(s,i){if(i!==G.offer.from&&G.offer.resp[i]===undefined)o.push(i)});
   if(o.length)return o;
@@ -435,12 +486,12 @@ function todo(G){
 function boardOf(G){return {hx:G.hx.map(function(h){return {x:h.x,y:h.y,t:h.t,n:h.n,v:h.v}}),vt:G.vt.map(function(v){return {x:v.x,y:v.y,h:v.h,a:v.a,e:v.e,port:v.port,land:v.land,isl:v.isl}}),ed:G.ed.map(function(e){return {a:e.a,b:e.b,h:e.h,port:e.port,lnd:e.lnd,sea:e.sea}}),ports:G.ports,ext:G.ext,sea:G.sea}}
 function viewFor(G,p){
   return {n:G.n,cur:G.cur,ph:G.ph,turnNo:G.turnNo,dice:G.dice,rob:G.rob,road:G.road,bld:G.bld,setup:G.setup,
-    names:G.names,seats:G.seats,bank:G.bank,deckN:G.deck.length,kind:G.kind,shipAt:G.shipAt,sea:G.sea,pir:G.pir,target:G.target,goldQ:G.goldQ,moved:G.moved,lr:G.lr,la:G.la,offer:G.offer,disc:G.disc,steal:G.steal,rbLeft:G.rbLeft,devPlayed:G.devPlayed,
+    names:G.names,seats:G.seats,bank:G.bank,deckN:G.deck.length,kind:G.kind,shipAt:G.shipAt,sea:G.sea,pir:G.pir,target:G.target,goldQ:G.goldQ,moved:G.moved,ck:G.ck,metQ:G.metQ,metro:G.metro,metV:G.metV,kv:G.kv,threat:G.threat,lr:G.lr,la:G.la,offer:G.offer,disc:G.disc,steal:G.steal,rbLeft:G.rbLeft,devPlayed:G.devPlayed,
     sbp:G.sbp?{cp:G.sbp.list[G.sbp.i]}:null,over:G.over,winner:G.winner,ev:G.ev,you:p,
-    pl:G.pl.map(function(P,i){var o={rc:nres(G,i),dc:P.dev.length,kn:P.kn,ships:P.ships,bonus:P.bonus,hw:P.hw,stn:P.stn,plant:P.plant,road:P.road,vp:G.over?vpAll(G,i):vpPub(G,i)};
+    pl:G.pl.map(function(P,i){var o={rc:nres(G,i),dc:P.dev.length,kn:P.kn,ships:P.ships,bonus:P.bonus,hw:P.hw,stn:P.stn,plant:P.plant,road:P.road,trk:P.trk,def:P.def,vp:G.over?vpAll(G,i):vpPub(G,i)};
       if(i===p||G.over){o.res=P.res;o.dev=P.dev}return o})};
 }
-root.AS={RES:RES,RN:RN,RI:RI,COST:COST,DEVN:DEVN,PIPS:PIPS,newGame:newGame,act:act,todo:todo,viewFor:viewFor,boardOf:boardOf,legalStn:legalStn,legalHw:legalHw,legalShip:legalShip,canShip:canShip,movableShips:movableShips,shipTargets:shipTargets,legalPlant:legalPlant,canStn:canStn,canHw:canHw,
+root.AS={legalKnight:legalKnight,kcount:kcount,KC:KC,COM:COM,ALL:ALL,RES:RES,RN:RN,RI:RI,COST:COST,DEVN:DEVN,PIPS:PIPS,newGame:newGame,act:act,todo:todo,viewFor:viewFor,boardOf:boardOf,legalStn:legalStn,legalHw:legalHw,legalShip:legalShip,canShip:canShip,movableShips:movableShips,shipTargets:shipTargets,legalPlant:legalPlant,canStn:canStn,canHw:canHw,
   nres:nres,has:has,rate:rate,vpAll:vpAll,vpPub:vpPub,roadLen:roadLen,nextVictims:nextVictims};
 })(typeof module!=='undefined'?module.exports:window);
 if(typeof module!=='undefined'&&module.exports.AS)module.exports=module.exports.AS;

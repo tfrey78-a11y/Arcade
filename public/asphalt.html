@@ -26,7 +26,7 @@ h1{font-size:clamp(32px,7vw,56px);color:#ffd166;text-shadow:0 3px 14px #000a;let
 #hand{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:6px}
 .rc{width:56px;text-align:center;border-radius:9px;padding:4px 0;font-weight:800;border:2px solid #0006;box-shadow:0 2px 5px #0008;color:#111}
 .rc span{display:block;font-size:22px;line-height:1.1}.rc i{font-style:normal;font-size:11px;font-weight:700;display:block;opacity:.85}.rc.z{opacity:.35}
-.r-o{background:linear-gradient(#5a5a66,#34343d);color:#fff}.r-s{background:linear-gradient(#ffe66d,#f0b400)}.r-st{background:linear-gradient(#cfd8e3,#8fa3b8)}.r-b{background:linear-gradient(#e8a98a,#c0705a)}.r-d{background:linear-gradient(#7ee8e0,#2aa8a8)}
+.r-o{background:linear-gradient(#5a5a66,#34343d);color:#fff}.r-s{background:linear-gradient(#ffe66d,#f0b400)}.r-st{background:linear-gradient(#cfd8e3,#8fa3b8)}.r-b{background:linear-gradient(#e8a98a,#c0705a)}.r-d{background:linear-gradient(#7ee8e0,#2aa8a8)}.r-k1{background:linear-gradient(#ff9d5c,#c4581a)}.r-k2{background:linear-gradient(#b9a7ff,#6c4fd6)}.r-k3{background:linear-gradient(#a6f0a0,#3a9a45)}
 #acts{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-bottom:6px}
 #acts button{font-size:13px;padding:6px 4px}
 #devs{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px}
@@ -55,7 +55,7 @@ h1{font-size:clamp(32px,7vw,56px);color:#ffd166;text-shadow:0 3px 14px #000a;let
  <div class="sub" id="sInfo" style="max-width:600px">Baue Highways, Stationen und Kraftwerke, handle mit Öl, Strom, Stahl, Beton und Daten und sei der Erste mit 10 Punkten (bei Seefahrt 12). 3 bis 6 Spieler, allein gegen den Computer oder online.</div>
  <div class="card2"><h3>Am Tisch</h3><div id="ps"></div></div>
  <div class="card2" id="campCard" style="display:none"><h3>Kampagne</h3><div class="sub">Zehn Karten, die immer schwerer werden – ganz normal gewinnen, dann wird die nächste frei.</div><div id="campL" style="text-align:left;margin-top:8px"></div></div>
- <div class="card2" id="seaCard"><h3>Spielart</h3><div class="row"><span id="sb"></span></div><div class="sub" style="margin-top:6px" id="sbInfo"></div></div>
+ <div class="card2" id="seaCard"><h3>Spielart</h3><div class="row"><span id="sb"></span></div><div class="row" style="margin-top:8px"><span id="ckb"></span></div><div class="sub" style="margin-top:6px" id="sbInfo"></div></div>
  <div class="card2" id="botCard"><h3>Computergegner</h3><div class="row">Anzahl: <span id="bn"></span></div><div class="sub" style="margin-top:6px" id="bInfo"></div></div>
  <div class="card2"><h3>So geht es</h3><div class="sub">
   <b>Aufbau:</b> Jeder setzt reihum zwei Stationen mit je einem Highway (in der zweiten Runde kommen Rohstoffe von den angrenzenden Feldern).<br>
@@ -76,8 +76,9 @@ h1{font-size:clamp(32px,7vw,56px);color:#ffd166;text-shadow:0 3px 14px #000a;let
 'use strict';
 var $=function(i){return document.getElementById(i)};
 var NP=Lobby.params(),ONLINE=!!(NP.host||NP.join),HOST=!ONLINE||NP.host,GUEST=!!NP.join;
-var opts={bots:ONLINE?1:3,sea:false,tgt:0},lc=null,peers={},started=false,mySlot=0,setupNames=[],setupOpts=null,players=[],me=-1,G=null,B=null,V=null,loopT=null,botWait=0,ver=0,lastVer=-1,lastSend=0,seenEv=0,mode=null,dlg=null,hiHx=[],hiUntil=0,prevB=null,prevR=null,tq=[],tbusy=false,staticDone=false,diceT=null,tradeSel={give:{},want:{},bg:null};
-try{var sv=JSON.parse(localStorage.getItem('as_opts')||'null');if(sv&&typeof sv.bots==='number')opts.bots=sv.bots;if(sv&&sv.sea)opts.sea=true;if(sv&&sv.tgt)opts.tgt=sv.tgt}catch(e){}
+var opts={bots:ONLINE?1:3,sea:false,tgt:0,ck:false},lc=null,peers={},started=false,mySlot=0,setupNames=[],setupOpts=null,players=[],me=-1,G=null,B=null,V=null,loopT=null,botWait=0,ver=0,lastVer=-1,lastSend=0,seenEv=0,mode=null,dlg=null,hiHx=[],hiUntil=0,prevB=null,prevR=null,tq=[],tbusy=false,staticDone=false,diceT=null,tradeSel={give:{},want:{},bg:null};
+try{var sv=JSON.parse(localStorage.getItem('as_opts')||'null');if(sv&&typeof sv.bots==='number')opts.bots=sv.bots;if(sv&&sv.sea)opts.sea=true;if(sv&&sv.tgt)opts.tgt=sv.tgt;if(sv&&sv.ck)opts.ck=true}catch(e){}
+function HR(){return (V&&V.ck)?AS.ALL:AS.RES}
 var BOTN=['Emma','Jonas','Lena','Theo','Mia'],PC=['#e63946','#3a86ff','#ffbe0b','#2ecc71','#b15cff','#ff8c42'],RES=AS.RES,RN=AS.RN,RI=AS.RI;
 var TC={g:['#ffe27a','#d79a00'],sea:['#2a86b3','#185e86'],o:['#50505c','#23232b'],s:['#f7e36b','#c9a20a'],st:['#b9c6d6','#6f859c'],b:['#e0977a','#a9573f'],d:['#6fe0d8','#1f8f94'],w:['#e9d9a8','#b79d62']},TI={g:'🪙',sea:'',o:'🛢️',s:'⚡',st:'🔩',b:'🧱',d:'💾',w:'🏜️'};
 var TN={g:'Goldader',o:'Ölfeld',s:'Windpark',st:'Stahlwerk',b:'Betonwerk',d:'Rechenzentrum',w:'Brachland'};
@@ -117,7 +118,8 @@ function setupUI(){
   var h='';for(var b=minb;b<=maxb;b++)h+='<button data-b="'+b+'" class="'+(o.bots===b?'on':'')+'"'+(GUEST?' disabled':'')+'>'+b+'</button>';
   $('bn').innerHTML=h;
   $('sb').innerHTML=[[false,'Festland'],[true,'Seefahrt']].map(function(x){return '<button data-s="'+(x[0]?1:0)+'" class="'+(!!o.sea===x[0]?'on':'')+'"'+(GUEST?' disabled':'')+'>'+x[1]+'</button>'}).join('');
-  var tg=o.tgt||(o.sea?12:10);$('sbInfo').innerHTML=(o.sea?'Inselkarte mit Fähren, Goldadern, Pirat und Bonuspunkten für neue Inseln. ':'Ein zusammenhängendes Festland. ')+'<div style="margin-top:8px">Siegpunkte: <button id="tM"'+(GUEST?' disabled':'')+'>−</button> <b>'+tg+'</b> <button id="tP"'+(GUEST?' disabled':'')+'>+</button></div>';
+  var tg=o.tgt||(o.sea?(o.ck?14:12):(o.ck?13:10));
+  $('ckb').innerHTML='<button id="ckT" class="'+(o.ck?'on':'')+'"'+(GUEST?' disabled':'')+'>Netzausbau '+(o.ck?'an':'aus')+'</button>';$('ckT').onclick=function(){opts.ck=!opts.ck;opts.tgt=0;saveOpts();setupUI();if(ONLINE)bcastSetup()};$('sbInfo').innerHTML=(o.sea?'Inselkarte mit Fähren, Goldadern, Pirat und Bonuspunkten für neue Inseln. ':'Ein zusammenhängendes Festland. ')+(o.ck?'Netzausbau: Kraftwerke liefern zusätzlich Treibstoff ⛽, Maschinen ⚙️ und Lizenzen 📜. Damit baust du drei Ausbaustufen aus; ab Stufe 4 gibt es eine Großstation (+2). ':'')+'<div style="margin-top:8px">Siegpunkte: <button id="tM"'+(GUEST?' disabled':'')+'>−</button> <b>'+tg+'</b> <button id="tP"'+(GUEST?' disabled':'')+'>+</button></div>';
   function stp(d){var t=Math.max(10,Math.min(20,tg+d));opts.tgt=t===(o.sea?12:10)?0:t;saveOpts();setupUI();if(ONLINE)bcastSetup()}
   $('tM').onclick=function(){stp(-1)};$('tP').onclick=function(){stp(1)};
   Array.prototype.forEach.call($('sb').children,function(bt){bt.onclick=function(){opts.sea=bt.getAttribute('data-s')==='1';opts.tgt=0;saveOpts();setupUI();if(ONLINE)bcastSetup()}});$('bInfo').textContent='Insgesamt '+(nh+o.bots)+' Spieler'+(nh+o.bots>4?' – mit Sonderbauphase und größerem Brett.':'.');
@@ -153,7 +155,7 @@ function startGame(ci){
   for(var i=0;i<opts.bots;i++)players.push({name:'Bot '+BOTN[i],slot:-1-i,bot:true});
   var cc=campI>=0?CAMP[campI]:null;
   if(cc){players=[players[0]];for(var j=0;j<cc.b;j++)players.push({name:'Bot '+BOTN[j],slot:-1-j,bot:true})}
-  G=AS.newGame(players.map(function(p){return p.bot?'A':'H'}),players.map(function(p){return p.name}),cc?cc.s:undefined,cc?!!cc.sea:!!opts.sea);if(cc){G.target=cc.t||(cc.sea?12:10);G.aiLvl=players.map(function(){return cc.l})}else if(opts.tgt)G.target=opts.tgt;B=AS.boardOf(G);me=0;
+  G=AS.newGame(players.map(function(p){return p.bot?'A':'H'}),players.map(function(p){return p.name}),cc?cc.s:undefined,cc?!!cc.sea:!!opts.sea,cc?false:!!opts.ck);if(cc){G.target=cc.t||(cc.sea?12:10);G.aiLvl=players.map(function(){return cc.l})}else if(opts.tgt)G.target=opts.tgt;B=AS.boardOf(G);me=0;
   started=true;ver=0;lastVer=-1;botWait=1200;
   if(lc)lc.json({t:'start'});netSend({k:'start',players:players,board:B});
   enterGame();if(!loopT)loopT=setInterval(tick,100);flush(true);
@@ -185,12 +187,17 @@ function onView(v,priv){
   render();
 }
 function nm(i){return i>=0&&V?V.names[i]:''}
-function resList(c){var o=[];RES.forEach(function(k){if(c&&c[k])o.push(c[k]+'× '+RI[k])});return o.join(' ')}
+function resList(c){var o=[];HR().forEach(function(k){if(c&&c[k])o.push(c[k]+'× '+RI[k])});return o.join(' ')}
 function evText(e){
   var n=nm(e.p);
   switch(e.t){
    case 'roll':{var g=[];for(var p in e.gain)g.push(nm(+p)+' '+resList(e.gain[p]));return n+' würfelt '+(e.d[0]+e.d[1])+(e.d[0]+e.d[1]===7?' – Stromausfall!':(g.length?': '+g.join(' · '):': niemand bekommt etwas.'))}
    case 'ship':return n+' setzt eine Fähre.';case 'mship':return n+' versetzt eine Fähre.';case 'isl':return n+' erschließt eine neue Insel! (+2)';case 'pir':return n+' verlegt den Piraten.';case 'gold':return n+' nimmt '+resList(e.r.reduce(function(o,k){o[k]=(o[k]||0)+1;return o},{}))+' aus der Goldader.';
+   case 'thr':return 'Die Bedrohung wächst auf '+e.n+' von 7.';
+   case 'defw':return 'Angriff abgewehrt! Abwehr '+e.def+' gegen Stärke '+e.str+(e.w>=0?'. '+nm(e.w)+' wird Verteidiger (+1).':'.');
+   case 'lose':return 'Angriff erfolgreich! Abwehr '+e.def+' gegen Stärke '+e.str+(e.lost.length?': '+e.lost.map(function(x){return nm(x.p)}).join(', ')+' verliert ein Kraftwerk.':'.');
+   case 'kbuild':return n+' stellt eine Wache auf.';case 'kup':return n+' verstärkt eine Wache.';case 'kact':return n+' aktiviert eine Wache.';
+   case 'upg':return n+' baut '+TRK[e.k][0]+' aus (Stufe '+e.l+').';case 'metro':return n+' errichtet die Großstation '+TRK[e.k][0]+'! (+2)';
    case 'stn':return n+' baut eine Station.';case 'plant':return n+' baut ein Kraftwerk.';case 'hw':return n+' baut einen Highway.';case 'buydev':return n+' kauft eine Entwicklungskarte.';
    case 'setupgain':return n+' erhält '+resList(e.gain)+'.';
    case 'disc':return n+' wirft '+e.n+' Karten ab.';case 'rob':return n+' verlegt den Stromausfall.';case 'steal':return n+' klaut '+nm(e.q)+' eine Karte'+(e.p===V.you||e.q===V.you?' ('+RI[e.k]+')':'')+'.';
@@ -261,12 +268,14 @@ function legalNow(){
   var GV=gv(),ph=V.ph,o={};
   if(ph==='setup'&&V.cur===me){if(V.setup.need==='stn')o.v=AS.legalStn(GV,me,true);else o.e=AS.legalHw(GV,me,true)}
   else if(ph==='rb'&&V.cur===me)o.e=AS.legalHw(GV,me,false);
+  else if(ph==='metro'&&V.metQ&&V.metQ.p===me){o.v=[];V.bld.forEach(function(b,v){if(b&&b[0]===me&&b[1]===1&&V.metV.indexOf(v)<0)o.v.push(v)})}
   else if(ph==='robber'&&V.cur===me){o.h=[];B.hx.forEach(function(h,i){if(i!==V.rob&&i!==V.pir&&(h.t!=='sea'||V.sea))o.h.push(i)})}
   else if(canBuild()){
-    if(mode==='hw')o.e=AS.legalHw(GV,me,false);if(mode==='ship')o.e=AS.legalShip(GV,me);if(mode==='mship1')o.m=AS.movableShips(GV,me);if(mode&&mode.k==='mship2')o.e=AS.shipTargets(GV,me,mode.from);if(mode==='stn')o.v=AS.legalStn(GV,me,false);if(mode==='plant')o.v=AS.legalPlant(GV,me)}
+    if(mode==='hw')o.e=AS.legalHw(GV,me,false);if(mode==='ship')o.e=AS.legalShip(GV,me);if(mode==='mship1')o.m=AS.movableShips(GV,me);if(mode&&mode.k==='mship2')o.e=AS.shipTargets(GV,me,mode.from);if(mode==='kbuild')o.v=AS.legalKnight(GV,me);if(mode==='kup'||mode==='kact'){o.v=[];V.kv.forEach(function(k,v){if(!k||k[0]!==me)return;if(mode==='kact'?!k[2]:(k[1]<3&&AS.kcount({kv:V.kv},me,k[1]+1)<2&&(k[1]+1<3||Me0().trk[1]>=3)))o.v.push(v)})}if(mode==='stn')o.v=AS.legalStn(GV,me,false);if(mode==='plant')o.v=AS.legalPlant(GV,me)}
   return o;
 }
-function gv(){return {vt:B.vt,ed:B.ed,hx:B.hx,bld:V.bld,road:V.road,kind:V.kind,shipAt:V.shipAt,turnNo:V.turnNo,moved:V.moved,pir:V.pir,sea:V.sea,ph:V.ph,setup:V.setup,pl:V.pl}}
+function Me0(){return V.pl[me]}
+function gv(){return {vt:B.vt,ed:B.ed,hx:B.hx,bld:V.bld,road:V.road,kind:V.kind,shipAt:V.shipAt,kv:V.kv,turnNo:V.turnNo,moved:V.moved,pir:V.pir,sea:V.sea,ph:V.ph,setup:V.setup,pl:V.pl}}
 function canBuild(){return V&&me>=0&&((V.ph==='main'&&V.cur===me)||(V.ph==='sbp'&&V.sbp&&V.sbp.cp===me))}
 function send(a){
   if(HOST){if(!G)return;var r=AS.act(G,me,a);if(r.err)toast(r.err,1);else{ver++;botWait=Math.max(botWait,800)}flush(true)}
@@ -282,6 +291,10 @@ function drawDyn(){
     if(V.kind&&V.kind[e]===1){var mx=(ax+bx)/2,my=(ay+by)/2;el('line',{x1:x1,y1:y1,x2:x2,y2:y2,stroke:'#0a2236','stroke-width':.2*S,'stroke-linecap':'round'},g);el('line',{x1:x1,y1:y1,x2:x2,y2:y2,stroke:PC[o],'stroke-width':.13*S,'stroke-linecap':'round','stroke-dasharray':'9 5'},g);var tt=el('text',{x:mx,y:my,'text-anchor':'middle','dominant-baseline':'middle','font-size':S*.3},g);tt.textContent='⛴️';return}
     el('line',{x1:x1,y1:y1,x2:x2,y2:y2,stroke:'#111','stroke-width':.24*S,'stroke-linecap':'round'},g);el('line',{x1:x1,y1:y1,x2:x2,y2:y2,stroke:PC[o],'stroke-width':.16*S,'stroke-linecap':'round'},g);
     el('line',{x1:x1+dx*.05,y1:y1+dy*.05,x2:x2-dx*.05,y2:y2-dy*.05,stroke:'#fff','stroke-width':1.4,'stroke-dasharray':'4 4',opacity:.85},g)});
+  if(V.ck)V.metV.forEach(function(v,t){if(v<0)return;el('circle',{cx:vx(v),cy:vy(v)-3,r:.34*S,fill:'none',stroke:'#ffd166','stroke-width':4},gB);var tx=el('text',{x:vx(v),y:vy(v)+.52*S,'text-anchor':'middle','font-size':S*.3},gB);tx.textContent=['⛽','⚙️','📜'][t]});
+  if(V.ck)V.kv.forEach(function(k,v){if(!k)return;var g=el('g',{transform:'translate('+vx(v)+','+vy(v)+')',opacity:k[2]?1:.6},gB);
+    el('path',{d:'M-11 -13H11V2Q11 12 0 17Q-11 12 -11 2Z',fill:PC[k[0]],stroke:k[2]?'#fff':'#0b2a3f','stroke-width':k[2]?3:2,'stroke-dasharray':k[2]?'':'4 3'},g);
+    var t2=el('text',{y:6,'text-anchor':'middle','font-size':15,'font-weight':800,fill:'#fff',stroke:'#0008','stroke-width':.6},g);t2.textContent=['','I','II','III'][k[1]]});
   V.bld.forEach(function(b,v){if(!b)return;var fresh=!prevB||!prevB[v]||prevB[v][1]!==b[1];shape(b[1],vx(v),vy(v)-3,PC[b[0]],gB,fresh&&prevB?'pop':'')});
   prevB=V.bld.map(function(b){return b?b.slice():null});prevR=V.road.slice();
   /* Stromausfall */
@@ -290,7 +303,7 @@ function drawDyn(){
   if(V.sea&&V.pir>=0){var ph2=B.hx[V.pir];var pg=el('g',{transform:'translate('+(ph2.x*S)+','+(ph2.y*S)+')'},gRob);el('circle',{r:.3*S,fill:'#05080c',stroke:'#ffb703','stroke-width':3,opacity:.92},pg);var pt=el('text',{'text-anchor':'middle','dominant-baseline':'middle','font-size':S*.36},pg);pt.textContent='🏴‍☠️'}
   var L=legalNow();
   (L.m||[]).forEach(function(e){var E=B.ed[e],g=el('g',{class:'tgt'},gT),ax=vx(E.a),ay=vy(E.a),bx=vx(E.b),by=vy(E.b);el('line',{class:'p',x1:ax,y1:ay,x2:bx,y2:by,stroke:'#ffd166','stroke-width':.26*S,'stroke-linecap':'round',opacity:.6},g);el('line',{x1:ax,y1:ay,x2:bx,y2:by,stroke:'transparent','stroke-width':.45*S},g);g.onclick=function(){mode={k:'mship2',from:e};render()}});
-  (L.v||[]).forEach(function(v){var g=el('g',{class:'tgt'},gT);el('circle',{class:'p',cx:vx(v),cy:vy(v),r:.19*S,fill:'#fff6',stroke:'#ffd166','stroke-width':3},g);el('circle',{cx:vx(v),cy:vy(v),r:.3*S,fill:'transparent'},g);g.onclick=function(){send({a:mode==='plant'?'plant':'stn',v:v});mode=null}});
+  (L.v||[]).forEach(function(v){var g=el('g',{class:'tgt'},gT);el('circle',{class:'p',cx:vx(v),cy:vy(v),r:.19*S,fill:'#fff6',stroke:'#ffd166','stroke-width':3},g);el('circle',{cx:vx(v),cy:vy(v),r:.3*S,fill:'transparent'},g);g.onclick=function(){if(V.ph==='metro'){send({a:'metro',v:v});return}if(mode==='kbuild'||mode==='kup'||mode==='kact'){send({a:mode,v:v});mode=null;return}send({a:mode==='plant'?'plant':'stn',v:v});mode=null}});
   (L.e||[]).forEach(function(e){var E=B.ed[e],g=el('g',{class:'tgt'},gT),ax=vx(E.a),ay=vy(E.a),bx=vx(E.b),by=vy(E.b),dx=bx-ax,dy=by-ay,k=.16;
     el('line',{class:'p',x1:ax+dx*k,y1:ay+dy*k,x2:bx-dx*k,y2:by-dy*k,stroke:'#ffd166','stroke-width':.16*S,'stroke-linecap':'round',opacity:.7},g);el('line',{x1:ax,y1:ay,x2:bx,y2:by,stroke:'transparent','stroke-width':.4*S},g);
     g.onclick=function(){if(mode&&mode.k==='mship2'){send({a:'mship',from:mode.from,to:e})}else if(mode==='ship')send({a:'ship',e:e});else send({a:'hw',e:e});if(V.ph==='main'||V.ph==='sbp')mode=null}});
@@ -302,10 +315,11 @@ function render(){
   if(V.ph!=='main'&&V.ph!=='sbp'&&V.ph!=='setup'&&V.ph!=='rb')mode=null;
   drawDyn();
   var h='';V.pl.forEach(function(P,i){
-    h+='<div class="pp'+(V.cur===i&&V.ph!=='sbp'||(V.sbp&&V.sbp.cp===i)?' cur':'')+'"><span class="dot" style="background:'+PC[i]+'"></span><span class="nm">'+(V.seats[i]==='A'?'🤖 ':'')+esc(V.names[i])+(i===me?' (du)':'')+'</span><span class="st">🃏'+P.rc+' 📜'+P.dc+' 🛡'+P.kn+' 🛣'+P.road+(V.lr===i?'🏅':'')+(V.la===i?'⭐':'')+'</span><b>'+P.vp+'</b></div>'});
+    h+='<div class="pp'+(V.cur===i&&V.ph!=='sbp'||(V.sbp&&V.sbp.cp===i)?' cur':'')+'"><span class="dot" style="background:'+PC[i]+'"></span><span class="nm">'+(V.seats[i]==='A'?'🤖 ':'')+esc(V.names[i])+(i===me?' (du)':'')+'</span><span class="st">🃏'+P.rc+' 📜'+P.dc+' 🛡'+P.kn+' 🛣'+P.road+(P.def?' 🎖'+P.def:'')+(V.ck&&P.trk?' ⛽'+P.trk[0]+' ⚙️'+P.trk[1]+' 📜'+P.trk[2]:'')+(V.lr===i?'🏅':'')+(V.la===i?'⭐':'')+'</span><b>'+P.vp+'</b></div>'});
+  if(V.ck){var ac2=0,pc2=0;V.kv.forEach(function(k){if(k&&k[2])ac2+=k[1]});V.bld.forEach(function(b){if(b&&b[1]===1)pc2++});h='<div style="padding:4px 8px;font-size:13px;border-bottom:1px solid #25506b">⚠ Bedrohung '+'▮'.repeat(V.threat)+'▯'.repeat(7-V.threat)+' '+V.threat+'/7 · Abwehr <b>'+ac2+'</b> gegen Stärke <b>'+pc2+'</b></div>'+h}
   $('pls').innerHTML=h;
   var Me=me>=0?V.pl[me]:null,rh='';
-  if(Me&&Me.res)RES.forEach(function(k){rh+='<div class="rc r-'+k+(Me.res[k]?'':' z')+'"><span>'+RI[k]+' '+Me.res[k]+'</span><i>'+RN[k]+'</i></div>'});
+  if(Me&&Me.res)HR().forEach(function(k){rh+='<div class="rc r-'+k+(Me.res[k]?'':' z')+'"><span>'+RI[k]+' '+Me.res[k]+'</span><i>'+RN[k]+'</i></div>'});
   $('hand').innerHTML=rh;
   /* Aktionen */
   var cb=canBuild(),ac='',GV={pl:V.pl};
@@ -317,6 +331,8 @@ function render(){
     ac+=b('aPl','🏭 Kraftwerk ⚡⚡🛢️🛢️🛢️',!cb||Me.plant<=0||!AS.has(GV,me,AS.COST.plant),mode==='plant'?'on':'');
     ac+=b('aDv','📜 Karte ⚡💾🛢️ ('+V.deckN+')',!cb||!V.deckN||!AS.has(GV,me,AS.COST.dev));
     if(V.sea&&V.ph==='main'&&V.cur===me)ac+=b('aMs','↔ Fähre versetzen',V.moved||!AS.movableShips(gv(),me).length,(mode==='mship1'||(mode&&mode.k==='mship2'))?'on':'sec');
+    if(V.ck){var kb=!cb||V.ph!=='main';ac+=b('aKb','🛡 Wache 🔩🛢️',kb||!AS.has(GV,me,AS.KC.kbuild)||AS.kcount({kv:V.kv},me,1)>=2,mode==='kbuild'?'on':'');ac+=b('aKu','⬆ Wache verstärken 🔩🛢️',kb||!AS.has(GV,me,AS.KC.kup),mode==='kup'?'on':'');ac+=b('aKa','⚡ Wache aktivieren 💾',kb||!AS.has(GV,me,AS.KC.kact),mode==='kact'?'on':'')}
+    if(V.ck)ac+=b('aUp','🔧 Ausbau',!(V.ph==='main'&&V.cur===me),'sec');
     ac+=b('aTr','🤝 Handel',!(V.ph==='main'&&V.cur===me),'sec');
     if(V.ph==='main'&&V.cur===me)ac+=b('aEnd','Zug beenden',false);
     else if(V.ph==='sbp'&&V.sbp&&V.sbp.cp===me)ac+=b('aEnd','Fertig',false);
@@ -325,7 +341,7 @@ function render(){
   $('acts').innerHTML=ac;
   function on(id,f){var e=$(id);if(e)e.onclick=f}
   on('aSh',function(){mode=mode==='ship'?null:'ship';render()});on('aMs',function(){mode=(mode==='mship1'||(mode&&mode.k))?null:'mship1';render()});on('aHw',function(){mode=mode==='hw'?null:'hw';render()});on('aStn',function(){mode=mode==='stn'?null:'stn';render()});on('aPl',function(){mode=mode==='plant'?null:'plant';render()});
-  on('aDv',function(){send({a:'buydev'})});on('aTr',function(){openTrade()});
+  on('aDv',function(){send({a:'buydev'})});on('aTr',function(){openTrade()});on('aUp',function(){dlg={k:'upg'};upgUI()});['aKb:kbuild','aKu:kup','aKa:kact'].forEach(function(s){var q=s.split(':');on(q[0],function(){mode=mode===q[1]?null:q[1];render()})});
   on('aEnd',function(){mode=null;send(V.ph==='sbp'?{a:'sdone'}:{a:'end'})});on('aRoll',function(){send({a:'roll'})});
   /* Entwicklungskarten */
   var dh='';if(Me&&Me.dev){var cnt={};Me.dev.forEach(function(d){var k=d.t;cnt[k]=cnt[k]||{n:0,ok:0};cnt[k].n++;if(d.at<V.turnNo)cnt[k].ok++});
@@ -348,8 +364,9 @@ function render(){
   var hint='',ph=V.ph,mine=V.cur===me;
   if(ph==='setup')hint=mine?(V.setup.need==='stn'?'Setze eine Station auf einen markierten Punkt.':'Setze jetzt einen Highway neben deine Station.'):nm(V.cur)+' baut auf …';
   else if(ph==='roll')hint=mine?'Du bist dran: würfle!':nm(V.cur)+' würfelt …';
-  else if(ph==='main')hint=mine?(mode==='mship1'?'Wähle die Fähre, die du versetzen willst.':mode?'Wähle einen markierten Platz (oder Knopf erneut drücken zum Abbrechen).':'Handeln und bauen – dann „Zug beenden".'):nm(V.cur)+' ist am Zug.';
+  else if(ph==='main')hint=mine?(mode==='mship1'?'Wähle die Fähre, die du versetzen willst.':mode==='kbuild'?'Wähle einen Platz an deinem Highway-Netz für die Wache.':mode==='kup'?'Wähle die Wache, die du verstärkst.':mode==='kact'?'Wähle die Wache, die du aktivierst (zählt bis zum nächsten Angriff).':mode?'Wähle einen markierten Platz (oder Knopf erneut drücken zum Abbrechen).':'Handeln und bauen – dann „Zug beenden".'):nm(V.cur)+' ist am Zug.';
   else if(ph==='discard')hint=V.disc[me]?'Mehr als 7 Karten: wirf '+V.disc[me]+' ab.':'Spieler werfen Karten ab …';
+  else if(ph==='metro')hint=V.cur===me||(V.metQ&&V.metQ.p===me)?'Wähle eines deiner Kraftwerke für die Großstation.':'Großstation wird gewählt …';
   else if(ph==='gold')hint=V.goldQ.some(function(g){return g.p===me})?'Goldader: wähle deine Rohstoffe.':'Goldader: Spieler wählen Rohstoffe …';
   else if(ph==='robber')hint=mine?(V.sea?'Wähle ein Land-Feld (Stromausfall) oder ein Meer-Feld (Pirat blockiert Fähren).':'Stromausfall: wähle ein Feld, das blockiert wird.'):nm(V.cur)+' verlegt den Stromausfall.';
   else if(ph==='steal')hint=mine?'Von wem willst du eine Karte klauen?':nm(V.cur)+' klaut eine Karte.';
@@ -367,8 +384,8 @@ function dialogs(){
   var GV={pl:V.pl},Me=V.pl[me];
   if(V.ph==='discard'&&V.disc[me]){
     if(!dlg||dlg.k!=='disc'){dlg={k:'disc',c:{}}}
-    var need=V.disc[me],tot=0;RES.forEach(function(k){tot+=dlg.c[k]||0});
-    var h='<h3>Stromausfall! Wirf '+need+' Karten ab</h3><div>';RES.forEach(function(k){h+='<span class="stp">'+RI[k]+' <button data-m="'+k+'">−</button><span>'+(dlg.c[k]||0)+' / '+Me.res[k]+'</span><button data-p="'+k+'">+</button></span>'});
+    var need=V.disc[me],tot=0;HR().forEach(function(k){tot+=dlg.c[k]||0});
+    var h='<h3>Stromausfall! Wirf '+need+' Karten ab</h3><div>';HR().forEach(function(k){h+='<span class="stp">'+RI[k]+' <button data-m="'+k+'">−</button><span>'+(dlg.c[k]||0)+' / '+Me.res[k]+'</span><button data-p="'+k+'">+</button></span>'});
     h+='</div><div style="margin-top:10px"><button id="dOk"'+(tot===need?'':' disabled')+'>Abwerfen ('+tot+'/'+need+')</button></div>';
     B2.innerHTML=h;show('dlg',true);
     B2.querySelectorAll('[data-m]').forEach(function(b){b.onclick=function(){var k=b.getAttribute('data-m');if(dlg.c[k]>0)dlg.c[k]--;dialogs()}});
@@ -392,15 +409,27 @@ function dialogs(){
   if(V.ph==='mo'&&V.cur===me){
     B2.innerHTML='<h3>Marktmacht: welchen Rohstoff kassierst du bei allen ein?</h3><div>'+RES.map(function(k){return '<button class="pick rc r-'+k+'" data-r="'+k+'" style="border:2px solid #0006"><span>'+RI[k]+'</span><i>'+RN[k]+'</i></button>'}).join('')+'</div>';show('dlg',true);
     B2.querySelectorAll('[data-r]').forEach(function(b){b.onclick=function(){send({a:'mo',r:b.getAttribute('data-r')})}});return}
+  if(dlg&&dlg.k==='upg'&&V.ph==='main'&&V.cur===me){upgUI();return}
   if(dlg&&dlg.k==='trade'&&V.ph==='main'&&V.cur===me){tradeUI();return}
   dlg=null;show('dlg',false);
+}
+var TRK=[['Verkehr','⛽','k1'],['Technik','⚙️','k2'],['Netz','📜','k3']];
+function upgUI(){
+  var B2=$('dlgB'),Me=V.pl[me],hp=false;V.bld.forEach(function(b){if(b&&b[0]===me&&b[1]===1)hp=true});
+  var h='<h3>Ausbau</h3><div class="sub">Stufe n kostet n Waren der Sorte. Ab Stufe 4: Großstation (+2 Punkte) auf einem deiner Kraftwerke; wer sie höher ausbaut, nimmt sie dem Besitzer weg.'+(hp?'':' <b>Du brauchst ein Kraftwerk.</b>')+'</div>';
+  TRK.forEach(function(t,i){var L=Me.trk[i],ow=V.metro[i],can=hp&&L<5&&Me.res[t[2]]>=L+1;
+    h+='<div style="margin:8px 0;text-align:left"><b>'+t[1]+' '+t[0]+'</b> Stufe '+'■'.repeat(L)+'□'.repeat(5-L)+' '+(ow>=0?'<span class="sub">Großstation: <span style="color:'+PC[ow]+'">●</span> '+esc(nm(ow))+'</span>':'')+'<br><button data-u="'+i+'"'+(can?'':' disabled')+'>'+(L>=5?'Höchste Stufe':'Auf Stufe '+(L+1)+' für '+(L+1)+'× '+t[1]+' (du hast '+Me.res[t[2]]+')')+'</button></div>'});
+  h+='<div class="row"><button class="sec" id="uX">Schließen</button></div>';
+  B2.innerHTML=h;show('dlg',true);
+  B2.querySelectorAll('[data-u]').forEach(function(b){b.onclick=function(){dlg=null;show('dlg',false);send({a:'upg',t:+b.getAttribute('data-u')})}});
+  $('uX').onclick=function(){dlg=null;show('dlg',false)};
 }
 function openTrade(){dlg={k:'trade',give:{},want:{},bg:null};tradeUI()}
 function tradeUI(){
   var B2=$('dlgB'),Me=V.pl[me],GV={pl:V.pl},h='<h3>Handel</h3><div class="sub" style="margin-bottom:6px"><b>Bank / Hafen:</b> gib zuerst einen Rohstoff, dann den gewünschten.</div><div>';
-  RES.forEach(function(k){var rt=AS.rate({vt:B.vt,bld:V.bld},me,k);h+='<button class="pick rc r-'+k+(dlg.bg===k?'" style="outline:3px solid #ffd166"':'"')+' data-bg="'+k+'"'+(Me.res[k]<rt?' style="opacity:.35"':'')+'><span>'+RI[k]+' '+Me.res[k]+'</span><i>'+rt+':1</i></button>'});
-  h+='</div>'+(dlg.bg?'<div style="margin:4px">… gegen 1×:</div><div>'+RES.filter(function(k){return k!==dlg.bg}).map(function(k){return '<button class="pick rc r-'+k+'" data-bt="'+k+'"><span>'+RI[k]+'</span><i>'+RN[k]+'</i></button>'}).join('')+'</div>':'');
-  h+='<hr style="margin:10px 0;border-color:#2a5470"><div class="sub"><b>Mit Mitspielern:</b> ich gebe …</div><div>'+RES.map(function(k){return '<span class="stp">'+RI[k]+'<button data-gm="'+k+'">−</button><span>'+(dlg.give[k]||0)+'</span><button data-gp="'+k+'">+</button></span>'}).join('')+'</div><div class="sub">… und möchte:</div><div>'+RES.map(function(k){return '<span class="stp">'+RI[k]+'<button data-wm="'+k+'">−</button><span>'+(dlg.want[k]||0)+'</span><button data-wp="'+k+'">+</button></span>'}).join('')+'</div>';
+  HR().forEach(function(k){var rt=AS.rate({vt:B.vt,bld:V.bld},me,k);h+='<button class="pick rc r-'+k+(dlg.bg===k?'" style="outline:3px solid #ffd166"':'"')+' data-bg="'+k+'"'+(Me.res[k]<rt?' style="opacity:.35"':'')+'><span>'+RI[k]+' '+Me.res[k]+'</span><i>'+rt+':1</i></button>'});
+  h+='</div>'+(dlg.bg?'<div style="margin:4px">… gegen 1×:</div><div>'+HR().filter(function(k){return k!==dlg.bg}).map(function(k){return '<button class="pick rc r-'+k+'" data-bt="'+k+'"><span>'+RI[k]+'</span><i>'+RN[k]+'</i></button>'}).join('')+'</div>':'');
+  h+='<hr style="margin:10px 0;border-color:#2a5470"><div class="sub"><b>Mit Mitspielern:</b> ich gebe …</div><div>'+HR().map(function(k){return '<span class="stp">'+RI[k]+'<button data-gm="'+k+'">−</button><span>'+(dlg.give[k]||0)+'</span><button data-gp="'+k+'">+</button></span>'}).join('')+'</div><div class="sub">… und möchte:</div><div>'+HR().map(function(k){return '<span class="stp">'+RI[k]+'<button data-wm="'+k+'">−</button><span>'+(dlg.want[k]||0)+'</span><button data-wp="'+k+'">+</button></span>'}).join('')+'</div>';
   h+='<div style="margin-top:10px" class="row"><button id="tOff">Angebot senden</button><button class="sec" id="tX">Schließen</button></div>';
   B2.innerHTML=h;show('dlg',true);
   function q(s,f){B2.querySelectorAll('['+s+']').forEach(function(b){b.onclick=function(){f(b.getAttribute(s))}})}

@@ -59,6 +59,35 @@ function bestMove(G,p){
     G.road[from]=old});
   return best;
 }
+function knightAct(G,p){
+  var P=G.pl[p],thr=G.threat,mine=[];
+  G.kv.forEach(function(k,v){if(k&&k[0]===p)mine.push(v)});
+  var plants=0;G.bld.forEach(function(b){if(b&&b[1]===1)plants++});
+  /* Aktivieren, wenn die Bedrohung naht */
+  if(thr>=4&&P.res.d>=1){for(var i=0;i<mine.length;i++)if(!G.kv[mine[i]][2])return {a:'kact',v:mine[i]}}
+  var tot=0;mine.forEach(function(v){tot+=G.kv[v][1]});
+  var want=Math.ceil(plants*2/G.n)+1+(thr>=3?1:0);
+  var ex=P.res.st>=1&&P.res.o>=1;
+  if(ex&&tot<want+1){
+    var up=null;mine.forEach(function(v){var k=G.kv[v],nl=k[1]+1;if(nl<=3&&AS.kcount(G,p,nl)<2&&(nl<3||P.trk[1]>=3))up=up||v});
+    if(up!==null&&(tot>=2||G.rng()<.3))return {a:'kup',v:up};
+    if(AS.kcount(G,p,1)<2){var L=AS.legalKnight(G,p);if(L.length){var bv=-1,bs=-1;L.forEach(function(v){var s=vval(G,v,p,false)+G.rng();if(s>bs){bs=s;bv=v}});return {a:'kbuild',v:bv}}}
+  }
+  return null;
+}
+function bestMetro(G,p){
+  var best=-1,bv=-1;G.bld.forEach(function(b,v){if(!b||b[0]!==p||b[1]!==1||G.metV.indexOf(v)>=0)return;
+    var s=vval(G,v,p,false)+G.rng()*.3;if(s>bv){bv=s;best=v}});return best;
+}
+function bestUpg(G,p){
+  var P=G.pl[p],hp=false;G.bld.forEach(function(b){if(b&&b[0]===p&&b[1]===1)hp=true});if(!hp)return null;
+  var best=-1,bv=-1;
+  for(var t=0;t<3;t++){var L=P.trk[t];if(L>=5||P.res[AS.COM[t]]<L+1)continue;
+    if(L>=3){var ow=G.metro[t];if(ow>=0&&ow!==p&&G.pl[ow].trk[t]>=L+1)continue}
+    var s=L+1+G.rng()*.5+(L>=3?2:0);if(s>bv){bv=s;best=t}}
+  /* Karten nicht für Ausbau verschwenden, wenn ein Bau fehlt */
+  return best>=0?{a:'upg',t:best}:null;
+}
 function target(G,p){
   var P=G.pl[p];
   if(P.plant>0&&AS.legalPlant(G,p).length)return 'plant';
@@ -105,10 +134,10 @@ function aiAct(G,p){
     return {a:'hw',e:bE};
   }
   if(ph==='discard'&&G.disc[p]){
-    var n=G.disc[p],res={},have={};RES.forEach(function(k){have[k]=P.res[k];res[k]=0});
+    var n=G.disc[p],res={},have={};AS.ALL.forEach(function(k){have[k]=P.res[k];res[k]=0});
     var nd=need(G,p);
     for(var i=0;i<n;i++){
-      var bk=null,bs=-1e9;RES.forEach(function(k){if(have[k]<=0)return;var keep=(nd.c[k]||0),s=have[k]-keep*1.5+G.rng()*.2;if(s>bs){bs=s;bk=k}});
+      var bk=null,bs=-1e9;AS.ALL.forEach(function(k){if(have[k]<=0)return;var keep=(nd.c[k]||0)+(G.ck&&k.charAt(0)==='k'?.7:0),s=have[k]-keep*1.5+G.rng()*.2;if(s>bs){bs=s;bk=k}});
       have[bk]--;res[bk]++;
     }
     return {a:'discard',res:res};
@@ -117,6 +146,7 @@ function aiAct(G,p){
     var nd5=need(G,p),pk=[],mm2=nd5.m,tmp={};RES.forEach(function(k){tmp[k]=0});
     for(var q=0;q<gn;q++){var bk3=null,bs3=-1e9;RES.forEach(function(k){if(G.bank[k]-tmp[k]<=0)return;var s=Math.max(0,(mm2[k]||0)-tmp[k])*3+(k==='o'||k==='s'?.6:0)+G.rng();if(s>bs3){bs3=s;bk3=k}});tmp[bk3]++;pk.push(bk3)}
     return {a:'gold',r:pk}}
+  if(ph==='metro'){return {a:'metro',v:bestMetro(G,p)}}
   if(ph==='robber')return {a:'rob',h:robTarget(G,p)};
   if(ph==='steal'){var bq=G.steal[0],bvp=-1;G.steal.forEach(function(q){var v=AS.vpPub(G,q)+G.rng()*.3;if(v>bvp){bvp=v;bq=q}});return {a:'steal',q:bq}}
   if(ph==='roll'){
@@ -139,6 +169,7 @@ function aiAct(G,p){
     if(hasDev(G,p,'kn')&&!G.devPlayed&&(blockedMe(G,p)||P.kn>=2&&G.la!==p&&G.rng()<.5))return {a:'dev',t:'kn'};
     if(G.aiLvl&&G.aiLvl[p]===0&&G.botN===1&&G.rng()<.35)return {a:'end'};
     var b=planBuild(G,p);if(b)return b;
+    if(G.ck){var kk=knightAct(G,p);if(kk)return kk;var up=bestUpg(G,p);if(up)return up}
     if(G.sea&&!G.moved){var mv=bestMove(G,p);if(mv)return mv}
     if(!G.devPlayed){
       if(hasDev(G,p,'rb')&&P.hw>=2&&AS.legalHw(G,p,false).length>=2)return {a:'dev',t:'rb'};

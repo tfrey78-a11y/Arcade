@@ -62,7 +62,7 @@ function act(G,p,a){
 function resolve(G){
   var p=G.claim.p,P=G.pl[p],c=G.sel.map(function(i){return G.table[i]});
   if(isSet(c[0],c[1],c[2])){P.score++;P.sets++;G.pend={ok:true,cells:G.sel.slice(),t:OKT,p:p};push(G,{t:'set',p:p,cells:G.sel.slice()})}
-  else{P.score--;P.miss++;P.lock=LOCK;G.pend={ok:false,cells:G.sel.slice(),t:BADT,p:p};push(G,{t:'bad',p:p,cells:G.sel.slice()})}
+  else{P.score--;P.miss++;P.lock=LOCK;botReset(G,P);G.pend={ok:false,cells:G.sel.slice(),t:BADT,p:p};push(G,{t:'bad',p:p,cells:G.sel.slice()})}
 }
 function endPend(G){
   var pd=G.pend;G.pend=null;G.claim=null;G.sel=[];G.ver++;
@@ -86,7 +86,7 @@ function step(G,dt){
     G.claim.left-=dt;
     var P=G.pl[G.claim.p];
     if(P.bot){botPlay(G,P,dt)}
-    if(G.claim&&G.claim.left<=0){var pp=G.claim.p;G.pl[pp].score--;G.pl[pp].miss++;G.pl[pp].lock=LOCK;G.claim=null;G.sel=[];push(G,{t:'late',p:pp})}
+    if(G.claim&&G.claim.left<=0){var pp=G.claim.p;G.pl[pp].score--;G.pl[pp].miss++;G.pl[pp].lock=LOCK;botReset(G,G.pl[pp]);G.claim=null;G.sel=[];push(G,{t:'late',p:pp})}
     return;
   }
   G.idle+=dt;
@@ -99,6 +99,7 @@ function step(G,dt){
   var sets=findSets(G.table);
   G.pl.forEach(function(p,i){
     if(!p.bot||G.claim||G.over)return;
+    if(p.lock>0)return;
     p.bt-=dt;
     if(p.bt<=0){
       if(sets.length){G.claim={p:i,left:CLAIM+3,bot:{set:sets[Math.floor(G.rng()*sets.length)],n:0,t:1.3}};G.sel=[];push(G,{t:'knock',p:i})}
