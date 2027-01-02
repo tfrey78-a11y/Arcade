@@ -27,6 +27,8 @@ function aiAct(G,p){
    case 'dying':{var bu=G.hand[p].filter(function(u){return G.cd[u].k==='beer'});if(bu.length)return {a:'beer',c:bu[0]};
      if(C.hasCh(G,p,'tuck')&&G.hand[p].length>=2)return {a:'ab',k:'tuck',cs:G.hand[p].slice(0,2)};return {a:'die'}}
    case 'kit':{var c=pr.cs.slice().sort(function(a,b){return cv(G,a)-cv(G,b)});return {a:'put',c:c[0]}}
+   case 'viv':return {a:'vivx',k:pr.opts[Math.floor(G.rng()*pr.opts.length)]}
+   case 'brawl':{var hs=G.hand[p].slice().sort(function(x,y){return cv(G,x)-cv(G,y)});if(hs.length)return {a:'brawlx',c:hs[0]};return {a:'brawlx',c:G.pl[p][0].u}}
    case 'disc':{var lc=lowCards(G,p,pr.n,[]);return {a:'disc',cs:lc}}
    case 'dopt':{if(C.hasCh(G,p,'porthos')&&G.disc.length&&cv(G,G.disc[G.disc.length-1])>=6)return {a:'dopt',m:{k:'disc'}};
      if(C.hasCh(G,p,'gawain')){var best=-1,bn=0;C.alives(G).forEach(function(q){if(q!==p&&typeof G.hand[q].length==='number'&&G.hand[q].length>bn&&foe(G,p,q)>=.3){bn=G.hand[q].length;best=q}});if(best>=0)return {a:'dopt',m:{k:'hand',t:best}}}

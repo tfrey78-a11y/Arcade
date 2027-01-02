@@ -9,8 +9,8 @@ const { WebSocketServer } = require('ws');
 
 const PORT = process.env.PORT || 8080;
 const PUB = path.join(__dirname, 'public');
-const GAMES = new Set(['blubbies', 'quarkon', 'nitrodrome', 'skat', 'superskat', 'extreme', 'romme', 'hundert', 'minigolf', 'kruemel', 'hofintrige', 'ritterschaft']);
-const MAXP = { blubbies: 4, quarkon: 2, nitrodrome: 6, skat: 3, superskat: 6, extreme: 5, romme: 6, hundert: 5, minigolf: 8, kruemel: 4, hofintrige: 4, ritterschaft: 8 };
+const GAMES = new Set(['blubbies', 'quarkon', 'nitrodrome', 'skat', 'superskat', 'extreme', 'romme', 'hundert', 'minigolf', 'kruemel', 'hofintrige', 'ritterschaft', 'dreiklang', 'asphalt']);
+const MAXP = { blubbies: 4, quarkon: 2, nitrodrome: 6, skat: 3, superskat: 6, extreme: 5, romme: 6, hundert: 5, minigolf: 8, kruemel: 4, hofintrige: 4, ritterschaft: 8, dreiklang: 6, asphalt: 6 };
 const MAX_ROOMS = 200;
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.json': 'application/json' };
 
@@ -18,7 +18,7 @@ const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; ch
 const STATS_KEY = process.env.STATS_KEY || '';
 const stats = { since: Date.now(), peak: 0, views: 0, starts: { blubbies: 0, quarkon: 0 } };
 const MIGRATE = new Set(['skat', 'superskat', 'extreme', 'romme', 'hundert', 'hofintrige', 'ritterschaft']);
-const PAGES = ['/', '/index.html', '/blubbies.html', '/quarkon.html', '/nitrodrome.html', '/skat.html', '/superskat.html', '/extreme.html', '/romme.html', '/hundert.html', '/minigolf.html', '/kruemel.html', '/hofintrige.html', '/ritterschaft.html', '/rts.html', '/en', '/fr', '/es', '/zh'];
+const PAGES = ['/', '/index.html', '/blubbies.html', '/quarkon.html', '/nitrodrome.html', '/skat.html', '/superskat.html', '/extreme.html', '/romme.html', '/hundert.html', '/minigolf.html', '/kruemel.html', '/hofintrige.html', '/ritterschaft.html', '/dreiklang.html', '/asphalt.html', '/rts.html', '/en', '/fr', '/es', '/zh'];
 const pv = {}, uniq = new Set();
 const LANGS = {
   de: { loc: 'de_DE', title: 'Spielhalle – kostenlose Retro-Arcade-Spiele im Browser, online zu zweit', desc: 'Kostenlose Retro-Arcade-Spiele direkt im Browser: Blasen-Plattformer, Run-and-Gun-Shooter und Top-Down-Rennspiel. Allein oder online zu zweit, ohne Anmeldung und ohne Download.' },
@@ -45,7 +45,7 @@ const server = http.createServer((req, res) => {
   if (p === '/health') { res.writeHead(200); return res.end('ok'); }
   if (p === '/robots.txt') { res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('User-agent: *\nAllow: /\nSitemap: ' + base + '/sitemap.xml\n'); }
   if (p === '/sitemap.xml') {
-    const urls = ['/', '/en', '/fr', '/es', '/zh', '/blubbies.html', '/quarkon.html', '/nitrodrome.html', '/skat.html', '/superskat.html', '/extreme.html', '/romme.html', '/hundert.html', '/minigolf.html', '/kruemel.html', '/hofintrige.html', '/ritterschaft.html', '/hofintrige.html', '/ritterschaft.html', '/rts.html', '/impressum.html', '/datenschutz.html'];
+    const urls = ['/', '/en', '/fr', '/es', '/zh', '/blubbies.html', '/quarkon.html', '/nitrodrome.html', '/skat.html', '/superskat.html', '/extreme.html', '/romme.html', '/hundert.html', '/minigolf.html', '/kruemel.html', '/hofintrige.html', '/ritterschaft.html', '/hofintrige.html', '/ritterschaft.html', '/dreiklang.html', '/rts.html', '/impressum.html', '/datenschutz.html'];
     res.writeHead(200, { 'Content-Type': 'application/xml; charset=utf-8' });
     return res.end('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + urls.map(x => '<url><loc>' + base + x + '</loc></url>').join('\n') + '\n</urlset>\n');
   }

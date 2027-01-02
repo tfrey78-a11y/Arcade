@@ -204,7 +204,9 @@ STEP.fist=function(G,f){if(G.evc==='fistful'&&!G.ghost[f.p]){var n=G.hand[f.p].l
 STEP.bro=function(G,f){if(G.evc==='brothers'&&G.life[f.p]>1&&!G.ghost[f.p]){G.pr={t:'bro',who:f.p};return 'wait'}};
 STEP.cuff=function(G,f){if(G.evc==='handcuffs'&&!G.ghost[f.p]){G.pr={t:'cuff',who:f.p};return 'wait'}};
 STEP.newid=function(G,f){if(G.evc==='newid'&&G.second[f.p]&&!G.ghost[f.p]){G.pr={t:'newid',who:f.p};return 'wait'}};
-STEP.viv=function(G,f){var p=f.p;if(G.evc==='hangover')return;if(G.ch[p]==='viviane'){var o=[];alives(G).forEach(function(i){if(i!==p&&G.ch[i]!=='viviane')o.push(G.ch[i])});G.x[p]=o.length?[o[Math.floor(G.rng()*o.length)]]:[];if(G.x[p].length)log(G,{t:'viv',p:p,c:G.x[p][0]})}};
+STEP.viv=function(G,f){var p=f.p;if(G.evc==='hangover')return;if(G.ch[p]!=='viviane'||f.vd)return;var o=[];alives(G).forEach(function(i){if(i!==p&&G.ch[i]!=='viviane'&&o.indexOf(G.ch[i])<0)o.push(G.ch[i])});
+  if(!o.length){G.x[p]=[];f.vd=1;return}
+  f.vd=1;G.pr={t:'viv',who:p,opts:o};return 'wait'};
 STEP.liq=function(G,f){if(G.evc==='liquor'&&!G.ghost[f.p]&&G.life[f.p]<G.max[f.p]){G.pr={t:'liq',who:f.p};return 'wait'}};
 STEP.draw=function(G,f){
   var p=f.p;if(f.skipDraw)return;
@@ -270,6 +272,9 @@ FR.mass=function(G,f){
 FR.duel=function(G,f){
   if(!G.alive[f.a]||!G.alive[f.b]){G.st.pop();return}
   G.pr={t:'duel',who:f.cur,other:f.cur===f.a?f.b:f.a};return 'wait'};
+FR.brawl=function(G,f){
+  while(f.i<f.list.length){var q=f.list[f.i];if(G.alive[q]&&(G.hand[q].length||G.pl[q].length)){G.pr={t:'brawl',who:q};return 'wait'}f.i++}
+  G.st.pop()};
 FR.store=function(G,f){
   while(f.i<f.order.length&&!G.alive[f.order[f.i]])f.i++;
   if(f.i>=f.order.length||!f.cs.length){f.cs.forEach(function(u){G.disc.push(u)});G.st.pop();return}
@@ -337,6 +342,14 @@ function act(G,p,a){
    case 'duel':
      if(a.a==='resp'){if(bangLike(G,p).indexOf(U)<0)return {err:'keine Pfeilkarte'};useCard(G,p,U);f.cur=f.cur===f.a?f.b:f.a;G.pr=null;adv(G);return {ok:1}}
      if(a.a==='take'){G.pr=null;G.st.pop();hurt(G,p,1,pr.other);adv(G);return {ok:1}}
+     return {err:'unbekannt'};
+   case 'viv':
+     if(a.a==='vivx'){if(pr.opts.indexOf(a.k)<0)return {err:'Figur nicht wählbar'};G.x[p]=[a.k];log(G,{t:'viv',p:p,c:a.k});G.pr=null;adv(G);return {ok:1}}
+     return {err:'unbekannt'};
+   case 'brawl':
+     if(a.a==='brawlx'){var inH=G.hand[p].indexOf(U)>=0,inP=G.pl[p].filter(function(x){return x.u===U}).length>0;if(!inH&&!inP)return {err:'Karte wählen'};
+       if(inH)rmHand(G,p,U);else G.pl[p]=G.pl[p].filter(function(x){return x.u!==U});
+       discardU(G,U,p);log(G,{t:'disc',p:p,by:f.src});milady(G,p);f.i++;G.pr=null;adv(G);return {ok:1}}
      return {err:'unbekannt'};
    case 'store':
      if(a.a==='pick'){var i=f.cs.indexOf(U);if(i<0)return {err:'nicht im Angebot'};f.cs.splice(i,1);G.hand[p].push(U);f.i++;G.pr=null;adv(G);return {ok:1}}
@@ -446,7 +459,7 @@ function playAction(G,p,a){
    case 'indians':rmHand(G,p,u);discardU(G,u,p);G.st.push({f:'mass',kind:'ind',src:p,list:order(G,p),i:0,card:u});doneBrown();break;
    case 'duel':if(!tgt()||t===p)return 'Ziel wählen';rmHand(G,p,u);discardU(G,u,p);G.st.push({f:'duel',a:p,b:t,cur:t});doneBrown();break;
    case 'store':rmHand(G,p,u);discardU(G,u,p);var cs=[];for(var i=0;i<nAlive(G);i++){var c=drawOne(G);if(c>=0)cs.push(c)}G.st.push({f:'store',cs:cs,order:[p].concat(order(G,p)),i:0});doneBrown();break;
-   case 'brawl':if(!cost())return 'Zweite Karte wählen';rmHand(G,p,u);rmHand(G,p,x);discardU(G,u,p);discardU(G,x,p);order(G,p).forEach(function(i){var h=G.hand[i],c2=null;if(h.length){c2=h.splice(Math.floor(G.rng()*h.length),1)[0]}else if(G.pl[i].length){c2=G.pl[i].splice(0,1)[0].u}if(c2!==null){G.disc.push(c2);milady(G,i)}});doneBrown();break;
+   case 'brawl':if(!cost())return 'Zweite Karte wählen';rmHand(G,p,u);rmHand(G,p,x);discardU(G,u,p);discardU(G,x,p);doneBrown();G.st.push({f:'brawl',list:order(G,p),i:0,src:p});break;
    case 'ragtime':{if(!cost())return 'Zweite Karte wählen';var e4=panic(G,p,t,a.y,u,true,x);if(e4)return e4;break}
    case 'springfield':if(!cost()||!tgt())return 'Karte und Ziel wählen';rmHand(G,p,u);rmHand(G,p,x);discardU(G,u,p);discardU(G,x,p);G.st.push({f:'shot',src:p,tg:t,need:1,card:u});doneBrown();break;
    case 'tequila':if(!cost()||!tgt())return 'Karte und Ziel wählen';rmHand(G,p,u);rmHand(G,p,x);discardU(G,u,p);discardU(G,x,p);heal(G,t,1);doneBrown();break;

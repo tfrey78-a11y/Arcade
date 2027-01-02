@@ -55,9 +55,6 @@ label.ck{display:flex;gap:8px;margin:6px 0;cursor:pointer;line-height:1.3}label.
   <label class="ck"><input type="checkbox" id="xn"><span><b>Hohe Stunde, Zusatzkarten</b> – Handschellen und Neue Identität (sonst nur in Sonderausgaben).</span></label>
   <label class="ck"><input type="checkbox" id="xf"><span><b>Schicksalskarten</b> – weitere Ereigniskarten (Querschläger, Blutsbrüder, Fangseil, Der Fluss …).</span></label>
   <label class="ck"><input type="checkbox" id="xw"><span><b>Gauklerschau</b> – 8 verrückte Figuren und Ereignisse, die bei jedem Ochsenkarren/Schatzwagen wechseln.</span></label>
-  <label class="ck" style="opacity:.5"><input type="checkbox" disabled><span><b>Zugüberfall</b> (geplant) – Eisenbahn mit Bahnhöfen und Waggons.</span></label>
-  <label class="ck" style="opacity:.5"><input type="checkbox" disabled><span><b>Legenden</b> (geplant) – Legendenfiguren mit Ruhmespunkten und Heldentaten.</span></label>
-  <label class="ck" style="opacity:.5"><input type="checkbox" disabled><span>Goldsuche, Tal der Schatten, Bewaffnet und gefährlich – noch nicht umgesetzt.</span></label>
   <div class="sub">Onkel Will ist als Sonderfigur dabei. Claus „der Heilige“ bleibt draußen.</div></div>
  <div class="row"><button id="bStart">Spiel starten</button><button class="sec" id="bBack">Zurück zur Spielhalle</button></div>
 </div>
@@ -151,7 +148,7 @@ function pump(){
   var p=G.pr&&G.pr.who;if(p===undefined||p===null)return;
   if(G.seat[p]==='A'){busy=true;setTimeout(function(){busy=false;if(!G||G.over||!G.pr||G.pr.who!==p)return;var a=C.aiAct(G,p),r=C.act(G,p,a);
     if(r.err){var t=G.pr.t,fb={play:{a:'end'},shot:{a:'take'},ind:{a:'take'},duel:{a:'take'},roul:{a:'take'},dying:{a:'die'}}[t]||{a:'end'};
-      if(t==='store')fb={a:'pick',c:G.st[G.st.length-1].cs[0]};if(t==='disc')fb={a:'disc',cs:G.hand[p].slice(0,G.pr.n)};if(t==='kit')fb={a:'put',c:G.pr.cs[0]};
+      if(t==='store')fb={a:'pick',c:G.st[G.st.length-1].cs[0]};if(t==='viv')fb={a:'vivx',k:G.pr.opts[0]};if(t==='brawl')fb={a:'brawlx',c:G.hand[p].length?G.hand[p][0]:G.pl[p][0].u};if(t==='disc')fb={a:'disc',cs:G.hand[p].slice(0,G.pr.n)};if(t==='kit')fb={a:'put',c:G.pr.cs[0]};
       if(t==='dopt')fb={a:'dopt',m:null};if(t==='pey')fb={a:'stop'};if(t==='ranch')fb={a:'ranch',cs:[]};if(t==='bro')fb={a:'bro',t:-1};if(t==='cuff')fb={a:'cuff',s:0};if(t==='newid')fb={a:'newid',y:false};if(t==='liq')fb={a:'liq',y:false};
       C.act(G,p,fb)}
     pump()},G.pr.t==='play'?2800:1900)}
@@ -165,6 +162,7 @@ function hearts(i){var h='';for(var k=0;k<view.max[i];k++)h+=k<view.life[i]?'<b>
 function inRange(a,b){return a!==b&&view.alive[b]&&!view.ghost[b]}
 function myDist(b){ /* nur Anzeige: näherungsweise Entfernung */
   var al=[];for(var i=0;i<view.n;i++)if(view.alive[i])al.push(i);var ia=al.indexOf(view.you),ib=al.indexOf(b),n=al.length,d=Math.abs(ia-ib);d=Math.min(d,n-d);return d}
+function chNameOf(k){return cdef(k)[1]}
 function chName(i){var d=cdef(view.ch[i]);var x=view.x[i].map(function(c){return cdef(c)[1]});return d[1]+(x.length?' + '+x.join(', '):'')}
 function evHtml(k,w){if(!k)return '';var e=EV.hn[k]||EV.fc[k]||EV.ww[k];return '<div class="ev" data-ev="'+k+'"><b>'+e.n+'</b>'+esc(e.d.length>70?e.d.slice(0,68)+'…':e.d)+'</div>'}
 function logText(e){var n=function(i){return view.names[i]};
@@ -273,6 +271,7 @@ function handClick(u){
     if(k==='tequila'||k==='springfield'||k==='ragtime'||k==='brawl'||k==='whisky'){FX.toast('Zusätzliche Karte zum Abwerfen in der Hand anklicken.')}
     nextStep();return}
   if(t==='shot'||t==='ind'||t==='duel'||t==='roul'||t==='dying'){if((v.cand||[]).indexOf(u)>=0)send({a:t==='dying'?'beer':'resp',c:u});return}
+  if(t==='brawl'){send({a:'brawlx',c:u});return}
   if(t==='disc'||t==='ranch'){pend=pend&&pend.pick?pend:{pick:true,picked:[]};var p2=pend.picked,i2=p2.indexOf(u);if(i2>=0)p2.splice(i2,1);else if(t==='ranch'||p2.length<v.pr.n)p2.push(u);render();return}
 }
 function tselFor(tm){var v=view,me=v.you;
@@ -290,6 +289,7 @@ function pickT(t){
     if(pend.k==='panic'||pend.k==='catb'||pend.k==='ragtime'){var pl=view.pl[t];if(pl.length){pend.pt=t;pend.ask=true;render();return}}
     pend=null;send(a2)}}
 function useGreen(u){var v=view;if(!v.pr||v.pr.who!==v.you)return;var t=v.pr.t,k=v.cd[u].k;
+  if(t==='brawl'){send({a:'brawlx',c:u});return}
   if(t==='shot'||t==='ind'||t==='duel'||t==='roul'){if((v.cand||[]).indexOf(u)>=0)send({a:'resp',c:u});return}
   if(t!=='play')return;var cn=v.pl[v.you].filter(function(c){return c.u===u})[0];if(!cn||v.turnNo<=cn.at){FX.toast('Erst ab der nächsten Runde nutzbar.');return}
   if(pend&&pend.ab==='pal'){send({a:'ab',k:'pal',c:u});pend=null;return}
@@ -321,6 +321,8 @@ function promptUI(){
      Array.prototype.forEach.call($('storeC').children,function(el){el.onclick=function(){send({a:'pick',c:+el.getAttribute('data-u')})}});break;
    case 'kit':hint='Wähle die Karte, die zurück auf den Stapel soll.';$('storeC').innerHTML=pr.cs.map(function(u){return kcard(u,'hv ok')}).join('');$('stoT').textContent='Lege eine Karte zurück auf den Stapel';show('sto',true);
      Array.prototype.forEach.call($('storeC').children,function(el){el.onclick=function(){send({a:'put',c:+el.getAttribute('data-u')})}});break;
+   case 'viv':hint='Viviane: Wessen Fähigkeit kopierst du in dieser Runde?';pr.opts.forEach(function(k){btn(chNameOf(k),function(){send({a:'vivx',k:k})},'sec')});break;
+   case 'brawl':hint='Rauferei: wähle eine Karte aus Hand oder Auslage, die du ablegst.';break;
    case 'disc':hint='Handlimit: wirf '+pr.n+' Karte(n) ab.';var pk=(pend&&pend.picked)||[];btn('Abwerfen ('+pk.length+'/'+pr.n+')',function(){if(pk.length!==pr.n)return FX.toast('Genau '+pr.n+' Karte(n) wählen.');pend=null;send({a:'disc',cs:pk.slice()})});break;
    case 'ranch':hint='Gut: beliebig viele Handkarten tauschen.';var pk2=(pend&&pend.picked)||[];btn('Tauschen ('+pk2.length+')',function(){pend=null;send({a:'ranch',cs:pk2.slice()})});btn('Nichts tauschen',function(){pend=null;send({a:'ranch',cs:[]})},'sec');break;
    case 'dopt':hint='Ziehen: wie üblich oder mit Figurenfähigkeit?';btn('Normal ziehen',function(){send({a:'dopt',m:null})});

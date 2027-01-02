@@ -1,0 +1,239 @@
+<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dreiklang – Kartenspiel zum Muster-Finden für 1 bis 6 Spieler</title>
+<meta name="description" content="Kostenloses Kartenspiel im Browser: Finde drei Karten, bei denen jedes Merkmal entweder überall gleich oder überall verschieden ist. Gegen den Computer oder online mit Freunden.">
+<link rel="canonical" href="https://arcade-i7qw.onrender.com/dreiklang.html">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Spielhalle"><meta property="og:title" content="Dreiklang – Muster-Kartenspiel für 1 bis 6 Spieler"><meta property="og:description" content="Drei Karten, vier Merkmale: Wer findet zuerst den Dreiklang? Allein, gegen den Computer oder online."><meta property="og:url" content="https://arcade-i7qw.onrender.com/dreiklang.html"><meta property="og:image" content="https://arcade-i7qw.onrender.com/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#12332b;color:#f2f7f3;font-family:'Segoe UI',system-ui,Arial,sans-serif;-webkit-user-select:none;user-select:none;overflow:hidden}
+button{font:inherit;cursor:pointer;color:#fff;background:#2f8f6a;border:1px solid #8be0b8;border-radius:10px;padding:8px 14px;font-weight:700}
+button:hover{filter:brightness(1.15)}button.sec{background:#1f4a3d;border-color:#4d8f78}button:disabled{opacity:.4;cursor:default;filter:none}button.on{background:#ffc94d;color:#222;border-color:#ffe49a}
+h1{font-size:clamp(34px,7vw,60px);letter-spacing:.04em;color:#ffe9a6;text-shadow:0 3px 14px rgba(0,0,0,.5)}
+.scr{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;gap:14px;padding:18px 12px;overflow-y:auto;text-align:center;z-index:5;background:radial-gradient(ellipse at 50% 30%,#2a6b56,#12332b 60%,#0a1d18)}
+.scr.on{display:flex}.scr>:first-child{margin-top:auto}.scr>:last-child{margin-bottom:auto}
+.card2{background:rgba(0,0,0,.28);border:1px solid #4d8f78;border-radius:14px;padding:14px 18px;max-width:560px;width:100%;text-align:left}
+.card2 h3{margin-bottom:8px;color:#ffe9a6;font-size:17px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.sub{opacity:.82;font-size:14px;line-height:1.45}#ps div{padding:3px 0}
+#tbl{position:fixed;inset:0;display:none;flex-direction:column;background:radial-gradient(ellipse at 50% 40%,#1f6b52,#0f3a2d 65%,#0a231c)}
+#tbl.on{display:flex}
+#top{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;padding:8px 120px 4px;min-height:58px}
+.pcx{background:rgba(0,0,0,.35);border:2px solid #4d8f78;border-radius:12px;padding:4px 12px;min-width:110px;text-align:center;position:relative;overflow:hidden;transition:border-color .2s,box-shadow .2s}
+.pcx b{font-size:20px;display:block}.pcx small{opacity:.8}
+.pcx.cl{border-color:#ffc94d;box-shadow:0 0 18px #ffc94d99}
+.pcx.lk{opacity:.55}.pcx .bar{position:absolute;left:0;bottom:0;height:4px;background:#ffc94d}
+#board{flex:1;display:flex;align-items:center;justify-content:center;min-height:0;padding:4px 8px}
+#grid{display:grid;gap:10px;justify-content:center;align-content:center}
+.cell{position:relative;cursor:pointer;perspective:800px}
+.cell .k{width:100%;height:100%;background:#fff;border-radius:12px;box-shadow:0 3px 8px #000a;transition:transform .15s,box-shadow .2s,outline-color .15s;outline:4px solid transparent}
+.cell:hover .k{transform:translateY(-4px) scale(1.03);box-shadow:0 10px 18px #000b}
+.cell.sel .k{outline-color:#ffc94d;transform:translateY(-6px) scale(1.04);box-shadow:0 0 22px #ffc94d}
+.cell.ok .k{outline-color:#3bd46a;box-shadow:0 0 30px #3bd46a;animation:okp .55s ease-in-out infinite alternate}
+.cell.bad .k{outline-color:#ff4a4a;box-shadow:0 0 26px #ff4a4a;animation:shk .5s}
+.cell.empty{visibility:hidden}
+.cell .k svg{width:100%;height:100%;display:block}
+@keyframes okp{from{transform:scale(1.02)}to{transform:scale(1.09) rotate(1.5deg)}}
+@keyframes shk{20%{transform:translateX(-7px)}40%{transform:translateX(7px)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
+.cell.deal .k{animation:dealin .7s cubic-bezier(.2,.8,.2,1) both;animation-delay:var(--dl,0s)}
+@keyframes dealin{0%{transform:translate(var(--dx,0px),var(--dy,-200px)) rotateY(180deg) scale(.5);opacity:0}40%{opacity:1}100%{transform:none;opacity:1}}
+#bar{display:flex;gap:10px;justify-content:center;align-items:center;padding:6px 8px 10px;flex-wrap:wrap}
+#bk{font-size:clamp(18px,3vw,26px);padding:10px 34px;background:#d9892f;border-color:#ffd18a}
+#msg{min-height:24px;text-align:center;color:#ffe9a6;font-size:clamp(14px,2vw,18px);padding:0 8px}
+#res{position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:8;background:rgba(0,0,0,.55);padding:12px}
+#res.on{display:flex}#res .card2{background:#14483a;text-align:center;max-width:440px}
+.hintb{font-size:13px;opacity:.85}
+#lvx{z-index:99}.fxmute{left:104px!important;top:6px!important}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute"><defs>
+<pattern id="pr" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="#fff"/><path d="M0 3H6" stroke="#d81e2c" stroke-width="1.6"/></pattern>
+<pattern id="pg" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="#fff"/><path d="M0 3H6" stroke="#12913f" stroke-width="1.6"/></pattern>
+<pattern id="pp" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="#fff"/><path d="M0 3H6" stroke="#5f2f9e" stroke-width="1.6"/></pattern>
+</defs></svg>
+<div id="setup" class="scr on">
+ <h1>Dreiklang</h1>
+ <div class="sub" id="sInfo">Finde Dreiergruppen von Karten, bei denen jedes der vier Merkmale entweder bei allen drei gleich oder bei allen drei verschieden ist. Allein, gegen den Computer oder online.</div>
+ <div class="card2"><h3>Am Tisch</h3><div id="ps"></div></div>
+ <div class="card2" id="botCard"><h3>Computergegner</h3>
+  <div class="row">Anzahl: <span id="bn"></span></div>
+  <div class="row" style="margin-top:8px">Stärke: <span id="bl"></span></div>
+  <div class="sub" id="blInfo" style="margin-top:6px"></div></div>
+ <div class="card2"><h3>So geht es</h3><div class="sub">Auf dem Tisch liegen 12 Karten. Jede hat <b>Anzahl</b> (1–3), <b>Form</b> (Raute, Oval, Welle), <b>Farbe</b> (rot, grün, violett) und <b>Füllung</b> (voll, gestreift, leer). Ein <b>Dreiklang</b> sind drei Karten, bei denen in jedem Merkmal alle gleich oder alle verschieden sind. Wer einen sieht, drückt <b>Klopfen</b> (Leertaste) und wählt dann die drei Karten aus. Richtig: +1 Punkt, drei neue Karten. Falsch oder zu langsam: −1 Punkt und kurze Sperre. Gibt es keinen Dreiklang, drückst du <b>3 Karten nachlegen</b>. Findet niemand 30 Sekunden lang einen, werden automatisch drei Karten nachgelegt.</div></div>
+ <div class="row"><button id="bStart">Spiel starten</button><button class="sec" id="bBack">Zurück zur Spielhalle</button></div>
+</div>
+<div id="tbl"><div id="top"></div><div id="msg"></div><div id="board"><div id="grid"></div></div>
+ <div id="bar"><button id="bk">Klopfen!</button><button id="bm" class="sec">3 Karten nachlegen</button><span class="hintb" id="info"></span></div></div>
+<div id="res"><div class="card2" id="resBox"></div></div>
+<script src="lobbyclient.js"></script>
+<script src="fx.js"></script>
+<script src="dreiklang-core.js"></script>
+<script>
+(function(){
+'use strict';
+var $=function(i){return document.getElementById(i)};
+var NP=Lobby.params(),ONLINE=!!(NP.host||NP.join),HOST=!ONLINE||NP.host,GUEST=!!NP.join;
+var opts={bots:ONLINE?0:1,lvl:'mittel'},lc=null,peers={},started=false,mySlot=0,setupNames=[],setupOpts=null,players=[],me=-1,G=null,V=null,loopT=null,lastT=0,lastSent=-1,lastSend=0,seenEv=0,prevTable=[],over=false,gcols=0;
+try{var sv=JSON.parse(localStorage.getItem('dk_opts')||'null');if(sv){if(typeof sv.bots==='number')opts.bots=sv.bots;if(sv.lvl)opts.lvl=sv.lvl}}catch(e){}
+var BOTN=['Emma','Jonas','Lena','Theo','Mia'];
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function show(id,on){$(id).classList[on?'add':'remove']('on')}
+function humans(){var a=[NP.name||'Du'];Object.keys(peers).sort().forEach(function(s){a.push(peers[s])});return a}
+/* ---------- Karten-Grafik ---------- */
+var COLS=['#d81e2c','#12913f','#5f2f9e'],PAT=['pr','pg','pp'];
+var SHAPES=['M16 0L32 32L16 64L0 32Z','M16 1C5 1 1 8 1 16V48C1 56 5 63 16 63C27 63 31 56 31 48V16C31 8 27 1 16 1Z',
+ 'M9 3C22 -2 33 9 27 24C23 36 33 45 26 58C20 68 3 66 5 52C7 40 -2 31 4 16C6 10 7 6 9 3Z'];
+function cardSVG(c){
+  var n=c%3,s=Math.floor(c/3)%3,col=Math.floor(c/9)%3,f=Math.floor(c/27)%3,xs=[[75],[55,95],[35,75,115]][n],o='<svg viewBox="0 0 150 100" xmlns="http://www.w3.org/2000/svg">';
+  xs.forEach(function(x){
+    var fill=f===0?COLS[col]:f===1?'url(#'+PAT[col]+')':'none';
+    o+='<g transform="translate('+(x-16)+',18)"><path d="'+SHAPES[s]+'" fill="'+fill+'" stroke="'+COLS[col]+'" stroke-width="3.2" stroke-linejoin="round"/></g>';
+  });
+  return o+'</svg>';
+}
+/* ---------- Netz ---------- */
+function netSend(o){if(lc)lc.raw('s'+JSON.stringify(o))}
+function bcastSetup(){netSend({k:'setup',names:humans(),o:opts})}
+function connect(){
+  lc=Lobby.connect({game:'dreiklang',name:NP.name,host:NP.host,join:NP.join,
+    onStatus:function(k,m){if(k==='joined')mySlot=m.slot||1},
+    onReady:function(){setupUI()},
+    onPeer:function(name,slot){if(Object.keys(peers).length>=5)return;peers[slot]=name;setupUI();bcastSetup()},
+    onLeft:function(who,slot){
+      if(HOST){delete peers[slot];if(G){var i=players.map(function(p){return p.slot}).indexOf(slot);if(i>=0){G.pl[i].bot=true;G.pl[i].lvl='leicht';G.pl[i].name+=' (Bot)';G.pl[i].bt=20;players[i].gone=true}}setupUI();bcastSetup()}
+      else{alert('Der Gastgeber hat das Spiel verlassen.');location.href='./#multi'}
+    },
+    onData:function(s){
+      if(HOST){if(s.charCodeAt(0)!==105)return;var k=s.indexOf(':'),sl=+s.slice(1,k),a;try{a=JSON.parse(s.slice(k+1))}catch(e){return}
+        var pi=players.map(function(p){return p.slot}).indexOf(sl);if(pi>=0&&G){var r=DK.act(G,pi,a);if(r.err)toSlot(sl,r.err);flush(true)}return}
+      if(s.charCodeAt(0)!==115)return;var m;try{m=JSON.parse(s.slice(1))}catch(e){return}
+      if(m.k==='setup'){setupNames=m.names;setupOpts=m.o;setupUI()}
+      else if(m.k==='start'){players=m.players;me=-1;players.forEach(function(p,i){if(p.slot===mySlot&&!p.bot)me=i});enterGame()}
+      else if(m.k==='v'){onView(m.v)}
+      else if(m.k==='err'){if(m.to===mySlot)flash(m.t)}
+      else if(m.k==='end'){backToSetup()}
+    },
+    onClose:function(t){alert(t||'Verbindung getrennt.');location.href='./#multi'}
+  });
+}
+function toSlot(sl,t){if(sl===0)flash(t);else netSend({k:'err',to:sl,t:t})}
+/* ---------- Setup ---------- */
+function setupUI(){
+  var o=GUEST&&setupOpts?setupOpts:opts,nh=GUEST?setupNames.length:humans().length;
+  var maxb=Math.max(0,6-nh),out='',names=GUEST?setupNames:humans();
+  if(o.bots>maxb)o.bots=maxb;
+  names.forEach(function(n){out+='<div>👤 '+esc(n)+'</div>'});
+  for(var i=0;i<o.bots;i++)out+='<div>🤖 '+BOTN[i]+'</div>';
+  $('ps').innerHTML=out||'<div>Verbinde …</div>';
+  var h='';for(var b=0;b<=Math.min(maxb,5);b++)h+='<button data-b="'+b+'" class="'+(o.bots===b?'on':'')+'"'+(GUEST?' disabled':'')+'>'+b+'</button>';
+  $('bn').innerHTML=h;
+  h='';['leicht','mittel','schwer'].forEach(function(l){h+='<button data-l="'+l+'" class="'+(o.lvl===l?'on':'')+'"'+(GUEST?' disabled':'')+'>'+l[0].toUpperCase()+l.slice(1)+'</button>'});
+  $('bl').innerHTML=h;
+  $('blInfo').textContent={leicht:'Braucht oft 15 bis 30 Sekunden und greift manchmal daneben.',mittel:'Braucht etwa 7 bis 16 Sekunden, selten Fehler.',schwer:'Findet schon nach 3 bis 8 Sekunden – fehlerfrei.'}[o.lvl];
+  Array.prototype.forEach.call($('bn').children,function(bt){bt.onclick=function(){opts.bots=+bt.getAttribute('data-b');saveOpts();setupUI();if(ONLINE)bcastSetup()}});
+  Array.prototype.forEach.call($('bl').children,function(bt){bt.onclick=function(){opts.lvl=bt.getAttribute('data-l');saveOpts();setupUI();if(ONLINE)bcastSetup()}});
+  $('botCard').style.display=(maxb>0||o.bots>0)?'':'none';
+  if(ONLINE&&HOST)$('sInfo').textContent='Dein Spiel steht in der Spielhalle. Bis zu 6 Spieler (Menschen und Computer zusammen).';
+  if(GUEST){$('sInfo').textContent='Verbunden. Der Gastgeber startet gleich.';$('bStart').style.display='none'}
+}
+function saveOpts(){try{localStorage.setItem('dk_opts',JSON.stringify(opts))}catch(e){}}
+/* ---------- Host ---------- */
+function startGame(){
+  var hs=humans(),slots=[0].concat(Object.keys(peers).sort().map(Number));
+  players=hs.map(function(n,i){return {name:n,slot:slots[i],bot:false}});
+  for(var i=0;i<opts.bots;i++)players.push({name:BOTN[i]+' (Bot)',slot:-1-i,bot:true,lvl:opts.lvl});
+  G=DK.newGame(players);me=0;started=true;over=false;seenEv=0;prevTable=[];
+  if(lc)lc.json({t:'start'});netSend({k:'start',players:players});
+  enterGame();lastT=performance.now();if(!loopT)loopT=setInterval(tick,50);flush(true);
+}
+function tick(){
+  var now=performance.now(),dt=Math.min(.25,(now-lastT)/1000);lastT=now;if(!G)return;
+  DK.step(G,dt);flush(false);
+}
+function flush(force){
+  var v=DK.viewFor(G),now=performance.now();
+  if(force||G.ver!==lastSent||now-lastSend>400){
+    lastSent=G.ver;lastSend=now;netSend({k:'v',v:v});onView(v)
+  }else if(now-lastSend>90){onView(v)}
+}
+/* ---------- Anzeige ---------- */
+function enterGame(){show('setup',false);show('tbl',true);show('res',false);started=true;over=false;prevTable=[];seenEv=0;gcols=0}
+function flash(t){$('msg').textContent=t;clearTimeout(flash.t);flash.t=setTimeout(function(){$('msg').textContent=''},2500)}
+function onView(v){
+  var fresh=!V;V=v;if(!started)return;
+  v.ev.forEach(function(e){if(e.id<=seenEv)return;seenEv=e.id;evFx(e)});
+  render();
+  if(v.over&&!over){over=true;setTimeout(showOver,1200)}
+}
+function evFx(e){
+  var nm=players[e.p]?players[e.p].name:'';
+  if(e.t==='knock'){FX.play('ping');flash(e.p===me?'Du hast geklopft – wähle drei Karten!':nm+' klopft!')}
+  else if(e.t==='set'){FX.play('good');flash((e.p===me?'Du hast':nm+' hat')+' einen Dreiklang gefunden!')}
+  else if(e.t==='bad'){FX.play('bad');flash('Leider kein Dreiklang – −1 Punkt.')}
+  else if(e.t==='late'){FX.play('err');flash((e.p===me?'Du warst':nm+' war')+' zu langsam – −1 Punkt.')}
+  else if(e.t==='more'){FX.play('deal');flash('Drei neue Karten werden aufgedeckt.')}
+  else if(e.t==='auto'){FX.play('deal');flash('30 Sekunden ohne Fund: drei Karten werden nachgelegt.')}
+}
+function layout(){
+  var n=V.table.length,cols=(innerWidth<innerHeight*.9)?3:Math.ceil(n/3),rows=Math.ceil(n/cols);
+  var b=$('board'),W=b.clientWidth-16,H=b.clientHeight-8,gap=10;
+  var w=Math.min((W-gap*(cols-1))/cols,((H-gap*(rows-1))/rows)*1.5,260),h=w/1.5;
+  var g=$('grid');g.style.gridTemplateColumns='repeat('+cols+','+w+'px)';g.style.gridAutoRows=h+'px';return cols;
+}
+function render(){
+  var v=V;if(!v)return;
+  var g=$('grid'),cols=layout();
+  while(g.children.length<v.table.length){var d=document.createElement('div');d.className='cell';d.innerHTML='<div class="k"></div>';(function(el){el.onclick=function(){cellClick(+el.getAttribute('data-i'))}})(d);g.appendChild(d)}
+  while(g.children.length>v.table.length)g.removeChild(g.lastChild);
+  var ndeal=0;
+  for(var i=0;i<v.table.length;i++){
+    var el=g.children[i],c=v.table[i];el.setAttribute('data-i',i);
+    var want=c<0?'e':String(c);
+    if(el.getAttribute('data-c')!==want){
+      el.setAttribute('data-c',want);
+      el.firstChild.innerHTML=c>=0?cardSVG(c):'';
+      if(c>=0&&prevTable.length){el.classList.remove('deal');void el.offsetWidth;el.style.setProperty('--dl',(ndeal++*.12)+'s');el.style.setProperty('--dy','-160px');el.classList.add('deal')}
+    }
+    el.classList.toggle('empty',c<0);
+    var sel=v.sel.indexOf(i)>=0,ok=v.pend&&v.pend.cells.indexOf(i)>=0;
+    el.classList.toggle('sel',sel&&!v.pend);el.classList.toggle('ok',!!(ok&&v.pend.ok));el.classList.toggle('bad',!!(ok&&!v.pend.ok));
+  }
+  prevTable=v.table.slice();
+  /* Spieler */
+  var h='';v.pl.forEach(function(p,i){
+    var cl=v.claim&&v.claim.p===i;
+    h+='<div class="pcx'+(cl?' cl':'')+(p.lock>0?' lk':'')+'"><small>'+(p.bot?'🤖 ':'')+esc(players[i]?players[i].name:p.name)+(i===me?' (du)':'')+'</small><b>'+p.score+'</b>'+(cl?'<div class="bar" style="width:'+Math.max(0,Math.min(100,v.claim.left/8*100))+'%"></div>':'')+'</div>';
+  });
+  if($('top').getAttribute('data-h')!==h){$('top').innerHTML=h;$('top').setAttribute('data-h',h)}
+  var mine=v.claim&&v.claim.p===me,busy=!!v.pend||(v.claim&&!mine);
+  var lk=me>=0&&v.pl[me].lock>0;
+  $('bk').disabled=over||busy||mine||lk||me<0;$('bk').textContent=mine?'Wähle 3 Karten …':lk?'Gesperrt …':'Klopfen!';
+  $('bm').disabled=over||busy||mine||me<0;
+  $('info').textContent='Stapel: '+v.deckN+' · Nachlegen automatisch in '+Math.max(0,Math.ceil(v.IDLE-v.idle))+' s';
+}
+function cellClick(i){
+  if(!V||me<0||!V.claim||V.claim.p!==me||V.pend)return;
+  FX.unlock();send({a:'pick',i:i});
+}
+function send(a){if(HOST){var r=DK.act(G,me,a);if(r.err)flash(r.err);flush(true)}else if(lc)lc.raw('i'+JSON.stringify(a))}
+$('bk').onclick=function(){FX.unlock();send({a:'knock'})};
+$('bm').onclick=function(){FX.unlock();send({a:'more'})};
+addEventListener('keydown',function(e){if(e.code==='Space'&&started&&!$('res').classList.contains('on')){e.preventDefault();if(!$('bk').disabled)send({a:'knock'})}});
+function showOver(){
+  var v=V,order=v.pl.map(function(p,i){return i}).sort(function(a,b){return v.pl[b].score-v.pl[a].score});
+  var top=order[0],iw=top===me;
+  if(v.pl.length>1&&!players[top].bot)FX.victory({key:'dk'+v.pl.map(function(p){return p.score}).join(','),me:iw,title:iw?'Du hast gewonnen!':esc(players[top].name)+' gewinnt!',sub:v.pl[top].score+' Punkte'});
+  $('resBox').innerHTML='<h3 style="font-size:22px">Alle Karten sind gespielt</h3><div style="text-align:left;margin:8px auto;display:inline-block">'+order.map(function(i,k){var p=v.pl[i];return '<div style="'+(k===0?'font-size:20px;font-weight:700':'')+'">'+(k===0&&v.pl.length>1?'🏆 ':'')+(p.bot?'🤖 ':'')+esc(players[i].name)+(i===me?' (du)':'')+': <b>'+p.score+'</b> <small style="opacity:.7">('+p.sets+' gefunden, '+p.miss+' Fehlgriffe)</small></div>'}).join('')+'</div><div class="row" style="justify-content:center;margin-top:10px">'+(HOST?'<button id="bAgain">Nochmal</button><button class="sec" id="bEnd">Zurück zum Tisch</button>':'<span class="sub">Warte auf den Gastgeber …</span>')+'</div>';
+  show('res',true);
+  if($('bAgain'))$('bAgain').onclick=function(){show('res',false);startGame()};
+  if($('bEnd'))$('bEnd').onclick=function(){if(lc){netSend({k:'end'});lc.json({t:'open'})}backToSetup()};
+}
+function backToSetup(){started=false;G=null;V=null;players=[];over=false;show('tbl',false);show('res',false);show('setup',true);setupUI()}
+$('bBack').onclick=function(){if(lc)lc.close();location.href='./#'+(ONLINE?'multi':'single')};
+$('bStart').onclick=function(){FX.unlock();startGame()};
+addEventListener('resize',function(){if(V&&started)render()});addEventListener('beforeunload',function(){if(lc)lc.close()});
+FX.muteBtn();setupUI();if(ONLINE)connect();
+window.__dk={get G(){return G},get V(){return V},act:send};
+})();
+</script>
+<a id="lvx" href="./#multi" style="position:fixed;left:8px;top:6px;z-index:99;font:13px system-ui,sans-serif;color:#fff;background:rgba(0,0,0,.45);padding:4px 10px;border-radius:8px;text-decoration:none;opacity:.7">✕ Verlassen</a>
+<script>document.getElementById('lvx').addEventListener('click',function(e){e.preventDefault();if(confirm('Dreiklang verlassen und zurück in die Spielhalle?'))location.href='./#'+(location.search.indexOf('host')>=0||location.search.indexOf('join')>=0?'multi':'single')})</script>
+<script src="site.js"></script>
+</body></html>

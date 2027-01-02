@@ -147,4 +147,22 @@ Neu: `public/kruemel.html`, `public/kruemel-core.js`. Geändert: `server.js`, `p
 - Hofintrige: Geschützte Spieler sind wählbar, die Wirkung verpufft; langsameres Tempo, fliegende Karten.
 - Zoff am Königshof (ehem. Ritterschaft): Umbenannt, langsameres Tempo, Meldungsbanner, fliegende Karten.
 - Krümeljagd: Extra-Leben für jeden 3. gefressenen Käfer; Labyrinthe freispielen (Startauswahl) und Fortsetzen-Speicherstand (Einzelspiel, localStorage `kr_lvl`/`kr_save`); Pause (P/Esc/Knopf; online nur Gastgeber); Gast-Ansicht geglättet (30 Snapshots/s, Vorausberechnung); Käfer, die nach dem Fressen die Höhle verlassen, bleiben blau und harmlos, solange die Angstzeit läuft.
-- Zoff am Königshof: Die nicht belegbare „Einmischung"-Ereigniskarte wurde entfernt. „Zugüberfall" (Great Train Robbery) und „Legenden" (Legends) stehen als ausgegraut/geplant im Setup; es fehlen verlässliche Kartentexte.
+
+## Dreiklang (Muster-Kartenspiel, 1–6 Spieler)
+Neu: `public/dreiklang.html`, `public/dreiklang-core.js`. Geändert: `server.js`, `public/index.html`.
+- 81 Karten mit 4 Merkmalen; drei Karten, bei denen jedes Merkmal überall gleich oder überall verschieden ist, bilden einen Dreiklang (Regeln sind frei, der Spielname ist eigen).
+- Klopfen (Leertaste), dann 3 Karten wählen (8 s Zeit). Richtig +1, falsch oder zu langsam −1 und 2,5 s Sperre. Kein Dreiklang: „3 Karten nachlegen". Nach 30 s ohne Fund werden automatisch drei Karten nachgelegt.
+- Computergegner (leicht/mittel/schwer), bis 6 Spieler insgesamt, online mit Gastgeber. Kein Gastgeberwechsel: Verlässt der Gastgeber das Spiel, endet es.
+- Zoff am Königshof: Bei der Rauferei wählt jeder Spieler selbst, welche Karte (Hand oder Auslage) er ablegt; Viviane wählt die zu kopierende Figur selbst (Computer zufällig).
+
+## Asphalt & Strom (Aufbau- und Handelsspiel, 3–6 Spieler)
+Neu: `public/asphalt.html`, `asphalt-core.js`, `asphalt-ai.js`. Geändert: `server.js`, `public/index.html`.
+- Zufallsbrett (19 Felder, bei 5–6 Spielern 30), Rohstoffe Öl, Strom, Stahl, Beton, Daten; Highways, Stationen, Kraftwerke, Entwicklungskarten (Inspektion, Schnellbau, Patent, Marktmacht, Forschung), Längster Highway, Sicherheitsdienst, Stromausfall (Räuber), Häfen, Handel mit Bank und Mitspielern, Sonderbauphase ab 5 Spielern.
+- Computergegner (eine Stärke). Kein Gastgeberwechsel. 
+- **Seefahrt** (Schalter im Setup, Sieg bei 12 Punkten): Inselkarte. Fähren (🔩💾) verbinden Küsten und laufen nur auf Wasserkanten; Highways und Fähren wechseln nur an eigenen Gebäuden. Eine offene Fähre darf pro Zug einmal versetzt werden. Goldadern geben Rohstoffe nach Wahl. Neue Insel = +2 Punkte. Der Pirat (Meer-Feld beim Stromausfall) blockiert Fähren und erlaubt Klauen. Eigene Zufallsvariante, keine offiziellen Szenarien. Bots setzen Fähren, versetzen sie aber nicht und nutzen den Piraten nicht.
+- Eigene Namen und Grafik; die Regelmechanik eines Aufbauspiels ist frei. Der Name Catan wird nirgends verwendet.
+
+### Asphalt & Strom: Kampagne und Siegpunkte
+- Einzelspieler-Kampagne mit 10 festen Karten, die nacheinander freigespielt werden (Fortschritt im Browser, `as_camp`). Schwierigkeit: leicht (Bots verpassen manchmal Bauzüge, setzen den Stromausfall zufällig), normal, hart (Bots spielen klüger: Stromausfall gegen den Führenden, keine 7-Karten-Falle; keine Regel- oder Kursvorteile).
+- Siegpunkte im freien Spiel einstellbar (10 bis 20).
+- Bots versetzen Fähren (selten) und nutzen den Piraten.
