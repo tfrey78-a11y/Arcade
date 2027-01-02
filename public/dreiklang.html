@@ -60,7 +60,7 @@ h1{font-size:clamp(34px,7vw,60px);letter-spacing:.04em;color:#ffe9a6;text-shadow
  <div class="row"><button id="bStart">Spiel starten</button><button class="sec" id="bBack">Zurück zur Spielhalle</button></div>
 </div>
 <div id="tbl"><div id="top"></div><div id="msg"></div><div id="board"><div id="grid"></div></div>
- <div id="bar"><button id="bk">Klopfen!</button><button id="bm" class="sec">3 Karten nachlegen</button><span class="hintb" id="info"></span></div></div>
+ <div id="bar"><button id="bk">Klopfen!</button><button id="bm" class="sec">3 Karten nachlegen</button><button id="bp" class="sec">⏸ Pause</button><span class="hintb" id="info"></span></div></div>
 <div id="res"><div class="card2" id="resBox"></div></div>
 <script src="lobbyclient.js"></script>
 <script src="fx.js"></script>
@@ -203,7 +203,8 @@ function render(){
   if($('top').getAttribute('data-h')!==h){$('top').innerHTML=h;$('top').setAttribute('data-h',h)}
   var mine=v.claim&&v.claim.p===me,busy=!!v.pend||(v.claim&&!mine);
   var lk=me>=0&&v.pl[me].lock>0;
-  $('bk').disabled=over||busy||mine||lk||me<0;$('bk').textContent=mine?'Wähle 3 Karten …':lk?'Gesperrt …':'Klopfen!';
+  $('bp').textContent=V.paused?'▶ Weiter':'⏸ Pause';$('bp').disabled=over;$('msg').textContent=V.paused?'⏸ Pause – Spiel angehalten':$('msg').textContent;
+  $('bk').disabled=over||busy||mine||lk||me<0||V.paused;$('bk').textContent=mine?'Wähle 3 Karten …':lk?'Gesperrt …':'Klopfen!';
   $('bm').disabled=over||busy||mine||me<0;
   $('info').textContent='Stapel: '+v.deckN+' · Nachlegen automatisch in '+Math.max(0,Math.ceil(v.IDLE-v.idle))+' s';
 }
@@ -212,9 +213,10 @@ function cellClick(i){
   FX.unlock();send({a:'pick',i:i});
 }
 function send(a){if(HOST){var r=DK.act(G,me,a);if(r.err)flash(r.err);flush(true)}else if(lc)lc.raw('i'+JSON.stringify(a))}
+$('bp').onclick=function(){if(!over)send({a:'pause'})};
 $('bk').onclick=function(){FX.unlock();send({a:'knock'})};
 $('bm').onclick=function(){FX.unlock();send({a:'more'})};
-addEventListener('keydown',function(e){if(e.code==='Space'&&started&&!$('res').classList.contains('on')){e.preventDefault();if(!$('bk').disabled)send({a:'knock'})}});
+addEventListener('keydown',function(e){if(e.code==='KeyP'&&started&&!over){send({a:'pause'});return}if(e.code==='Space'&&started&&!$('res').classList.contains('on')){e.preventDefault();if(!$('bk').disabled)send({a:'knock'})}});
 function showOver(){
   var v=V,order=v.pl.map(function(p,i){return i}).sort(function(a,b){return v.pl[b].score-v.pl[a].score});
   var top=order[0],iw=top===me;

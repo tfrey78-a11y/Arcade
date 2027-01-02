@@ -38,6 +38,8 @@ function compact(G){/* nach Entfernen: bei mehr als 12 Karten Lücken schließen
 function act(G,p,a){
   if(G.over)return {err:'Spiel beendet'};
   var P=G.pl[p];if(!P)return {err:'Spieler?'};
+  if(a.a==='pause'){G.paused=!G.paused;G.ver=(G.ver||0)+1;return {ok:1}}
+  if(G.paused)return {err:'Pause – erst fortsetzen'};
   if(a.a==='knock'){
     if(G.pend)return {err:'Einen Moment …'};
     if(G.claim)return {err:'Jemand anderes ist schon dran'};
@@ -79,7 +81,7 @@ function endPend(G){
   }
 }
 function step(G,dt){
-  if(G.over)return;G.t+=dt;
+  if(G.over||G.paused)return;G.t+=dt;
   G.pl.forEach(function(p){if(p.lock>0&&!G.pend)p.lock=Math.max(0,p.lock-dt)});
   if(G.pend){G.pend.t-=dt;if(G.pend.t<=0)endPend(G);return}
   if(G.claim){
@@ -121,7 +123,7 @@ function botPlay(G,P,dt){
 function viewFor(G){
   return {table:G.table,deckN:G.deck.length,pl:G.pl.map(function(p){return {name:p.name,bot:p.bot,score:p.score,lock:Math.round(p.lock*10)/10,sets:p.sets,miss:p.miss}}),
     claim:G.claim?{p:G.claim.p,left:Math.round(G.claim.left*10)/10}:null,sel:G.sel,pend:G.pend?{ok:G.pend.ok,cells:G.pend.cells,p:G.pend.p}:null,
-    idle:Math.round(G.idle*10)/10,over:G.over,ev:G.ev,nSets:findSets(G.table).length>0?1:0,IDLE:IDLE}
+    paused:!!G.paused,idle:Math.round(G.idle*10)/10,over:G.over,ev:G.ev,nSets:findSets(G.table).length>0?1:0,IDLE:IDLE}
 }
 root.DK={isSet:isSet,findSets:findSets,newGame:newGame,act:act,step:step,viewFor:viewFor,dig:dig};
 })(typeof module!=='undefined'?module.exports:window);

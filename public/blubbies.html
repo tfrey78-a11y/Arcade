@@ -13,7 +13,7 @@
 <meta name="claude:search" content="Ein Arcade-Plattformspiel für ein oder zwei Spieler im Stil klassischer Blasen-Spiele. Zwei kuschelige Aliens, rosa und hellblau, pusten Blasen, fangen Gegner darin ein und lassen sie platzen. 100 Level mit Zeitlimit, zehn verschiedene Endgegner, weiche moderne Grafik, Musik, Steuerung per Tastatur oder Touch.">
 <style>
 html,body{margin:0;height:100%;background:#0b0820;color:#e9e4ff;font-family:system-ui,-apple-system,Segoe UI,sans-serif}
-#wrap{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:8px;box-sizing:border-box}
+#wrap{min-height:100%;overflow-x:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:8px;box-sizing:border-box}
 canvas{background:#000;border:3px solid #3b2f78;border-radius:10px;outline:none;touch-action:none;display:block;box-shadow:0 0 30px rgba(120,90,255,.35)}
 #btns{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center}
 #btns button,.tp{font:inherit;font-size:15px;color:#fff;background:#3b2f78;border:2px solid #7d68e0;border-radius:10px;padding:8px 14px;cursor:pointer}
@@ -28,7 +28,7 @@ canvas{background:#000;border:3px solid #3b2f78;border-radius:10px;outline:none;
 #touch{display:none;width:min(94vw,520px);justify-content:space-between;user-select:none;-webkit-user-select:none;touch-action:none}
 #touch .grp{display:flex;gap:10px}
 .tp{width:64px;height:64px;font-size:26px;padding:0;display:flex;align-items:center;justify-content:center;touch-action:none}
-@media (pointer:coarse){#touch{display:flex}}
+@media (pointer:coarse){#touch{display:flex}#help{display:none}#wrap{gap:6px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -1024,11 +1024,18 @@ function loop(now){
   draw();
 }
 function fit(){
-  var w=innerWidth-24,h=innerHeight-(document.getElementById('btns').offsetHeight+document.getElementById('help').offsetHeight+(matchMedia('(pointer:coarse)').matches?90:0)+48);
-  var s=Math.max(.6,Math.min(w/SW,h/SH));
+  var wrap=document.getElementById('wrap'),vh=(window.visualViewport?visualViewport.height:innerHeight),vw=(window.visualViewport?visualViewport.width:innerWidth);
+  var used=0,n=0;
+  Array.prototype.forEach.call(wrap.children,function(e){if(e===cv)return;var cs=getComputedStyle(e);if(cs.display==='none')return;used+=e.offsetHeight;n++;});
+  var gap=10*n,pad=16,border=6;
+  var w=vw-pad-border-8,h=vh-used-gap-pad-border-4;
+  var s=Math.min(w/SW,h/SH);if(!(s>0.2))s=0.2;
   cv.style.width=Math.floor(SW*s)+'px';cv.style.height=Math.floor(SH*s)+'px';
 }
-addEventListener('resize',fit);fit();
+addEventListener('resize',fit);addEventListener('orientationchange',function(){setTimeout(fit,250)});
+if(window.visualViewport)visualViewport.addEventListener('resize',fit);
+if(window.ResizeObserver){var ro=new ResizeObserver(fit);['btns','help','touch','nstat'].forEach(function(i){var e=document.getElementById(i);if(e)ro.observe(e)})}
+fit();setTimeout(fit,300);
 cv.focus();
 requestAnimationFrame(loop);
 window.__game={net:function(){return net;},start:startGame,ld:loadLevel,gen:genLevel,get st(){return {state:state,players:players,enemies:enemies,bubbles:bubbles,lvl:lvl,boss:boss};}};
