@@ -5,7 +5,7 @@ function rng(a){return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15
 function dig(c,k){return Math.floor(c/Math.pow(3,k))%3}
 function isSet(a,b,c){for(var k=0;k<4;k++)if((dig(a,k)+dig(b,k)+dig(c,k))%3!==0)return false;return a!==b&&b!==c&&a!==c}
 function findSets(t){var r=[],n=t.length,i,j,k;for(i=0;i<n;i++)if(t[i]>=0)for(j=i+1;j<n;j++)if(t[j]>=0)for(k=j+1;k<n;k++)if(t[k]>=0&&isSet(t[i],t[j],t[k]))r.push([i,j,k]);return r}
-var IDLE=30,CLAIM=8,LOCK=2.5,OKT=1.3,BADT=1.0;
+var IDLE=30,CLAIM=8,LOCK=5,OKT=1.3,BADT=1.0;
 var LV={leicht:[14,30,.22],mittel:[7,16,.07],schwer:[3,8,0]};
 function newGame(players,seed){
   var r=rng(seed||(Date.now()&0xfffffff)),deck=[],i;for(i=0;i<81;i++)deck.push(i);
@@ -80,7 +80,7 @@ function endPend(G){
 }
 function step(G,dt){
   if(G.over)return;G.t+=dt;
-  G.pl.forEach(function(p){if(p.lock>0)p.lock=Math.max(0,p.lock-dt)});
+  G.pl.forEach(function(p){if(p.lock>0&&!G.pend)p.lock=Math.max(0,p.lock-dt)});
   if(G.pend){G.pend.t-=dt;if(G.pend.t<=0)endPend(G);return}
   if(G.claim){
     G.claim.left-=dt;
